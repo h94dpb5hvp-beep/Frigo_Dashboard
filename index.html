@@ -888,7 +888,7 @@
     <div class="brand-icon">🧊</div>
     <div>
       <h1>KitchenOS</h1>
-      <div class="live-clock" id="headerClock">Mercredi 9 Décembre 2026 · 16:27:00</div>
+      <div class="live-clock" id="headerClock">Mercredi 9 Décembre 2026 · 16:41:00</div>
     </div>
     <button id="headerTimerPill" class="header-timer-pill" title="Cliquer pour arrêter le minuteur" onclick="stopTimer()">
       ⏱️ <span id="headerTimerText">00:00</span>
@@ -1439,11 +1439,13 @@
       <label>Modèle IA</label>
       <select id="modelSelect" onchange="if(this.value==='custom') document.getElementById('customModelBox').style.display='block'; else document.getElementById('customModelBox').style.display='none';">
         <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Recommandé — Rapide & Stable)</option>
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+        <option value="gemini-3.8-flash">gemini-3.8-flash</option>
         <option value="gemini-2.5-flash">gemini-2.5-flash</option>
         <option value="custom">Autre modèle (Saisir le nom exact)...</option>
       </select>
       <div id="customModelBox" style="display:none;">
-        <input type="text" id="customModelInput" placeholder="Ex: gemini-2.5-flash" />
+        <input type="text" id="customModelInput" placeholder="Ex: gemini-3.5-flash-lite" />
       </div>
 
       <div style="display:flex; gap:10px;">
@@ -2092,7 +2094,6 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     const parsedReq = parseQtyNumberAndUnit(qtyToDeductStr);
 
     if (!parsedReq || parsedReq.value <= 0) {
-      // Déduction d'1 paquet complet si quantité non chiffrable
       if (item.packs.length > 1) {
         item.packs.sort((a, b) => (b.opened ? 1 : 0) - (a.opened ? 1 : 0));
         item.packs.shift();
@@ -2124,7 +2125,6 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       }
     }
 
-    // Renuméroter proprement les paquets restants
     item.packs = item.packs.filter(p => p.remainingQty > 0.0001);
     item.packs.forEach((p, i) => {
       p.label = `Paquet ${i + 1}`;
@@ -2181,7 +2181,6 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     const sNorm = String(stockItemName || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").trim();
     if (!qNorm || !sNorm) return false;
 
-    // Vérifier les exclusions explicites (ex: "Beurre" vs "Haricots beurre")
     for (const rule of STRICT_EXCLUSION_PAIRS) {
       if (qNorm === rule.query || normalizeCulinaryTokens(qNorm).join(" ") === rule.query) {
         if (rule.forbids.some(bad => sNorm.includes(bad))) return false;
@@ -2195,18 +2194,14 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     const sTokens = normalizeCulinaryTokens(sNorm);
     if (qTokens.length === 0 || sTokens.length === 0) return false;
 
-    // Correspondance exacte des ensembles de tokens
     if (qTokens.length === sTokens.length && qTokens.every((t, idx) => t === sTokens[idx])) {
       return true;
     }
 
-    // Si l'ingrédient recherché n'a qu'un seul mot-clé (ex: "beurre", "farine", "oeuf", "lait"),
-    // exiger que le nom en stock soit aussi ce seul mot-clé (pas un mot composé comme "haricot beurre")
     if (qTokens.length === 1) {
       return sTokens.length === 1 && sTokens[0] === qTokens[0];
     }
 
-    // Si l'ingrédient a plusieurs mots (ex: "pate brisee", "sauce tomate"), tous les mots doivent être présents
     if (qTokens.every(qt => sTokens.includes(qt)) && Math.abs(sTokens.length - qTokens.length) <= 1) {
       return true;
     }
@@ -2253,7 +2248,6 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       if (!parsed.recipes || parsed.recipes.length === 0) {
         parsed.recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
       } else {
-        // S'assurer que la quiche lorraine calibrée est présente si absente
         if (!parsed.recipes.some(r => r.id === "rec_quiche_lorraine")) {
           parsed.recipes.unshift(JSON.parse(JSON.stringify(DEFAULT_RECIPES[0])));
         }
@@ -2276,7 +2270,6 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       if (typeof parsed.planNeedsRecalc === "undefined") parsed.planNeedsRecalc = false;
       if (!parsed.planRecalcReason) parsed.planRecalcReason = "";
 
-      // Migrer tous les items existants vers la structure à paquets
       LIBRARIES.forEach(lib => {
         (parsed.inventaire[lib] || []).forEach(it => ensureItemHasPacks(it));
       });
@@ -3058,7 +3051,6 @@ Réponds UNIQUEMENT en JSON strict :
   function setSessionScaleFactor(newFactor) {
     if (!activeRecipeSession) return;
     const f = Math.max(0.25, Math.min(10, Number(newFactor) || 1));
-    // Annuler d'abord les éventuelles déductions déjà cochées avant de changer d'échelle
     activeRecipeSession.ingredients.forEach(ing => {
       if (ing.taken && ing.undoRecord) {
         restoreItemSnapshot(ing.undoRecord);
@@ -3093,7 +3085,6 @@ Réponds UNIQUEMENT en JSON strict :
     rec.isHabitual = true;
     delete rec.aiEvaluation;
 
-    // Réaligner la session active sur la nouvelle base figée
     activeRecipeSession.factor = 1;
     activeRecipeSession.isHabitual = true;
     activeRecipeSession.scaleLabel = rec.scaleLabel;
@@ -3179,7 +3170,6 @@ Réponds UNIQUEMENT en JSON strict :
     if (!ing) return;
 
     if (!ing.taken) {
-      // COCHER -> Déduire la quantité exacte de la recette dans le stock
       const match = findMatchingInventoryItem(ing.nom);
       if (match) {
         const undoRecord = deductQuantityFromItemPacks(match.lib, match.item.id, ing.quantite);
@@ -3195,7 +3185,6 @@ Réponds UNIQUEMENT en JSON strict :
       ing.taken = true;
       renderRecipeModal();
     } else {
-      // DÉCOCHER -> Annuler et restaurer exactement ce qui a été retiré
       if (ing.undoRecord) {
         restoreItemSnapshot(ing.undoRecord);
         logConsumptionEvent(ing.nom, `annulé (${ing.quantite})`, ing.undoRecord.lib, "partiel");
@@ -3228,13 +3217,11 @@ Réponds UNIQUEMENT en JSON strict :
 
     document.getElementById("recipeModalMeta").textContent = `⏱️ ${recipe.temps} · ${activeScaleDesc}`;
 
-    // Mise en forme propre des étapes numérotées
     const rawSteps = String(recipe.etapes || "").split("\n").map(s => s.trim()).filter(Boolean);
     document.getElementById("recipeModalSteps").innerHTML = rawSteps.length > 0
       ? rawSteps.map(line => `<div style="margin-bottom:8px;">${line}</div>`).join("")
       : `<span style="color:var(--text-muted);">Aucune étape renseignée.</span>`;
 
-    // Bannière faisabilité stock
     const bannerEl = document.getElementById("recipeFeasibilityBanner");
     if (bookRecipeId) {
       const bookRec = (state.recipes || []).find(r => r.id === bookRecipeId);
@@ -3247,7 +3234,6 @@ Réponds UNIQUEMENT en JSON strict :
       bannerEl.style.display = "none";
     }
 
-    // Contrôles d'échelle adaptés au type de recette (sans écraser la recette enregistrée)
     const scaleControlsEl = document.getElementById("modalScaleControls");
     if (scaleControlsEl) {
       if (scaleMode === "persons") {
@@ -4384,7 +4370,6 @@ Réponds UNIQUEMENT en JSON strict :
         .map(it => ({ ...it, days: getDaysLeft(it.peremption) }))
         .sort((a, b) => a.days - b.days);
 
-      // Regrouper par parentCategory (Niveau 1) -> Sous-produits (Niveau 2) -> Paquets (Niveau 3)
       const parentGroups = new Map();
       const standaloneItems = [];
 
@@ -4405,7 +4390,6 @@ Réponds UNIQUEMENT en JSON strict :
         const isGroupOpen = expandedInvParents.has(groupKey) || expandedInvParents.has(parentName) || !!filterQuery;
         const safeGroupKey = groupKey.replace(/'/g, "\\'");
 
-        // Calculer le total agrégé de la catégorie principale (ex: Pâtes = 842 g)
         let totalVal = 0;
         let commonUnit = null;
         let compatible = true;
@@ -4716,13 +4700,13 @@ Réponds en JSON strict :
   }
 
   // =========================================================
-  // APPEL API GEMINI
+  // APPEL API GEMINI (AVEC GEMINI 3.5 FLASH LITE RESTAURÉ)
   // =========================================================
   async function callGemini(parts, jsonMode = false) {
     const key = config.apiKey.trim();
     if (!key) throw new Error("Clé API manquante. Renseigne-la dans l'onglet ⚙️.");
 
-    const modelsToTry = [...new Set([config.model, "gemini-2.5-flash-lite", "gemini-2.5-flash"])];
+    const modelsToTry = [...new Set([config.model, "gemini-2.5-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash"])];
     let lastError = "";
 
     for (const modelName of modelsToTry) {
