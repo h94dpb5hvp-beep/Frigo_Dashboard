@@ -181,6 +181,22 @@
     .widget-scroll-body::-webkit-scrollbar { width: 5px; }
     .widget-scroll-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
 
+    .catalog-scroll-box {
+      max-height: 410px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .catalog-scroll-box::-webkit-scrollbar { width: 5px; }
+    .catalog-scroll-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
+    .short-scroll-box {
+      max-height: 115px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .short-scroll-box::-webkit-scrollbar { width: 5px; }
+    .short-scroll-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
     .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
     .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
     .libraries-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
@@ -415,6 +431,15 @@
       font-size: 11.5px;
     }
 
+    .pending-shop-box {
+      background: var(--purple-soft);
+      border: 1px solid rgba(168, 85, 247, 0.5);
+      border-radius: 9px;
+      padding: 7px 9px;
+      margin-bottom: 7px;
+      font-size: 11.5px;
+    }
+
     .btn-primary {
       background: var(--accent); color: #081018; border: none;
       padding: 6px 10px; border-radius: 9px; font-weight: 700;
@@ -559,7 +584,7 @@
     }
 
     .tickets-scroll-box {
-      max-height: 280px;
+      max-height: 220px;
       overflow-y: auto;
       padding-right: 4px;
       display: flex;
@@ -863,27 +888,23 @@
         <div class="widget-scroll-body" id="urgentList"></div>
       </div>
 
-      <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-apple-cal">
+      <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-shopping-list">
         <div class="widget-reorder-bar">
-          <button class="reorder-btn" onclick="moveWidget('main', 'w-apple-cal', -1)">◀</button>
-          <button class="reorder-btn" onclick="moveWidget('main', 'w-apple-cal', 1)">▶</button>
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-shopping-list', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-shopping-list', 1)">▶</button>
         </div>
         <div class="section-header">
-          <h2>🧭 GPS Courses & Combos</h2>
-          <div style="display:flex; gap:5px;">
-            <button class="btn-purple" onclick="openShoppingBriefModal()">📤 Courses</button>
-            <button class="btn-secondary" onclick="switchView('coach', document.querySelectorAll('nav button')[3])">Coach</button>
-          </div>
+          <h2>🛒 Liste de courses</h2>
+          <button class="btn-secondary" style="padding:4px 7px; font-size:10.5px;" onclick="clearCheckedShoppingItems()">Vider cochés</button>
         </div>
         <div class="widget-scroll-body">
-          <div id="gpsBannerSlot"></div>
-          <div class="cal-legend">
-            <span><i class="cal-dot dot-meal"></i> Combo dispo</span>
-            <span><i class="cal-dot dot-shop"></i> Prochain plein (1x/sem)</span>
-            <span><i class="cal-dot dot-alert"></i> Fin de vie</span>
+          <div id="pendingShoppingProposalSlot"></div>
+          <div style="display:flex; gap:5px; margin-bottom:7px;">
+            <input type="text" id="quickShopItemName" placeholder="Article (ex: Lardons)" style="padding:5px 8px; font-size:11.5px; flex:1.4;" onkeydown="if(event.key==='Enter') addShoppingListItem()" />
+            <input type="text" id="quickShopItemQty" placeholder="Qté (ex: 200 g)" style="padding:5px 8px; font-size:11.5px; flex:0.8;" onkeydown="if(event.key==='Enter') addShoppingListItem()" />
+            <button class="btn-primary" style="padding:5px 8px;" onclick="addShoppingListItem()">+</button>
           </div>
-          <div class="apple-cal-grid" id="appleCalGrid"></div>
-          <div class="cal-detail-panel" id="appleCalDetail"></div>
+          <div id="dashboardShoppingList"></div>
         </div>
       </div>
 
@@ -913,6 +934,30 @@
         </div>
       </div>
 
+      <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-apple-cal">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-apple-cal', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-apple-cal', 1)">▶</button>
+        </div>
+        <div class="section-header">
+          <h2>🧭 GPS Courses & Combos</h2>
+          <div style="display:flex; gap:5px;">
+            <button class="btn-purple" onclick="openShoppingBriefModal()">📤 Courses</button>
+            <button class="btn-secondary" onclick="switchView('coach', document.querySelectorAll('nav button')[3])">Coach</button>
+          </div>
+        </div>
+        <div class="widget-scroll-body">
+          <div id="gpsBannerSlot"></div>
+          <div class="cal-legend">
+            <span><i class="cal-dot dot-meal"></i> Combo dispo</span>
+            <span><i class="cal-dot dot-shop"></i> Prochain plein (1x/sem)</span>
+            <span><i class="cal-dot dot-alert"></i> Fin de vie</span>
+          </div>
+          <div class="apple-cal-grid" id="appleCalGrid"></div>
+          <div class="cal-detail-panel" id="appleCalDetail"></div>
+        </div>
+      </div>
+
       <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-voice">
         <div class="widget-reorder-bar">
           <button class="reorder-btn" onclick="moveWidget('main', 'w-voice', -1)">◀</button>
@@ -927,7 +972,7 @@
             <button id="dashMicBtn" class="btn-mic" onclick="toggleVoiceDictation('dashVoiceInput', 'dashMicBtn')">🎙️ Dicter</button>
             <button class="btn-primary" onclick="analyzeStockCommand('dashVoiceInput', 'dashRecapContainer')">Analyser</button>
           </div>
-          <textarea id="dashVoiceInput" rows="2" placeholder="Ex: Renomme tomates en sauce tomate, ou j'ai mangé 2 tranches..."></textarea>
+          <textarea id="dashVoiceInput" rows="2" placeholder="Ex: Je veux faire une quiche, ajoute des lardons..."></textarea>
           <div id="dashRecapContainer"></div>
         </div>
       </div>
@@ -956,18 +1001,6 @@
           </div>
           <div id="timerPromptStatus" style="font-size:10.5px; color:var(--text-muted); margin-top:4px;"></div>
         </div>
-      </div>
-
-      <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-rebuy">
-        <div class="widget-reorder-bar">
-          <button class="reorder-btn" onclick="moveWidget('main', 'w-rebuy', -1)">◀</button>
-          <button class="reorder-btn" onclick="moveWidget('main', 'w-rebuy', 1)">▶</button>
-        </div>
-        <div class="section-header">
-          <h2>🔄 Rachat Rapide (Top 3)</h2>
-          <button class="btn-secondary" onclick="switchView('history', document.querySelectorAll('nav button')[5])">Tout voir</button>
-        </div>
-        <div class="widget-scroll-body" id="dashQuickRebuy"></div>
       </div>
 
       <div class="card inventory-full-widget draggable-widget" data-group="main" data-id="w-libraries">
@@ -1038,22 +1071,22 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- ONGLET 3 : ASSISTANT VOCAL (REPAS & STOCK)                  -->
+  <!-- ONGLET 3 : ASSISTANT VOCAL (REPAS, COURSES & STOCK)        -->
   <!-- ========================================================= -->
   <section id="view-assistant" class="view">
     <div class="grid-equal">
       <div class="card">
         <div class="section-header">
-          <h2>🎙️ Déclarer un Repas, Renommer ou Corriger le Stock</h2>
+          <h2>🎙️ Déclarer un Repas, Courses ou Corriger le Stock</h2>
         </div>
         <p style="font-size:13px; color:var(--text-muted); margin-top:0; line-height:1.5;">
-          Dicte ce que tu as mangé, ce qu'il reste ou demande de renommer un produit (ex. <em>« Renomme tomates en sauce tomate »</em>). L'IA applique exactement ton nom demandé.
+          Dicte ce que tu as mangé, demande d'ajouter un article aux courses avec estimation de quantité (ex. <em>« Je veux faire une quiche, ajoute des lardons »</em>), ou renomme un produit.
         </p>
         <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
           <button id="micBtn" class="btn-mic" onclick="toggleVoiceDictation('voiceCommandInput', 'micBtn')">🎙️ Démarrer la dictée</button>
           <button class="btn-primary" onclick="analyzeStockCommand('voiceCommandInput', 'recapContainer')">✨ Générer le récapitulatif</button>
         </div>
-        <textarea id="voiceCommandInput" rows="4" placeholder="Ex: Renomme tomates en sauce tomate, ou j'ai mangé 2 tranches de jambon..."></textarea>
+        <textarea id="voiceCommandInput" rows="4" placeholder="Ex: Je veux faire une quiche, je veux acheter des lardons..."></textarea>
         <div id="recapContainer"></div>
       </div>
 
@@ -1263,14 +1296,14 @@
           <div class="section-header">
             <h2>♻️ Journal Anti-Gaspi (Mangés & Jetés)</h2>
           </div>
-          <div id="consumptionHistoryList"></div>
+          <div class="short-scroll-box" id="consumptionHistoryList"></div>
         </div>
 
         <div class="card">
           <div class="section-header">
             <h2>🗣️ Journal des dictées (Repas & Stock)</h2>
           </div>
-          <div id="voiceHistoryList"></div>
+          <div class="short-scroll-box" id="voiceHistoryList"></div>
         </div>
       </div>
 
@@ -1280,7 +1313,7 @@
             <h2>🛒 Catalogue Habituel & Sous-produits (Stock Global)</h2>
             <button class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="openAddSubProductModal()">+ Sous-produit</button>
           </div>
-          <div id="frequentProductsList"></div>
+          <div class="catalog-scroll-box" id="frequentProductsList"></div>
         </div>
 
         <div class="card">
@@ -1352,7 +1385,7 @@
   </div>
 
   <div class="agent-chat-feed" id="agentChatFeed">
-    <div class="agent-bubble ai">Dis <strong>« OK Kitchen »</strong> ou parle ici (ex. <em>« Renomme tomates en sauce tomate »</em>). Dis <strong>« Merci, c'est tout bon »</strong> pour fermer.</div>
+    <div class="agent-bubble ai">Dis <strong>« OK Kitchen »</strong> ou parle ici (ex. <em>« Je veux faire une quiche, ajoute des lardons »</em>). Dis <strong>« Merci, c'est tout bon »</strong> pour fermer.</div>
   </div>
 
   <div style="display:flex; gap:5px; align-items:center;">
@@ -1365,7 +1398,7 @@
 <!-- BOUTON FLOTTANT ROBOT -->
 <button class="fab-agent" id="fabAgentBtn" title="Ouvrir Kitchen Assistant" onclick="toggleAiAgentPopover()">🤖</button>
 
-<!-- MODALE CRÉATION / ÉDITION DE RECETTE (URL, PHOTO, DICTÉE + RÉCAPITULATIF) -->
+<!-- MODALE CRÉATION / ÉDITION DE RECETTE (URL, PHOTO, DICTÉE + RÉCAP + SUPPRESSION) -->
 <div class="modal-backdrop" id="recipeBuilderModal">
   <div class="modal wide">
     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -1421,9 +1454,26 @@
       </div>
     </div>
 
-    <div style="display:flex; justify-content:flex-end; gap:8px;">
-      <button class="btn-secondary" onclick="closeRecipeBuilderModal()">Annuler</button>
-      <button class="btn-success" onclick="saveRecipeFromBuilder()">💾 Enregistrer la recette</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <div>
+        <button id="deleteRecipeBuilderBtn" class="btn-danger" style="display:none;" onclick="requestDeleteRecipe(editingRecipeId)">🗑️ Supprimer la recette</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-secondary" onclick="closeRecipeBuilderModal()">Annuler</button>
+        <button class="btn-success" onclick="saveRecipeFromBuilder()">💾 Enregistrer la recette</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE CONFIRMATION SUPPRESSION RECETTE -->
+<div class="modal-backdrop" id="confirmDeleteRecipeModal">
+  <div class="modal" style="max-width:390px;">
+    <h3 style="margin:0;">🗑️ Supprimer cette recette ?</h3>
+    <p id="confirmDeleteRecipeMsg" style="margin:0; font-size:13px; color:var(--text-muted); line-height:1.45;"></p>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+      <button class="btn-secondary" onclick="closeDeleteRecipeModal()">Annuler</button>
+      <button class="btn-danger" onclick="confirmDeleteRecipe()">Oui, supprimer</button>
     </div>
   </div>
 </div>
@@ -1545,7 +1595,7 @@
   </div>
 </div>
 
-<!-- MODALE AJOUT MANUEL -->
+<!-- MODALE AJOUT MANUEL (AVEC CONSERVATION / PÉREMPTION ESTIMÉE) -->
 <div class="modal-backdrop" id="addModal">
   <div class="modal">
     <h3 style="margin:0;">Ajouter un produit</h3>
@@ -1557,7 +1607,9 @@
       <option value="Congélateur">Congélateur</option>
       <option value="Placard">Placard</option>
     </select>
-    <label>Date de péremption :</label>
+    <label>Contexte / conservation (si pas de date précise) :</label>
+    <input type="text" id="addPerishHint" placeholder="Ex: acheté aujourd'hui, périssable, longue conservation..." oninput="updateDateFromPerishHint()" />
+    <label>Date de péremption estimée :</label>
     <input type="date" id="addDate" />
     <div style="display:flex; justify-content:flex-end; gap:8px;">
       <button class="btn-secondary" onclick="closeAddModal()">Annuler</button>
@@ -1685,7 +1737,7 @@
 
   const DEFAULT_LAYOUT = {
     kpi: ["kpi-urgent", "kpi-total", "kpi-budget", "kpi-waste"],
-    main: ["w-urgent", "w-apple-cal", "w-chef", "w-voice", "w-timer", "w-rebuy", "w-libraries"]
+    main: ["w-urgent", "w-shopping-list", "w-chef", "w-apple-cal", "w-voice", "w-timer", "w-libraries"]
   };
 
   function getCurrentSeasonContext() {
@@ -1719,8 +1771,13 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       if (!parsed.chat_history) parsed.chat_history = [];
       if (!parsed.coach_chat_history) parsed.coach_chat_history = [];
       if (!parsed.consumption_history) parsed.consumption_history = [];
+      if (!parsed.shoppingList) parsed.shoppingList = [];
+      if (!parsed.pendingShoppingProposals) parsed.pendingShoppingProposals = [];
       if (!parsed.stats) parsed.stats = { eaten: 0, wasted: 0 };
       if (!parsed.layout) parsed.layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+      if (!parsed.layout.main.includes("w-shopping-list")) {
+        parsed.layout.main.splice(1, 0, "w-shopping-list");
+      }
       if (!parsed.layout.main.includes("w-libraries")) parsed.layout.main.push("w-libraries");
       if (!parsed.pantryStaples) {
         parsed.pantryStaples = DEFAULT_PANTRY_STAPLES.map(name => ({ name, active: true }));
@@ -1744,6 +1801,8 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     }
     return {
       inventaire: { "Frigo": [], "Fruits & Légumes": [], "Congélateur": [], "Placard": [] },
+      shoppingList: [],
+      pendingShoppingProposals: [],
       pantryStaples: DEFAULT_PANTRY_STAPLES.map(name => ({ name, active: true })),
       recipes: JSON.parse(JSON.stringify(DEFAULT_RECIPES)),
       comboFilters: { lunch: true, dinner: true, breakfast: false, macros: false, batch: false },
@@ -1782,6 +1841,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   let selectedCalendarDateStr = getLocalIsoDate(new Date());
   let pendingConsume = null;
   let pendingPartial = null;
+  let pendingDeleteRecipeId = null;
   let generatedQuickRecipes = [];
   let activeRecipeSession = null;
   let editingRecipeId = null;
@@ -1882,6 +1942,99 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       return "Pâtes";
     }
     return null;
+  }
+
+  // =========================================================
+  // LISTE DE COURSES & PROPOSITIONS À CONFIRMER
+  // =========================================================
+  function addShoppingListItem(forcedNom = null, forcedQty = null, forcedContext = null) {
+    const nameInput = document.getElementById("quickShopItemName");
+    const qtyInput = document.getElementById("quickShopItemQty");
+    const nom = formatDisplayName(forcedNom || (nameInput ? nameInput.value : ""));
+    const quantite = (forcedQty || (qtyInput ? qtyInput.value : "")).trim() || "1 unité";
+    if (!nom) return;
+
+    if (!state.shoppingList) state.shoppingList = [];
+    state.shoppingList.push({
+      id: `shop_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      nom,
+      quantite,
+      contexte: forcedContext || "",
+      checked: false
+    });
+
+    if (!forcedNom && nameInput) nameInput.value = "";
+    if (!forcedNom && qtyInput) qtyInput.value = "";
+    saveState();
+  }
+
+  function toggleShoppingListItem(id) {
+    const item = (state.shoppingList || []).find(i => i.id === id);
+    if (!item) return;
+    item.checked = !item.checked;
+    saveState();
+  }
+
+  function removeShoppingListItem(id) {
+    state.shoppingList = (state.shoppingList || []).filter(i => i.id !== id);
+    saveState();
+  }
+
+  function clearCheckedShoppingItems() {
+    state.shoppingList = (state.shoppingList || []).filter(i => !i.checked);
+    saveState();
+  }
+
+  function acceptShoppingProposal(index) {
+    const prop = (state.pendingShoppingProposals || [])[index];
+    if (!prop) return;
+    addShoppingListItem(prop.nom, prop.quantite, prop.contexte);
+    state.pendingShoppingProposals.splice(index, 1);
+    saveState();
+  }
+
+  function rejectShoppingProposal(index) {
+    if (!state.pendingShoppingProposals) return;
+    state.pendingShoppingProposals.splice(index, 1);
+    saveState();
+  }
+
+  function renderDashboardShoppingList() {
+    const propSlot = document.getElementById("pendingShoppingProposalSlot");
+    const listBox = document.getElementById("dashboardShoppingList");
+    if (!propSlot || !listBox) return;
+
+    const proposals = state.pendingShoppingProposals || [];
+    if (proposals.length > 0) {
+      propSlot.innerHTML = proposals.map((p, idx) => `
+        <div class="pending-shop-box">
+          <div style="font-weight:700; color:#e9d5ff; margin-bottom:2px;">
+            🤔 Ajouter <strong>${p.quantite}</strong> de <strong>${p.nom}</strong> ?
+          </div>
+          ${p.contexte ? `<div style="font-size:10.5px; color:var(--text-muted); margin-bottom:5px;">${p.contexte}</div>` : ""}
+          <div style="display:flex; gap:6px;">
+            <button class="btn-success" style="padding:3px 8px; font-size:10.5px;" onclick="acceptShoppingProposal(${idx})">✓ Oui, ajouter</button>
+            <button class="btn-secondary" style="padding:3px 8px; font-size:10.5px;" onclick="rejectShoppingProposal(${idx})">✕ Non</button>
+          </div>
+        </div>`).join("");
+    } else {
+      propSlot.innerHTML = "";
+    }
+
+    const items = state.shoppingList || [];
+    if (items.length === 0) {
+      listBox.innerHTML = `<div style="color:var(--text-muted); font-size:11.5px;">Liste vide. Ajoute un article ou dis à <strong>OK Kitchen</strong> : <em>« Je veux faire une quiche, ajoute des lardons »</em>.</div>`;
+      return;
+    }
+
+    listBox.innerHTML = items.map(it => `
+      <div class="item-row" style="${it.checked ? "opacity:0.52;" : ""}">
+        <div class="item-main" style="cursor:pointer;" onclick="toggleShoppingListItem('${it.id}')">
+          <span class="item-name" style="${it.checked ? "text-decoration:line-through;" : ""}">${it.checked ? "✓ " : "○ "}${it.nom}</span>
+          <span class="item-sub">${it.quantite}${it.contexte ? ` · ${it.contexte}` : ""}</span>
+        </div>
+        <button class="btn-icon trash" title="Supprimer" onclick="removeShoppingListItem('${it.id}')">✕</button>
+      </div>`).join("");
   }
 
   // =========================================================
@@ -2059,6 +2212,29 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     return formatDisplayName(s);
   }
 
+  function estimateExpiryIsoFromContext(hintText, lib = "Frigo") {
+    const low = String(hintText || "").toLowerCase();
+    let days = lib === "Placard" ? 60 : lib === "Congélateur" ? 90 : lib === "Fruits & Légumes" ? 5 : 4;
+
+    if (low.includes("périmé") || low.includes("perime")) days = -1;
+    else if (low.includes("aujourd'hui") || low.includes("aujourd hui") || low.includes("ce soir")) days = 1;
+    else if (low.includes("très périssable") || low.includes("tres perissable") || low.includes("frais du jour")) days = 2;
+    else if (low.includes("périssable") || low.includes("perissable")) days = 3;
+    else if (low.includes("longue conservation") || low.includes("sec") || low.includes("conserve") || low.includes("placard")) days = 45;
+
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return getLocalIsoDate(d);
+  }
+
+  function updateDateFromPerishHint() {
+    const hint = document.getElementById("addPerishHint").value;
+    const lib = document.getElementById("addLib").value;
+    if (hint.trim()) {
+      document.getElementById("addDate").value = estimateExpiryIsoFromContext(hint, lib);
+    }
+  }
+
   function parseQtyNumberAndUnit(qtyStr) {
     const parts = String(qtyStr || "").split("+").map(p => p.trim());
     let totalVal = 0;
@@ -2125,6 +2301,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   function renderAll() {
     applySavedLayout();
     renderDashboard();
+    renderDashboardShoppingList();
     renderPantryStaples();
     renderAppleCalendarWidget();
     renderRecipesBook();
@@ -2148,7 +2325,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   }
 
   // =========================================================
-  // CARNET DE RECETTES, ÉVALUATION STOCK & ALTERNATIVES
+  // CARNET DE RECETTES, ÉVALUATION STOCK & SUPPRESSION CONFIRMÉE
   // =========================================================
   function setBookPeople(count) {
     if (!state.profile) state.profile = {};
@@ -2245,15 +2422,41 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
             </div>
           </div>
 
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; pt:4px; flex-wrap:wrap;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
             <div style="display:flex; gap:6px;">
               <button class="btn-success" onclick="launchBookRecipeDirectly('${rec.id}', ${bookPeople})">▶ Lancer</button>
               <button class="btn-secondary" onclick="openBookRecipeModal('${rec.id}', ${bookPeople})">Détails</button>
             </div>
-            <button class="btn-secondary" style="padding:5px 8px; font-size:11px;" onclick="openRecipeBuilderModal('${rec.id}')">✏️ Modifier</button>
+            <div style="display:flex; gap:5px;">
+              <button class="btn-secondary" style="padding:5px 8px; font-size:11px;" onclick="openRecipeBuilderModal('${rec.id}')">✏️</button>
+              <button class="btn-icon trash" title="Supprimer la recette" onclick="requestDeleteRecipe('${rec.id}')">🗑</button>
+            </div>
           </div>
         </div>`;
     }).join("");
+  }
+
+  function requestDeleteRecipe(recipeId) {
+    const rec = (state.recipes || []).find(r => r.id === recipeId);
+    if (!rec) return;
+    pendingDeleteRecipeId = recipeId;
+    document.getElementById("confirmDeleteRecipeMsg").innerHTML = `Veux-tu vraiment supprimer définitivement la recette <strong>${rec.titre}</strong> ?`;
+    document.getElementById("confirmDeleteRecipeModal").classList.add("open");
+  }
+
+  function closeDeleteRecipeModal() {
+    pendingDeleteRecipeId = null;
+    document.getElementById("confirmDeleteRecipeModal").classList.remove("open");
+  }
+
+  function confirmDeleteRecipe() {
+    if (!pendingDeleteRecipeId) return;
+    const idToRemove = pendingDeleteRecipeId;
+    closeDeleteRecipeModal();
+    state.recipes = (state.recipes || []).filter(r => r.id !== idToRemove);
+    if (editingRecipeId === idToRemove) closeRecipeBuilderModal();
+    if (activeRecipeSession && activeRecipeSession.bookRecipeId === idToRemove) closeRecipeModal();
+    saveState();
   }
 
   async function evaluateAllRecipesWithAi() {
@@ -2405,6 +2608,7 @@ Réponds UNIQUEMENT en JSON strict :
     document.getElementById("recipeExtractStatus").textContent = "";
     document.getElementById("recipeSourceUrl").value = "";
     document.getElementById("recipeSourceText").value = "";
+    const delBtn = document.getElementById("deleteRecipeBuilderBtn");
 
     if (recipeId) {
       const rec = (state.recipes || []).find(r => r.id === recipeId);
@@ -2416,6 +2620,7 @@ Réponds UNIQUEMENT en JSON strict :
       document.getElementById("recFormIngredients").value = (rec.ingredients || [])
         .map(i => `${i.nom} | ${i.quantite} | ${i.lib || "Placard"}`).join("\n");
       document.getElementById("recFormSteps").value = rec.etapes || "";
+      delBtn.style.display = "inline-flex";
     } else {
       document.getElementById("builderModalTitle").textContent = "📖 Nouvelle recette";
       document.getElementById("recFormTitle").value = "";
@@ -2423,6 +2628,7 @@ Réponds UNIQUEMENT en JSON strict :
       document.getElementById("recFormBaseServings").value = "2";
       document.getElementById("recFormIngredients").value = "";
       document.getElementById("recFormSteps").value = "";
+      delBtn.style.display = "none";
     }
 
     document.getElementById("recipeBuilderModal").classList.add("open");
@@ -2850,6 +3056,15 @@ Réponds UNIQUEMENT en JSON strict :
     inputEl.value = "";
     appendAgentBubble("user", promptText);
 
+    const lowPrompt = promptText.toLowerCase();
+    const hasPending = (state.pendingShoppingProposals || []).length > 0;
+    if (hasPending && (lowPrompt === "oui" || lowPrompt.includes("confirme") || lowPrompt.includes("ajoute") || lowPrompt.includes("d'accord") || lowPrompt.includes("ok vas-y"))) {
+      const firstProp = state.pendingShoppingProposals[0];
+      acceptShoppingProposal(0);
+      appendAgentBubble("ai", `✅ Ajouté à la liste de courses : <strong>${firstProp.quantite}</strong> de <strong>${firstProp.nom}</strong>.`);
+      return;
+    }
+
     isProcessingAgentTurn = true;
     updateWakeUi();
 
@@ -2863,17 +3078,20 @@ Réponds UNIQUEMENT en JSON strict :
     const todayStr = getLocalIsoDate(new Date());
     const prompt = `Date d'aujourd'hui : ${todayStr}.
 Inventaire actuel (JSON) : ${JSON.stringify(state.inventaire)}
-Fond de placard actif : ${getActivePantryText()}
-Saison : ${getCurrentSeasonContext()}
+Liste de courses actuelle : ${JSON.stringify(state.shoppingList || [])}
 Demande de l'utilisateur : "${promptText}"
 
-Tu es Kitchen Assistant, un agent vocal rapide et concis intégré à KitchenOS.
-Si la demande concerne le stock (renommer un produit, corriger son nom comme "Sauce tomate", modifier quantité/péremption/bibliothèque, ajouter ou retirer un aliment), renvoie des "stock_actions" précises.
-Si la demande est une question générale ou une demande d'idée/recette/conseil, réponds brièvement dans "reponse_texte" (2 à 3 phrases max pour rester fluide à lire ou écouter).
+Tu es Kitchen Assistant intégré à KitchenOS.
+1. Si l'utilisateur veut acheter ou ajouter un article à la liste de courses (ex: "je pars bientôt, je veux faire une quiche, ajoute des lardons"), NE L'AJOUTE PAS DIRECTEMENT : estime la quantité nécessaire (ex: "200 g" pour une quiche) et renvoie une "shopping_proposal" pour demander confirmation à l'utilisateur.
+2. Si la demande concerne directement le stock (renommer un produit, modifier quantité/péremption/bibliothèque, ajouter ou retirer un aliment), renvoie des "stock_actions".
+3. Sinon, réponds brièvement dans "reponse_texte".
 
 Renvoie UNIQUEMENT un JSON strict :
 {
-  "reponse_texte": "Réponse courte et naturelle",
+  "reponse_texte": "Réponse courte et naturelle (si shopping_proposal, demande confirmation pour la quantité estimée)",
+  "shopping_proposals": [
+    { "nom": "Lardons", "quantite": "200 g", "contexte": "Pour une quiche" }
+  ],
   "stock_actions": [
     {
       "type": "update" | "delete" | "add",
@@ -2891,6 +3109,18 @@ Renvoie UNIQUEMENT un JSON strict :
       const raw = await callGemini([{ text: prompt }], true);
       const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
       const actions = parsed.stock_actions || [];
+      const proposals = parsed.shopping_proposals || [];
+
+      if (proposals.length > 0) {
+        if (!state.pendingShoppingProposals) state.pendingShoppingProposals = [];
+        proposals.forEach(p => {
+          state.pendingShoppingProposals.push({
+            nom: formatDisplayName(p.nom),
+            quantite: p.quantite || "1 unité",
+            contexte: p.contexte || ""
+          });
+        });
+      }
 
       if (actions.length > 0) {
         actions.forEach(act => {
@@ -2914,14 +3144,20 @@ Renvoie UNIQUEMENT un JSON strict :
           }
         });
         if (state.weeklyPlan) markPlanOutOfSync(`Stock mis à jour : ${promptText}`);
+      }
+
+      if (proposals.length > 0 || actions.length > 0) {
         saveState();
       }
 
+      const propBadge = proposals.length > 0
+        ? `<div style="margin-top:5px; color:#e9d5ff; font-size:11px; font-weight:700;">🛒 Proposition prête dans le widget Liste de courses : ${proposals.map(p => `${p.quantite} de ${formatDisplayName(p.nom)}`).join(", ")}.</div>`
+        : "";
       const badgeUpdate = actions.length > 0
         ? `<div style="margin-top:4px; color:var(--green); font-size:11px; font-weight:700;">✓ ${actions.map(a => `${formatDisplayName(a.nom)} (${a.explication || a.type})`).join(" · ")}</div>`
         : "";
 
-      loadingBubble.innerHTML = `${String(parsed.reponse_texte || "").replace(/\n/g, "<br>")}${badgeUpdate}`;
+      loadingBubble.innerHTML = `${String(parsed.reponse_texte || "").replace(/\n/g, "<br>")}${propBadge}${badgeUpdate}`;
       feed.scrollTop = feed.scrollHeight;
     } catch (err) {
       loadingBubble.innerHTML = `<span style="color:var(--red);">⚠️ ${err.message}</span>`;
@@ -3278,7 +3514,7 @@ Réponds UNIQUEMENT en JSON strict :
             <div class="item-row">
               <div class="item-main">
                 <span class="item-name">${item.nom}</span>
-                <span class="item-sub">${item.quantite} · ${item.lib} · ${item.peremption}</span>
+                <span class="item-sub">${item.quantite} · ${item.lib}</span>
               </div>
               <div class="item-right">
                 <span class="badge ${b.cls}">${b.text}</span>
@@ -3305,7 +3541,7 @@ Réponds UNIQUEMENT en JSON strict :
               <div class="item-row">
                 <div class="item-main">
                   <span class="item-name">${it.nom}</span>
-                  <span class="item-sub">${it.quantite} · ${it.peremption}</span>
+                  <span class="item-sub">${it.quantite}</span>
                 </div>
                 <div class="item-right">
                   <span class="badge ${b.cls}">${b.text}</span>
@@ -3322,18 +3558,6 @@ Réponds UNIQUEMENT en JSON strict :
           ${listHTML}
         </div>`;
     }).join("");
-
-    const sortedFreq = [...state.produits_historique].sort((a, b) => (b.nombre_achats || 1) - (a.nombre_achats || 1)).slice(0, 3);
-    document.getElementById("dashQuickRebuy").innerHTML = sortedFreq.length === 0
-      ? `<span style="color:var(--text-muted); font-size:12px;">Tes produits réguliers apparaîtront ici.</span>`
-      : sortedFreq.map((prod, idx) => `
-          <div class="item-row">
-            <div class="item-main">
-              <span class="item-name">${prod.nom}</span>
-              <span class="item-sub">${prod.quantite_habituelle} · ${prod.bibliotheque_defaut}</span>
-            </div>
-            <button class="btn-primary" onclick="rebuyProduct(${idx})">+1</button>
-          </div>`).join("");
 
     const people = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
     document.querySelectorAll("#recipePeopleToggle .people-btn").forEach(btn => {
@@ -3820,7 +4044,7 @@ Liste avec puces "- " par catégorie (Frais/Protéines, Fruits & Légumes de sai
   }
 
   // =========================================================
-  // DICTÉE VOCALE UNIVERSELLE (PRÉCISION QUANTITÉS + RENOMMAGE)
+  // DICTÉE VOCALE UNIVERSELLE (PRÉCISION QUANTITÉS, RENOMMAGE & COURSES)
   // =========================================================
   let recognition = null;
   let isRecording = false;
@@ -3869,21 +4093,24 @@ Liste avec puces "- " par catégorie (Frais/Protéines, Fruits & Légumes de sai
     const recapBox = document.getElementById(recapContainerId);
     if (!text) return;
 
-    recapBox.innerHTML = `<div style="margin-top:6px; color:var(--accent); font-size:12px;">⏳ Analyse des quantités et du stock...</div>`;
+    recapBox.innerHTML = `<div style="margin-top:6px; color:var(--accent); font-size:12px;">⏳ Analyse des quantités, courses et du stock...</div>`;
 
     const todayStr = getLocalIsoDate(new Date());
     const prompt = `Date d'aujourd'hui : ${todayStr}.
 Inventaire actuel (JSON) : ${JSON.stringify(state.inventaire)}
 Message prononcé ou écrit par l'utilisateur : "${text}"
 
-RÈGLES STRICTES DE PRÉCISION :
-1. Si l'utilisateur demande de renommer ou changer le nom d'un produit existant (ex: "modifie le nom de tomates en sauce tomate", "renomme X en Y"), utilise type="update", trouve l'id_existant correspondant dans l'inventaire actuel, et mets EXACTEMENT le nouveau nom demandé dans "nom" (sans le transformer en un autre mot).
-2. Respecte EXACTEMENT les quantités et unités annoncées par l'utilisateur.
-3. Si l'utilisateur ajoute un aliment acheté ou déclaré, utilise type="add" avec le nom exact qu'il a donné (ex: "Sauce tomate").
+RÈGLES STRICTES :
+1. Si l'utilisateur veut acheter ou ajouter quelque chose à la liste de courses (ex: "je veux faire une quiche, je veux acheter des lardons"), estime la quantité à acheter (ex: "200 g") et renvoie une "shopping_proposal" pour demander confirmation avant de l'ajouter à la liste de courses.
+2. Si l'utilisateur demande de renommer un produit existant, utilise type="update" avec l'id_existant et le nom exact demandé.
+3. Respecte EXACTEMENT les quantités et unités annoncées pour les modifications de stock.
 
 Renvoie UNIQUEMENT un objet JSON strict :
 {
   "resume_comprehension": "Résumé clair en 1 phrase",
+  "shopping_proposals": [
+    { "nom": "Lardons", "quantite": "200 g", "contexte": "Pour une quiche" }
+  ],
   "actions": [
     {
       "type": "update" | "delete" | "add",
@@ -3901,28 +4128,50 @@ Renvoie UNIQUEMENT un objet JSON strict :
       const raw = await callGemini([{ text: prompt }], true);
       const result = JSON.parse(raw.replace(/```json|```/g, "").trim());
       pendingActions = result.actions || [];
+      const proposals = result.shopping_proposals || [];
       pendingSummary = result.resume_comprehension || text;
       pendingRawText = text;
 
-      if (pendingActions.length === 0) {
-        recapBox.innerHTML = `<div class="recap-box" style="font-size:12px;">Aucune modification de stock détectée.</div>`;
+      if (proposals.length > 0) {
+        if (!state.pendingShoppingProposals) state.pendingShoppingProposals = [];
+        proposals.forEach(p => {
+          state.pendingShoppingProposals.push({
+            nom: formatDisplayName(p.nom),
+            quantite: p.quantite || "1 unité",
+            contexte: p.contexte || ""
+          });
+        });
+        saveState();
+      }
+
+      if (pendingActions.length === 0 && proposals.length === 0) {
+        recapBox.innerHTML = `<div class="recap-box" style="font-size:12px;">Aucune modification détectée.</div>`;
         return;
       }
 
+      const propHtml = proposals.map(p => `
+        <div class="recap-item">
+          <span>🛒 <strong>${p.quantite}</strong> de <strong>${formatDisplayName(p.nom)}</strong> ${p.contexte ? `(${p.contexte})` : ""}</span>
+          <span style="color:#e9d5ff; font-size:11px;">Ajouté en attente de confirmation</span>
+        </div>`).join("");
+
+      const actHtml = pendingActions.map(act => `
+        <div class="recap-item">
+          <span><strong>${formatDisplayName(act.nom)}</strong> (${act.bibliotheque})</span>
+          <span style="color:var(--green); font-size:11px;">${act.explication}</span>
+        </div>`).join("");
+
       recapBox.innerHTML = `
         <div class="recap-box">
-          <div style="font-weight:700; color:var(--accent); font-size:12.5px; margin-bottom:4px;">📋 Récapitulatif à valider :</div>
+          <div style="font-weight:700; color:var(--accent); font-size:12.5px; margin-bottom:4px;">📋 Récapitulatif :</div>
           <div style="font-size:12px; margin-bottom:6px;">${pendingSummary}</div>
-          ${pendingActions.map(act => `
-            <div class="recap-item">
-              <span><strong>${formatDisplayName(act.nom)}</strong> (${act.bibliotheque})</span>
-              <span style="color:var(--green); font-size:11px;">${act.explication}</span>
-            </div>
-          `).join("")}
-          <div style="display:flex; gap:6px; margin-top:8px;">
-            <button class="btn-success" onclick="applyPendingActions('${inputId}', '${recapContainerId}')">✅ Appliquer</button>
-            <button class="btn-secondary" onclick="document.getElementById('${recapContainerId}').innerHTML=''">Annuler</button>
-          </div>
+          ${propHtml}
+          ${actHtml}
+          ${pendingActions.length > 0 ? `
+            <div style="display:flex; gap:6px; margin-top:8px;">
+              <button class="btn-success" onclick="applyPendingActions('${inputId}', '${recapContainerId}')">✅ Appliquer au stock</button>
+              <button class="btn-secondary" onclick="document.getElementById('${recapContainerId}').innerHTML=''">Fermer</button>
+            </div>` : ""}
         </div>`;
     } catch (err) {
       recapBox.innerHTML = `<div style="margin-top:6px; color:var(--red); font-size:12px;">❌ ${err.message}</div>`;
@@ -4661,302 +4910,327 @@ Renvoie un JSON strict :
   }
 
   function confirmAddSubProduct() {
-    const parent = formatDisplayName(document.getElementById("subParentName").value);
-    const child = formatDisplayName(document.getElementById("subChildName").value);
+    const parentName = formatDisplayName(document.getElementById("subParentName").value);
+    const childName = formatDisplayName(document.getElementById("subChildName").value);
     const qty = document.getElementById("subChildQty").value.trim() || "1 unité";
-    const lib = document.getElementById("subChildLib").value;
-    if (!parent || !child) return;
+    const lib = document.getElementById("subChildLib").value || "Placard";
+    if (!parentName || !childName) return;
 
-    recordFrequentProduct(child, qty, lib, 30, true, parent);
-    expandedCatalogParents.add(parent);
+    recordFrequentProduct(childName, qty, lib, 45, true, parentName);
+    expandedCatalogParents.add(parentName);
     closeSubProductModal();
     saveState();
   }
 
+  function addCatalogItemToStock(nom, quantite, lib, daysConservation = 7, preserveExact = false) {
+    const exp = new Date();
+    exp.setDate(exp.getDate() + (daysConservation || 7));
+    mergeOrAddInventoryItem(lib || "Frigo", nom, quantite || "1 unité", getLocalIsoDate(exp), preserveExact);
+    if (state.weeklyPlan) {
+      markPlanOutOfSync(`Ajout de "${formatDisplayName(nom)}" depuis le catalogue.`);
+    }
+    saveState();
+  }
+
   function renderHistoryAndStats() {
-    let totalStock = 0;
-    LIBRARIES.forEach(l => totalStock += (state.inventaire[l] || []).length);
+    let totalCount = 0;
+    const counts = {};
+    LIBRARIES.forEach(lib => {
+      const c = (state.inventaire[lib] || []).length;
+      counts[lib] = c;
+      totalCount += c;
+    });
+
     document.getElementById("libraryStatsBars").innerHTML = LIBRARIES.map(lib => {
-      const count = (state.inventaire[lib] || []).length;
-      const pct = totalStock > 0 ? Math.round((count / totalStock) * 100) : 0;
+      const c = counts[lib];
+      const pct = totalCount > 0 ? Math.round((c / totalCount) * 100) : 0;
       return `
         <div class="stat-bar-row">
-          <div class="stat-bar-label"><span>${lib}</span><span>${count} art. (${pct}%)</span></div>
-          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%"></div></div>
+          <div class="stat-bar-label"><span><strong>${lib}</strong></span><span>${c} (${pct}%)</span></div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%;"></div></div>
         </div>`;
     }).join("");
 
-    const consList = state.consumption_history || [];
-    const consContainer = document.getElementById("consumptionHistoryList");
-    if (consContainer) {
-      consContainer.innerHTML = consList.length === 0
-        ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucun mouvement enregistré.</div>`
-        : consList.slice(0, 12).map(c => {
-            const badgeCls = c.type === "jeté" ? "urgent" : c.type === "partiel" ? "warn" : "ok";
-            const label = c.type === "jeté" ? "Jeté" : c.type === "partiel" ? "Utilisé" : "Mangé";
-            return `
-              <div class="item-row">
-                <div class="item-main">
-                  <span class="item-name">${c.nom} <span style="color:var(--text-muted); font-weight:400;">(${c.quantite})</span></span>
-                  <span class="item-sub">${c.lib} · ${c.date}</span>
-                </div>
-                <span class="badge ${badgeCls}">${label}</span>
-              </div>`;
-          }).join("");
-    }
+    const consList = document.getElementById("consumptionHistoryList");
+    const consHistory = state.consumption_history || [];
+    consList.innerHTML = consHistory.length === 0
+      ? `<div style="color:var(--text-muted); font-size:12px;">Aucun produit mangé ou jeté enregistré.</div>`
+      : consHistory.map(ev => {
+          const badge = ev.type === "jeté"
+            ? `<span class="badge urgent">Jeté</span>`
+            : ev.type === "partiel"
+              ? `<span class="badge alt">Partiel</span>`
+              : `<span class="badge ok">Mangé</span>`;
+          return `
+            <div class="item-row" style="padding:5px 8px;">
+              <div class="item-main">
+                <span class="item-name" style="font-size:12px;">${ev.nom} (${ev.quantite})</span>
+                <span class="item-sub">${ev.date} · ${ev.lib}</span>
+              </div>
+              ${badge}
+            </div>`;
+        }).join("");
 
-    const voiceList = state.voice_history || [];
-    document.getElementById("voiceHistoryList").innerHTML = voiceList.length === 0
-      ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucune commande vocale enregistrée.</div>`
-      : voiceList.map(v => `
-          <div class="item-row" style="flex-direction:column; align-items:stretch;">
-            <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--accent); font-weight:700;">
-              <span>🎙️ ${v.resume}</span>
-              <span style="color:var(--text-muted);">${v.date}</span>
+    const voiceList = document.getElementById("voiceHistoryList");
+    const vHistory = state.voice_history || [];
+    voiceList.innerHTML = vHistory.length === 0
+      ? `<div style="color:var(--text-muted); font-size:12px;">Aucune dictée enregistrée.</div>`
+      : vHistory.map(v => `
+          <div class="item-row" style="padding:5px 8px;">
+            <div class="item-main">
+              <span class="item-name" style="font-size:12px;">« ${v.texte_dicte} »</span>
+              <span class="item-sub">${v.date} · ${v.resume}</span>
             </div>
-            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">${(v.details || []).join(" · ")}</div>
           </div>`).join("");
 
-    const sortedFreq = [...state.produits_historique].sort((a, b) => (b.nombre_achats || 1) - (a.nombre_achats || 1));
-    document.getElementById("frequentProductsList").innerHTML = sortedFreq.length === 0
-      ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucun produit enregistré.</div>`
-      : sortedFreq.map((prod, idx) => {
-          const subs = prod.subProducts || [];
-          const isExpanded = expandedCatalogParents.has(prod.nom);
-          const stockMatch = findMatchingInventoryItem(prod.nom);
-          const globalStockText = stockMatch ? `Stock : ${stockMatch.item.quantite}` : `Habitude : ${prod.quantite_habituelle}`;
+    const freqList = document.getElementById("frequentProductsList");
+    const freq = (state.produits_historique || []).slice().sort((a, b) => (b.nombre_achats || 1) - (a.nombre_achats || 1));
+    freqList.innerHTML = freq.length === 0
+      ? `<div style="color:var(--text-muted); font-size:12px;">Scanne un ticket ou ajoute un produit pour bâtir ton catalogue.</div>`
+      : freq.map(p => {
+          const subs = p.subProducts || [];
+          const hasSubs = subs.length > 0;
+          const isOpen = expandedCatalogParents.has(p.nom);
+          const safeParent = p.nom.replace(/'/g, "\\'");
+          const safeQty = (p.quantite_habituelle || "1 unité").replace(/'/g, "\\'");
+          const safeLib = (p.bibliotheque_defaut || "Placard").replace(/'/g, "\\'");
 
-          const subHtml = isExpanded ? `
-            <div class="sub-items-box">
-              ${subs.length === 0
-                ? `<div style="font-size:11px; color:var(--text-muted);">Aucun sous-produit détaillé pour l'instant.</div>`
-                : subs.map((sub, sIdx) => {
-                    const subStock = findMatchingInventoryItem(sub.nom);
-                    const subRemain = subStock ? subStock.item.quantite : (sub.quantite || "—");
-                    return `
-                      <div class="sub-item-row">
-                        <div>
-                          <strong>${sub.nom}</strong>
-                          <span style="color:var(--accent); margin-left:6px;">Reste : ${subRemain}</span>
-                        </div>
-                        <button class="btn-primary" style="padding:3px 7px; font-size:10.5px;" onclick="rebuySubProduct(${idx}, ${sIdx})">+1</button>
-                      </div>`;
-                  }).join("")}
-              <div style="margin-top:3px;">
-                <button class="btn-secondary" style="padding:3px 7px; font-size:10.5px;" onclick="openAddSubProductModal('${prod.nom.replace(/'/g, "\\'")}')">+ Ajouter type</button>
-              </div>
-            </div>` : "";
+          let subsHtml = "";
+          if (hasSubs && isOpen) {
+            subsHtml = `
+              <div class="sub-items-box">
+                ${subs.map(s => {
+                  const safeSub = s.nom.replace(/'/g, "\\'");
+                  const safeSubQty = (s.quantite || "1 unité").replace(/'/g, "\\'");
+                  const safeSubLib = (s.lib || p.bibliotheque_defaut || "Placard").replace(/'/g, "\\'");
+                  return `
+                    <div class="sub-item-row">
+                      <div>
+                        <strong>${s.nom}</strong> <span style="color:var(--text-muted);">(${s.quantite || "1 unité"})</span>
+                      </div>
+                      <button class="btn-secondary" style="padding:2px 7px; font-size:10.5px;" onclick="addCatalogItemToStock('${safeSub}', '${safeSubQty}', '${safeSubLib}', ${p.duree_conservation_jours || 45}, true)">+ Stock</button>
+                    </div>`;
+                }).join("")}
+              </div>`;
+          }
 
           return `
             <div>
-              <div class="item-row">
+              <div class="item-row" style="padding:5px 8px;">
                 <div class="item-main">
-                  <div style="display:flex; align-items:center; gap:5px;">
-                    <button type="button" class="btn-icon" style="min-width:20px; height:20px; font-size:10px;" onclick="toggleCatalogParent('${prod.nom.replace(/'/g, "\\'")}')">${isExpanded ? "▾" : "▸"}</button>
-                    <span class="item-name" style="cursor:pointer;" onclick="toggleCatalogParent('${prod.nom.replace(/'/g, "\\'")}')">${prod.nom}</span>
-                    ${subs.length > 0 ? `<span class="pill-count">${subs.length} types</span>` : ""}
-                  </div>
-                  <span class="item-sub" style="margin-left:25px;">${globalStockText} · ${prod.bibliotheque_defaut}</span>
+                  <span class="item-name" style="font-size:12px; cursor:${hasSubs ? "pointer" : "default"};" ${hasSubs ? `onclick="toggleCatalogParent('${safeParent}')"` : ""}>
+                    ${hasSubs ? `<span style="color:var(--accent); font-weight:800; margin-right:3px;">${isOpen ? "▾" : "▸"}</span>` : ""}<strong>${p.nom}</strong> <span style="color:var(--text-muted); font-weight:400;">(${p.quantite_habituelle})</span>
+                  </span>
+                  <span class="item-sub">${p.bibliotheque_defaut} · ${p.nombre_achats || 1}x${hasSubs ? ` · ${subs.length} sous-produit(s)` : ""}</span>
                 </div>
-                <button class="btn-primary" onclick="rebuyProduct(${idx})">+ Racheter</button>
+                <div style="display:flex; gap:4px; align-items:center;">
+                  <button class="btn-icon" title="Ajouter un sous-produit" onclick="openAddSubProductModal('${safeParent}')">+</button>
+                  <button class="btn-secondary" style="padding:3px 7px; font-size:10.5px;" onclick="addCatalogItemToStock('${safeParent}', '${safeQty}', '${safeLib}', ${p.duree_conservation_jours || 7}, false)">+ Stock</button>
+                </div>
               </div>
-              ${subHtml}
+              ${subsHtml}
             </div>`;
         }).join("");
 
     const tickets = state.tickets_historique || [];
     document.getElementById("ticketsCountBadge").textContent = `${tickets.length} ticket(s)`;
-    document.getElementById("ticketsArchiveList").innerHTML = tickets.length === 0
-      ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucun ticket scanné.</div>`
-      : tickets.map(t => `
-          <div class="item-row" style="flex-direction:column; align-items:stretch;">
-            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:13px;">
-              <span>🏪 ${t.magasin}</span>
-              <span style="color:var(--green);">${(t.total_euros || 0).toFixed(2)} € · <span style="color:var(--text-muted); font-weight:400;">${t.date_achat}</span></span>
+    const ticketsList = document.getElementById("ticketsArchiveList");
+    ticketsList.innerHTML = tickets.length === 0
+      ? `<div style="color:var(--text-muted); font-size:12px;">Aucun ticket scanné pour l'instant.</div>`
+      : tickets.map((t, idx) => `
+          <div class="item-row" style="flex-direction:column; align-items:stretch; gap:5px; padding:7px 9px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:12.5px; color:var(--accent);">${t.magasin} — ${t.date_achat}</strong>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <span class="badge ok">${(t.total_euros || 0).toFixed(2)} €</span>
+                <button class="btn-icon trash" title="Supprimer ce ticket" onclick="deleteTicket(${idx})">✕</button>
+              </div>
             </div>
-            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">
+            <div style="font-size:11.5px; color:var(--text-muted);">
               ${(t.articles || []).map(a => `${a.nom} (${a.quantite})`).join(" · ")}
             </div>
           </div>`).join("");
   }
 
-  function rebuyProduct(idx) {
-    const sortedFreq = [...state.produits_historique].sort((a, b) => (b.nombre_achats || 1) - (a.nombre_achats || 1));
-    const prod = sortedFreq[idx];
-    if (!prod) return;
-    const expDate = new Date();
-    expDate.setDate(expDate.getDate() + (prod.duree_conservation_jours || 7));
-    mergeOrAddInventoryItem(prod.bibliotheque_defaut, prod.nom, prod.quantite_habituelle, getLocalIsoDate(expDate), true);
-    recordFrequentProduct(prod.nom, prod.quantite_habituelle, prod.bibliotheque_defaut, prod.duree_conservation_jours || 7, true);
-    if (state.weeklyPlan) markPlanOutOfSync(`"${prod.nom}" ajouté via rachat rapide.`);
-    saveState();
-  }
-
-  function rebuySubProduct(parentSortedIdx, subIdx) {
-    const sortedFreq = [...state.produits_historique].sort((a, b) => (b.nombre_achats || 1) - (a.nombre_achats || 1));
-    const prod = sortedFreq[parentSortedIdx];
-    if (!prod || !prod.subProducts || !prod.subProducts[subIdx]) return;
-    const sub = prod.subProducts[subIdx];
-    const expDate = new Date();
-    expDate.setDate(expDate.getDate() + 14);
-    mergeOrAddInventoryItem(sub.lib || prod.bibliotheque_defaut || "Placard", sub.nom, sub.quantite || "500 g", getLocalIsoDate(expDate), true);
-    sub.count = (sub.count || 1) + 1;
-    if (state.weeklyPlan) markPlanOutOfSync(`"${sub.nom}" ajouté au stock.`);
+  function deleteTicket(index) {
+    state.tickets_historique.splice(index, 1);
     saveState();
   }
 
   // =========================================================
-  // MINUTEURS CUISSON (PRÉRÉGLAGES + TEXTE / DICTÉE INTELLIGENTE)
+  // MINUTEUR CUISINE INTELLIGENT + SYNCHRONISATION EN-TÊTE
   // =========================================================
   let timerInterval = null;
-  let timerSeconds = 0;
+  let timerSecondsLeft = 0;
   let activeTimerLabel = "";
 
-  const LOCAL_COOKING_TIMERS = [
-    { keys: ["oeuf a la coque", "œuf à la coque", "oeuf coque", "œuf coque", "a la coque", "à la coque"], sec: 180, label: "🥚 Œuf à la coque" },
-    { keys: ["oeuf mollet", "œuf mollet", "mollet"], sec: 360, label: "🥚 Œuf mollet" },
-    { keys: ["oeuf dur", "œuf dur", "dur"], sec: 600, label: "🥚 Œuf dur" },
-    { keys: ["pate", "pâte", "spaghetti", "penne"], sec: 480, label: "🍝 Pâtes" },
-    { keys: ["riz"], sec: 600, label: "🍚 Riz" },
-    { keys: ["lentille"], sec: 900, label: "🫘 Lentilles" },
-    { keys: ["brocoli", "haricot", "vapeur"], sec: 420, label: "🥦 Vapeur" },
-    { keys: ["poulet"], sec: 720, label: "🍗 Poulet" }
-  ];
-
-  function parseExplicitDurationSeconds(text) {
-    const low = text.toLowerCase();
-    let total = 0;
-    const minMatch = low.match(/(\d+(?:[.,]\d+)?)\s*(?:min|minute|minutes|m)\b/);
-    const secMatch = low.match(/(\d+(?:[.,]\d+)?)\s*(?:sec|seconde|secondes|s)\b/);
-    if (minMatch) total += Math.round(parseFloat(minMatch[1].replace(",", ".")) * 60);
-    if (secMatch) total += Math.round(parseFloat(secMatch[1].replace(",", ".")));
-    return total > 0 ? total : null;
-  }
-
   function updateTimerDisplayUI() {
-    const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
-    const s = String(timerSeconds % 60).padStart(2, "0");
-    const formatted = `${m}:${s}`;
+    const mins = String(Math.floor(timerSecondsLeft / 60)).padStart(2, "0");
+    const secs = String(timerSecondsLeft % 60).padStart(2, "0");
+    const formatted = `${mins}:${secs}`;
 
-    const dispEl = document.getElementById("timerDisplay");
-    if (dispEl) dispEl.textContent = formatted;
+    document.getElementById("timerDisplay").textContent = formatted;
+    document.getElementById("timerLabelHint").textContent = activeTimerLabel;
 
-    const hintEl = document.getElementById("timerLabelHint");
-    if (hintEl) hintEl.textContent = timerSeconds > 0 && activeTimerLabel ? activeTimerLabel : "";
-
-    const pillEl = document.getElementById("headerTimerPill");
+    const pill = document.getElementById("headerTimerPill");
     const pillText = document.getElementById("headerTimerText");
-    if (pillEl && pillText) {
-      if (timerSeconds > 0) {
-        pillEl.classList.add("active");
-        pillText.textContent = activeTimerLabel ? `${activeTimerLabel.split(" ").pop()} ${formatted}` : formatted;
+    if (pill && pillText) {
+      if (timerSecondsLeft > 0) {
+        pill.classList.add("active");
+        pillText.textContent = activeTimerLabel ? `${activeTimerLabel} · ${formatted}` : formatted;
       } else {
-        pillEl.classList.remove("active");
+        pill.classList.remove("active");
+        pillText.textContent = "00:00";
       }
     }
   }
 
-  function startTimer(seconds, label = "⏱️ Minuteur") {
+  function startTimer(seconds, label = "⏱️ Cuisson") {
     clearInterval(timerInterval);
-    timerSeconds = Math.max(1, Math.round(seconds));
+    timerSecondsLeft = Math.max(1, Math.round(seconds));
     activeTimerLabel = label;
     updateTimerDisplayUI();
 
     timerInterval = setInterval(() => {
-      timerSeconds--;
+      timerSecondsLeft--;
       updateTimerDisplayUI();
-      if (timerSeconds <= 0) {
+      if (timerSecondsLeft <= 0) {
         clearInterval(timerInterval);
         activeTimerLabel = "";
-        updateTimerDisplayUI();
-        alert(`⏰ Temps écoulé (${label}) !`);
+        playBeep();
+        alert(`⏰ Minuteur terminé (${label}) !`);
       }
     }, 1000);
   }
 
   function stopTimer() {
     clearInterval(timerInterval);
-    timerSeconds = 0;
+    timerSecondsLeft = 0;
     activeTimerLabel = "";
     updateTimerDisplayUI();
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.5);
+    } catch (e) {}
+  }
+
+  function parseLocalTimerText(text) {
+    const low = text.toLowerCase();
+    let totalSec = 0;
+    const minMatch = low.match(/(\d+(?:[.,]\d+)?)\s*(?:min|minute|minutes|m)\b/);
+    const secMatch = low.match(/(\d+)\s*(?:sec|seconde|secondes|s)\b/);
+    if (minMatch) totalSec += Math.round(parseFloat(minMatch[1].replace(",", ".")) * 60);
+    if (secMatch) totalSec += parseInt(secMatch[1], 10);
+    if (totalSec > 0) return { seconds: totalSec, label: text.slice(0, 24) };
+
+    if (low.includes("œuf à la coque") || low.includes("oeuf a la coque") || low.includes("œuf coque") || low.includes("oeuf coque")) {
+      return { seconds: 180, label: "🥚 Œuf à la coque (3m)" };
+    }
+    if (low.includes("œuf mollet") || low.includes("oeuf mollet")) {
+      return { seconds: 360, label: "🥚 Œuf mollet (6m)" };
+    }
+    if (low.includes("œuf dur") || low.includes("oeuf dur")) {
+      return { seconds: 540, label: "🥚 Œuf dur (9m)" };
+    }
+    if (low.includes("riz")) {
+      return { seconds: 600, label: "🍚 Riz (10m)" };
+    }
+    if (low.includes("pâte") || low.includes("pate") || low.includes("spaghetti") || low.includes("penne")) {
+      return { seconds: 480, label: "🍝 Pâtes (8m)" };
+    }
+    if (low.includes("pomme de terre") || low.includes("patate")) {
+      return { seconds: 1200, label: "🥔 Pommes de terre (20m)" };
+    }
+    return null;
   }
 
   async function runSmartTimerPrompt(forcedText = null) {
     const inputEl = document.getElementById("timerPromptInput");
     const statusEl = document.getElementById("timerPromptStatus");
-    const rawText = (typeof forcedText === "string" ? forcedText : inputEl.value).trim();
-    if (!rawText) return;
-    inputEl.value = "";
+    const promptText = (typeof forcedText === "string" ? forcedText : inputEl.value).trim();
+    if (!promptText) return;
 
-    const low = rawText.toLowerCase();
-    const explicitSec = parseExplicitDurationSeconds(low);
-    const localPreset = LOCAL_COOKING_TIMERS.find(p => p.keys.some(k => low.includes(k)));
-
-    if (explicitSec) {
-      const cleanLabel = `⏱️ ${formatDisplayName(rawText.replace(/\d+\s*(?:min|minutes|m|sec|secondes|s)\b/gi, "").trim()) || "Cuisson"}`;
-      startTimer(explicitSec, cleanLabel);
-      if (statusEl) statusEl.textContent = `✓ Lancé : ${cleanLabel} (${Math.round(explicitSec / 60)} min)`;
-      return;
-    }
-
-    if (localPreset) {
-      startTimer(localPreset.sec, localPreset.label);
-      if (statusEl) statusEl.textContent = `✓ Lancé : ${localPreset.label} (${Math.round(localPreset.sec / 60)} min)`;
+    const localMatch = parseLocalTimerText(promptText);
+    if (localMatch) {
+      startTimer(localMatch.seconds, localMatch.label);
+      statusEl.innerHTML = `<span style="color:var(--green);">✓ ${localMatch.label} lancé</span>`;
+      if (typeof forcedText !== "string") inputEl.value = "";
       return;
     }
 
     if (!config.apiKey.trim()) {
-      if (statusEl) statusEl.textContent = "Indique une durée (ex: '6 min') ou utilise un préréglage.";
+      statusEl.innerHTML = `<span style="color:var(--orange);">Indique une durée (ex: "6 min") ou un aliment connu (œuf coque, riz, pâtes).</span>`;
       return;
     }
 
-    if (statusEl) statusEl.textContent = "⏳ Estimation du temps de cuisson...";
-    const prompt = `L'utilisateur demande un minuteur de cuisine pour : "${rawText}".
-Donne une durée de cuisson standard et réaliste en secondes, et un titre court avec émoji.
-Réponds UNIQUEMENT en JSON strict :
-{
-  "seconds": 300,
-  "label": "🥚 Œuf mollet"
-}`;
-
+    statusEl.innerHTML = `<span style="color:var(--accent);">⏳ Estimation du temps de cuisson...</span>`;
     try {
-      const raw = await callGemini([{ text: prompt }], true);
+      const raw = await callGemini([{
+        text: `Donne la durée de cuisson standard en secondes pour : "${promptText}".
+Réponds UNIQUEMENT en JSON strict : { "seconds": 300, "label": "Nom court" }`
+      }], true);
       const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      const sec = Math.max(5, Math.min(14400, parseInt(parsed.seconds, 10) || 300));
-      const lbl = parsed.label || `⏱️ ${formatDisplayName(rawText)}`;
+      const sec = parseInt(parsed.seconds, 10) || 300;
+      const lbl = parsed.label || promptText.slice(0, 22);
       startTimer(sec, lbl);
-      if (statusEl) statusEl.textContent = `✓ Lancé : ${lbl} (${Math.round(sec / 60)} min)`;
+      statusEl.innerHTML = `<span style="color:var(--green);">✓ ${lbl} (${Math.round(sec / 60)}m) lancé</span>`;
+      if (typeof forcedText !== "string") inputEl.value = "";
     } catch (e) {
-      if (statusEl) statusEl.textContent = `⚠️ ${e.message}`;
+      statusEl.innerHTML = `<span style="color:var(--red);">⚠️ ${e.message}</span>`;
     }
   }
 
   // =========================================================
-  // MODALE AJOUT PRODUIT
+  // MODALE AJOUT MANUEL (CONTEXTE CONSERVATION -> PÉREMPTION)
   // =========================================================
   function openAddModal() {
-    const defDate = new Date();
-    defDate.setDate(defDate.getDate() + 5);
-    document.getElementById("addDate").value = getLocalIsoDate(defDate);
     document.getElementById("addName").value = "";
     document.getElementById("addQty").value = "";
+    document.getElementById("addPerishHint").value = "";
+    document.getElementById("addLib").value = "Frigo";
+    const d = new Date();
+    d.setDate(d.getDate() + 5);
+    document.getElementById("addDate").value = getLocalIsoDate(d);
     document.getElementById("addModal").classList.add("open");
   }
-  function closeAddModal() { document.getElementById("addModal").classList.remove("open"); }
+
+  function closeAddModal() {
+    document.getElementById("addModal").classList.remove("open");
+  }
 
   function confirmAddProduct() {
     const rawNom = document.getElementById("addName").value.trim();
     const quantite = document.getElementById("addQty").value.trim() || "1 unité";
     const lib = document.getElementById("addLib").value;
-    const peremption = document.getElementById("addDate").value;
-    if (!rawNom || !peremption) return;
+    const hint = document.getElementById("addPerishHint").value.trim();
+    let peremption = document.getElementById("addDate").value;
 
-    const cleanNom = formatDisplayName(rawNom);
-    mergeOrAddInventoryItem(lib, cleanNom, quantite, peremption, true);
-    recordFrequentProduct(cleanNom, quantite, lib, Math.max(1, getDaysLeft(peremption)), true);
+    if (!peremption) {
+      peremption = estimateExpiryIsoFromContext(hint, lib);
+    }
+
+    if (!rawNom) return;
+
+    const cleanNom = normalizeInventoryName(rawNom);
+    mergeOrAddInventoryItem(lib, cleanNom, quantite, peremption);
+
+    let daysCons = getDaysLeft(peremption);
+    if (daysCons <= 0) {
+      daysCons = hint ? Math.max(1, getDaysLeft(estimateExpiryIsoFromContext(hint, lib))) : 7;
+    }
+    const subName = formatDisplayName(rawNom) !== cleanNom ? formatDisplayName(rawNom) : null;
+    recordFrequentProduct(subName || cleanNom, quantite, lib, daysCons, !!subName, subName ? cleanNom : null);
 
     if (state.weeklyPlan) {
-      markPlanOutOfSync(`"${cleanNom}" ajouté manuellement au stock.`);
+      markPlanOutOfSync(`Ajout manuel de "${cleanNom}" (${quantite}).`);
     }
 
     closeAddModal();
@@ -4964,17 +5238,14 @@ Réponds UNIQUEMENT en JSON strict :
   }
 
   // =========================================================
-  // RÉGLAGES & SAUVEGARDE JSON
+  // RÉGLAGES & SAUVEGARDE
   // =========================================================
   function saveSettings() {
     config.apiKey = document.getElementById("apiKeyInput").value.trim();
-    const selVal = document.getElementById("modelSelect").value;
-    config.model = selVal === "custom"
-      ? (document.getElementById("customModelInput").value.trim() || "gemini-2.5-flash-lite")
-      : selVal;
-
+    const sel = document.getElementById("modelSelect").value;
+    config.model = sel === "custom" ? document.getElementById("customModelInput").value.trim() : sel;
     localStorage.setItem(MASTER_CFG_KEY, JSON.stringify(config));
-    document.getElementById("apiTestResult").innerHTML = `<span style="color:var(--green);">✅ Paramètres enregistrés (${config.model}).</span>`;
+    alert("✅ Paramètres enregistrés !");
   }
 
   async function testApiKey() {
@@ -4982,8 +5253,8 @@ Réponds UNIQUEMENT en JSON strict :
     const resEl = document.getElementById("apiTestResult");
     resEl.innerHTML = `<span style="color:var(--accent);">⏳ Test de connexion...</span>`;
     try {
-      await callGemini([{ text: "Réponds simplement OK." }], false);
-      resEl.innerHTML = `<span style="color:var(--green);">✅ Connexion réussie avec ${config.model} !</span>`;
+      const reply = await callGemini([{ text: "Réponds simplement : Connexion OK" }], false);
+      resEl.innerHTML = `<span style="color:var(--green);">✅ ${reply}</span>`;
     } catch (err) {
       resEl.innerHTML = `<span style="color:var(--red);">❌ ${err.message}</span>`;
     }
@@ -4993,26 +5264,32 @@ Réponds UNIQUEMENT en JSON strict :
     const payload = JSON.stringify({ state, config }, null, 2);
     try {
       await navigator.clipboard.writeText(payload);
-      alert("✅ Sauvegarde JSON copiée !");
+      alert("✅ Sauvegarde copiée dans le presse-papiers !");
     } catch (e) {
-      prompt("Copie ce texte JSON :", payload);
+      prompt("Copie ce texte :", payload);
     }
   }
 
   async function pasteBackupFromClipboard() {
     let raw = "";
-    try { raw = await navigator.clipboard.readText(); } catch (e) {}
-    if (!raw) raw = prompt("Colle ici ton JSON de sauvegarde :");
-    if (!raw) return;
     try {
-      const parsed = JSON.parse(raw);
-      if (parsed.state) state = parsed.state;
+      raw = await navigator.clipboard.readText();
+    } catch (e) {
+      raw = prompt("Colle ici ta sauvegarde JSON :");
+    }
+    if (!raw || !raw.trim()) return;
+    try {
+      const parsed = JSON.parse(raw.trim());
+      if (parsed.state) {
+        state = parsed.state;
+        localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+      }
       if (parsed.config) {
         config = parsed.config;
         localStorage.setItem(MASTER_CFG_KEY, JSON.stringify(config));
       }
-      saveState();
-      alert("✅ Données restaurées !");
+      renderAll();
+      alert("✅ Sauvegarde restaurée !");
     } catch (err) {
       alert("❌ JSON invalide.");
     }
@@ -5033,21 +5310,24 @@ Réponds UNIQUEMENT en JSON strict :
     reader.onload = (e) => {
       try {
         const parsed = JSON.parse(e.target.result);
-        if (parsed.state) state = parsed.state;
+        if (parsed.state) {
+          state = parsed.state;
+          localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+        }
         if (parsed.config) {
           config = parsed.config;
           localStorage.setItem(MASTER_CFG_KEY, JSON.stringify(config));
         }
-        saveState();
-        alert("✅ Sauvegarde importée !");
+        renderAll();
+        alert("✅ Données importées !");
       } catch (err) {
         alert("❌ Fichier JSON invalide.");
       }
     };
     reader.readAsText(file);
+    event.target.value = "";
   }
 
-  // Initialisation
   initWidgetLongPressAndDrag();
   renderAll();
 </script>
