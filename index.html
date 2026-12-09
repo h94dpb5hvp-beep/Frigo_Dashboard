@@ -640,26 +640,6 @@
       transition: transform 0.16s ease;
     }
     .fab-agent:hover { transform: scale(1.06); }
-
-    .accordion-toggle-btn {
-      width: 100%;
-      margin-top: 8px;
-      background: var(--bg);
-      border: 1px dashed var(--border);
-      color: var(--accent);
-      padding: 7px 10px;
-      border-radius: 9px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .accordion-toggle-btn:hover {
-      border-color: var(--accent);
-      background: var(--surface-2);
-    }
   </style>
 </head>
 <body>
@@ -1103,7 +1083,7 @@
     <div class="card" style="margin-bottom:16px; max-width:920px;">
       <div class="section-header">
         <h2>✏️ Édition & Renommage Rapide du Stock</h2>
-        <span style="font-size:11px; color:var(--text-muted);">3 affichés · volet déroulant + recherche IA</span>
+        <span style="font-size:11px; color:var(--text-muted);">Défilement direct · recherche IA</span>
       </div>
       <div style="display:flex; gap:6px; margin-bottom:8px; align-items:center;">
         <input type="text" id="stockEditorSearchInput" placeholder="🔍 Rechercher un produit (même avec faute de frappe, ex: sos tomat)..." oninput="onStockSearchType()" onkeydown="if(event.key==='Enter') runAiStockSearch()" style="padding:6px 10px; font-size:12px;" />
@@ -1111,7 +1091,7 @@
         <button class="btn-secondary" style="padding:6px 8px;" onclick="clearStockSearch()">✕</button>
       </div>
       <div id="stockAiSearchBanner" style="font-size:11.5px; color:var(--accent); margin-bottom:6px;"></div>
-      <div id="stockEditorList"></div>
+      <div class="widget-scroll-body" style="max-height:175px; border:1px solid var(--border); border-radius:10px; padding:7px; background:var(--bg);" id="stockEditorList"></div>
     </div>
 
     <div class="grid-equal">
@@ -1487,8 +1467,6 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   let pendingPartial = null;
   let generatedQuickRecipes = [];
   let activeRecipeSession = null;
-
-  let stockEditorExpanded = false;
   let aiMatchedIds = null;
 
   function getLocalIsoDate(dateObj) {
@@ -1889,7 +1867,7 @@ Renvoie UNIQUEMENT un JSON strict :
   }
 
   // =========================================================
-  // ÉDITION COMPACTE (3 LIGNES + VOLET DÉROULANT + RECHERCHE IA)
+  // ÉDITION COMPACTE À DÉFILEMENT INTERNE + RECHERCHE IA
   // =========================================================
   function onStockSearchType() {
     aiMatchedIds = null;
@@ -1958,11 +1936,6 @@ Réponds UNIQUEMENT en JSON strict :
     }
   }
 
-  function toggleStockAccordion() {
-    stockEditorExpanded = !stockEditorExpanded;
-    renderStockEditor();
-  }
-
   function renderStockEditorRow(item) {
     return `
       <div class="item-row" style="flex-wrap:wrap; gap:6px; padding:6px 8px;">
@@ -2011,23 +1984,7 @@ Réponds UNIQUEMENT en JSON strict :
       return;
     }
 
-    const visibleHead = rows.slice(0, 3);
-    const hiddenTail = rows.slice(3);
-
-    let html = visibleHead.map(renderStockEditorRow).join("");
-
-    if (hiddenTail.length > 0) {
-      html += `
-        <button type="button" class="accordion-toggle-btn" onclick="toggleStockAccordion()">
-          <span>${stockEditorExpanded ? "▲ Masquer les autres produits" : `▼ Voir les ${hiddenTail.length} autres produits`}</span>
-          <span>${stockEditorExpanded ? "Réduire" : `+${hiddenTail.length}`}</span>
-        </button>`;
-      if (stockEditorExpanded || q) {
-        html += `<div style="margin-top:6px;">${hiddenTail.map(renderStockEditorRow).join("")}</div>`;
-      }
-    }
-
-    container.innerHTML = html;
+    container.innerHTML = rows.map(renderStockEditorRow).join("");
   }
 
   function saveStockItemEdit(oldLib, id) {
