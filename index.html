@@ -564,10 +564,10 @@
     .metric-lbl { font-size: 10.5px; color: var(--text-muted); }
 
     .timer-display {
-      font-size: 26px; font-weight: 800; color: var(--orange);
+      font-size: 22px; font-weight: 800; color: var(--orange);
       font-variant-numeric: tabular-nums; text-align: center;
       background: var(--bg); border: 1px solid var(--border);
-      border-radius: 10px; padding: 8px; margin-bottom: 8px;
+      border-radius: 10px; padding: 6px; margin-bottom: 6px;
     }
 
     .mood-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; flex-shrink: 0; }
@@ -643,7 +643,7 @@
       <button onclick="switchView('assistant', this)">🎙️ Dictée Stock</button>
       <button onclick="switchView('coach', this)">🏋️ Coach & Combos</button>
       <button onclick="switchView('scanner', this)">📸 Ticket</button>
-      <button onclick="switchView('history', this)">📊 Historique</button>
+      <button onclick="switchView('history', this)">📊 Historique & Stock</button>
       <button onclick="switchView('settings', this)">⚙️</button>
     </nav>
   </div>
@@ -800,15 +800,22 @@
         </div>
         <div class="section-header">
           <h2>⏱️ Minuteurs Cuisine</h2>
+          <span id="timerLabelHint" style="font-size:10.5px; color:var(--accent); font-weight:700;"></span>
         </div>
         <div class="widget-scroll-body">
           <div class="timer-display" id="timerDisplay">00:00</div>
-          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px;">
-            <button class="btn-secondary" onclick="startTimer(180)">🥚 3m</button>
-            <button class="btn-secondary" onclick="startTimer(480)">🍝 8m</button>
-            <button class="btn-secondary" onclick="startTimer(900)">🔥 15m</button>
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:5px; margin-bottom:7px;">
+            <button class="btn-secondary" onclick="startTimer(180, '🥚 Œuf coque')">🥚 3m</button>
+            <button class="btn-secondary" onclick="startTimer(480, '🍝 Pâtes')">🍝 8m</button>
+            <button class="btn-secondary" onclick="startTimer(900, '🔥 Cuisson')">🔥 15m</button>
             <button class="btn-mic" onclick="stopTimer()">Stop</button>
           </div>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <button id="timerMicBtn" class="btn-mic" style="padding:5px 8px;" title="Dicter une cuisson" onclick="toggleVoiceDictation('timerPromptInput', 'timerMicBtn')">🎙️</button>
+            <input type="text" id="timerPromptInput" placeholder="Ex: œuf à la coque, riz, 6 min..." style="padding:5px 8px; font-size:11.5px;" onkeydown="if(event.key==='Enter') runSmartTimerPrompt()" />
+            <button class="btn-primary" style="padding:5px 9px;" onclick="runSmartTimerPrompt()">GO</button>
+          </div>
+          <div id="timerPromptStatus" style="font-size:10.5px; color:var(--text-muted); margin-top:4px;"></div>
         </div>
       </div>
 
@@ -833,6 +840,7 @@
           <h2>🧊 Inventaire par Bibliothèque</h2>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <input type="text" id="inventorySearchInput" placeholder="🔍 Filtrer l'inventaire..." oninput="renderDashboard()" style="width:175px; padding:5px 9px; font-size:11.5px;" />
+            <button class="btn-secondary" onclick="switchView('history', document.querySelectorAll('nav button')[4])">✏️ Renommer</button>
             <button class="btn-primary" onclick="openAddModal()">+ Ajouter un produit</button>
           </div>
         </div>
@@ -863,13 +871,13 @@
           <h2>🎙️ Déclarer un Repas ou corriger le Stock</h2>
         </div>
         <p style="font-size:13px; color:var(--text-muted); margin-top:0; line-height:1.5;">
-          Dicte ce que tu as mangé ou ce qu'il reste dans ton stock : l'IA déduit exactement les quantités consommées en conservant des noms génériques clairs dans l'inventaire.
+          Dicte ce que tu as mangé ou ce qu'il reste dans ton stock : l'IA déduit exactement les quantités consommées en conservant des noms clairs (ex. <em>Sauce tomate</em>, <em>Jambon</em>).
         </p>
         <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
           <button id="micBtn" class="btn-mic" onclick="toggleVoiceDictation('voiceCommandInput', 'micBtn')">🎙️ Démarrer la dictée</button>
           <button class="btn-primary" onclick="analyzeStockCommand('voiceCommandInput', 'recapContainer')">✨ Générer le récapitulatif</button>
         </div>
-        <textarea id="voiceCommandInput" rows="4" placeholder="Ex: J'ai mangé 2 tranches de jambon et 150g de pâtes. Il reste 4 tranches de jambon..."></textarea>
+        <textarea id="voiceCommandInput" rows="4" placeholder="Ex: J'ai mangé 2 tranches de jambon et j'ai de la sauce tomate..."></textarea>
         <div id="recapContainer"></div>
       </div>
 
@@ -1037,7 +1045,7 @@
       <div style="font-size:40px; margin-bottom:8px;">🧾</div>
       <h2 style="margin:0 0 8px 0;">Importer un ticket de caisse</h2>
       <p style="color:var(--text-muted); font-size:13.5px; margin-bottom:18px;">
-        Le ticket garde le détail et la marque (ex. <em>Jambon supérieur Fleury Michon</em>), tandis que l'inventaire regroupe sous un nom simple (ex. <em>Jambon</em>) et décale les prochaines courses à <strong>+7 jours</strong>.
+        Le ticket garde le détail et la marque (ex. <em>Jambon supérieur Fleury Michon</em>), tandis que l'inventaire regroupe sous un nom clair (ex. <em>Sauce tomate</em>, <em>Jambon</em>) et décale les prochaines courses à <strong>+7 jours</strong>.
       </p>
       <input type="file" id="ticketInput" accept="image/*" style="display:none;" onchange="handleTicketUpload(event)" />
       <button class="btn-primary" style="font-size:14.5px; padding:12px 20px;" onclick="document.getElementById('ticketInput').click()">
@@ -1049,9 +1057,17 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- ONGLET 5 : HISTORIQUE & ARCHIVES                          -->
+  <!-- ONGLET 5 : HISTORIQUE & ÉDITION DU STOCK                  -->
   <!-- ========================================================= -->
   <section id="view-history" class="view">
+    <div class="card" style="margin-bottom:16px;">
+      <div class="section-header">
+        <h2>✏️ Édition & Renommage Rapide du Stock</h2>
+        <span style="font-size:11.5px; color:var(--text-muted);">Modifie le nom exact (ex. « Sauce tomate »), quantité ou date</span>
+      </div>
+      <div id="stockEditorList"></div>
+    </div>
+
     <div class="grid-equal">
       <div>
         <div class="card" style="margin-bottom:16px;">
@@ -1211,7 +1227,7 @@
 <div class="modal-backdrop" id="addModal">
   <div class="modal">
     <h3 style="margin:0;">Ajouter un produit</h3>
-    <input type="text" id="addName" placeholder="Nom générique en stock (ex: Jambon)" />
+    <input type="text" id="addName" placeholder="Nom en stock (ex: Sauce tomate, Jambon)" />
     <input type="text" id="addQty" placeholder="Quantité (ex: 6 tranches, 500 g)" />
     <select id="addLib">
       <option value="Frigo">Frigo</option>
@@ -1439,8 +1455,8 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     if (state.consumption_history.length > 40) state.consumption_history.length = 40;
   }
 
-  function recordFrequentProduct(rawNom, quantite, lib, daysConservation = 7) {
-    const cleanNom = normalizeInventoryName(rawNom);
+  function recordFrequentProduct(rawNom, quantite, lib, daysConservation = 7, preserveExact = false) {
+    const cleanNom = preserveExact ? formatDisplayName(rawNom) : normalizeInventoryName(rawNom);
     if (!state.produits_historique) state.produits_historique = [];
     const existing = state.produits_historique.find(p => p.nom.toLowerCase() === cleanNom.toLowerCase());
     if (existing) {
@@ -1580,6 +1596,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     document.getElementById(`view-${viewName}`).classList.add("active");
     document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
+    if (viewName === "history") renderStockEditor();
   }
 
   function getDaysLeft(dateStr) {
@@ -1597,9 +1614,16 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     return { cls: "ok", text: `${days} j` };
   }
 
+  function formatDisplayName(rawName) {
+    const s = String(rawName || "").trim();
+    if (!s) return "";
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
   function normalizeInventoryName(rawName) {
     const s = String(rawName || "").trim();
     const low = s.toLowerCase();
+    if (low.includes("sauce tomate") || low.includes("coulis de tomate") || low.includes("coulis tomate") || low.includes("purée de tomate")) return "Sauce tomate";
     if (low.includes("jambon")) return "Jambon";
     if (low.includes("poulet")) return "Poulet";
     if (low.includes("steak") || low.includes("boeuf") || low.includes("bœuf")) return "Bœuf";
@@ -1620,7 +1644,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     if (low.includes("pomme") && !low.includes("terre")) return "Pommes";
     if (low.includes("pâte") || low.includes("pate") || low.includes("spaghetti") || low.includes("penne")) return "Pâtes";
     if (low.includes("riz")) return "Riz";
-    return s.charAt(0).toUpperCase() + s.slice(1);
+    return formatDisplayName(s);
   }
 
   function parseQtyNumberAndUnit(qtyStr) {
@@ -1639,9 +1663,9 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     return commonUnit !== null ? { value: +totalVal.toFixed(2), unit: commonUnit } : null;
   }
 
-  function mergeOrAddInventoryItem(lib, rawNom, quantite, datePeremptionStr) {
+  function mergeOrAddInventoryItem(lib, rawNom, quantite, datePeremptionStr, preserveExactName = false) {
     const validLib = LIBRARIES.includes(lib) ? lib : "Frigo";
-    const cleanNom = normalizeInventoryName(rawNom);
+    const cleanNom = preserveExactName ? formatDisplayName(rawNom) : normalizeInventoryName(rawNom);
     const list = state.inventaire[validLib] || [];
 
     const existing = list.find(i => i.nom.toLowerCase() === cleanNom.toLowerCase());
@@ -1685,6 +1709,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     renderPantryStaples();
     renderAppleCalendarWidget();
     renderHistoryAndStats();
+    renderStockEditor();
     renderProfileAndCoach();
     renderChatHistory();
     renderCoachChatHistory();
@@ -1700,6 +1725,80 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       document.getElementById("customModelBox").style.display = "block";
       document.getElementById("customModelInput").value = config.model;
     }
+  }
+
+  // =========================================================
+  // ÉDITION & RENOMMAGE DIRECT DU STOCK (DANS HISTORIQUE)
+  // =========================================================
+  function renderStockEditor() {
+    const container = document.getElementById("stockEditorList");
+    if (!container) return;
+
+    let rows = [];
+    LIBRARIES.forEach(lib => {
+      (state.inventaire[lib] || []).forEach(item => {
+        rows.push({ ...item, lib });
+      });
+    });
+
+    if (rows.length === 0) {
+      container.innerHTML = `<div style="color:var(--text-muted); font-size:12.5px;">Aucun produit en stock à modifier.</div>`;
+      return;
+    }
+
+    container.innerHTML = rows.map(item => `
+      <div class="item-row" style="flex-wrap:wrap; gap:8px; padding:8px 10px;">
+        <div style="flex:1.4; min-width:150px;">
+          <input type="text" id="editName_${item.id}" value="${item.nom.replace(/"/g, "&quot;")}" placeholder="Nom du produit" style="padding:6px 8px; font-size:12px;" onkeydown="if(event.key==='Enter') saveStockItemEdit('${item.lib}', '${item.id}')" />
+        </div>
+        <div style="flex:0.9; min-width:100px;">
+          <input type="text" id="editQty_${item.id}" value="${item.quantite.replace(/"/g, "&quot;")}" placeholder="Quantité" style="padding:6px 8px; font-size:12px;" />
+        </div>
+        <div style="min-width:125px;">
+          <select id="editLib_${item.id}" style="padding:6px 8px; font-size:12px;">
+            ${LIBRARIES.map(l => `<option value="${l}" ${l === item.lib ? "selected" : ""}>${l}</option>`).join("")}
+          </select>
+        </div>
+        <div style="min-width:130px;">
+          <input type="date" id="editExp_${item.id}" value="${item.peremption}" style="padding:6px 8px; font-size:12px;" />
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button class="btn-success" onclick="saveStockItemEdit('${item.lib}', '${item.id}')">💾 Valider</button>
+          <button class="btn-icon trash" title="Supprimer" onclick="requestConsumeItem('${item.lib}', '${item.id}', false)">✕</button>
+        </div>
+      </div>`).join("");
+  }
+
+  function saveStockItemEdit(oldLib, id) {
+    const nameEl = document.getElementById(`editName_${id}`);
+    const qtyEl = document.getElementById(`editQty_${id}`);
+    const libEl = document.getElementById(`editLib_${id}`);
+    const expEl = document.getElementById(`editExp_${id}`);
+    if (!nameEl || !qtyEl || !libEl || !expEl) return;
+
+    const newName = formatDisplayName(nameEl.value);
+    const newQty = qtyEl.value.trim() || "1 unité";
+    const newLib = LIBRARIES.includes(libEl.value) ? libEl.value : oldLib;
+    const newExp = expEl.value;
+    if (!newName) return;
+
+    const oldList = state.inventaire[oldLib] || [];
+    const idx = oldList.findIndex(it => it.id === id);
+    if (idx === -1) return;
+
+    const item = oldList[idx];
+    item.nom = newName;
+    item.quantite = newQty;
+    if (newExp) item.peremption = newExp;
+
+    if (newLib !== oldLib) {
+      oldList.splice(idx, 1);
+      state.inventaire[newLib] = state.inventaire[newLib] || [];
+      state.inventaire[newLib].push(item);
+    }
+
+    if (state.weeklyPlan) markPlanOutOfSync(`Produit "${newName}" mis à jour dans le stock.`);
+    saveState();
   }
 
   // =========================================================
@@ -2058,7 +2157,7 @@ Réponds en JSON strict :
       "type": "update" | "delete",
       "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
       "id_existant": "ID exact si update/delete",
-      "nom": "Nom générique de l'article",
+      "nom": "Nom de l'article",
       "nouvelle_quantite": "Quantité restante"
     }
   ]
@@ -2438,12 +2537,12 @@ Liste avec puces "- " par catégorie (Frais/Protéines, Fruits & Légumes de sai
   }
 
   // =========================================================
-  // DICTÉE VOCALE UNIVERSELLE (PRÉCISION QUANTITÉS + NOMS GÉNÉRIQUES)
+  // DICTÉE VOCALE UNIVERSELLE (PRÉCISION QUANTITÉS + NOMS CLAIRS)
   // =========================================================
   let recognition = null;
   let isRecording = false;
 
-  function toggleVoiceDictation(targetInputId, targetBtnId) {
+  function toggleVoiceDictation(targetInputId, targetBtnId, onCompleteCallback = null) {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
       alert("Utilise directement le bouton micro du clavier Apple dans le champ texte.");
@@ -2461,17 +2560,17 @@ Liste avec puces "- " par catégorie (Frais/Protéines, Fruits & Légumes de sai
 
     recognition = new SpeechRec();
     recognition.lang = "fr-FR";
-    recognition.continuous = true;
+    recognition.continuous = false;
     recognition.onstart = () => {
       isRecording = true;
       btn.classList.add("recording");
       btn.textContent = "⏹️";
     };
     recognition.onresult = (e) => {
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        if (e.results[i].isFinal) {
-          inputEl.value += (inputEl.value ? " " : "") + e.results[i][0].transcript;
-        }
+      const transcript = e.results[0][0].transcript;
+      inputEl.value = transcript;
+      if (typeof onCompleteCallback === "function") {
+        onCompleteCallback(transcript);
       }
     };
     recognition.onend = () => {
@@ -2495,23 +2594,23 @@ Inventaire actuel (JSON) : ${JSON.stringify(state.inventaire)}
 Message prononcé ou écrit par l'utilisateur : "${text}"
 
 RÈGLES STRICTES DE PRÉCISION :
-1. Respecte EXACTEMENT les quantités et unités annoncées par l'utilisateur (ex: "2 tranches" mangées sur "6 tranches" -> reste "4 tranches"; "150 g" mangés sur "500 g" -> reste "350 g"). Ne devine pas une autre quantité si elle est explicitement dite ou déductible.
-2. Utilise un nom d'aliment GÉNÉRIQUE et simple pour l'inventaire (ex: "Jambon", jamais une marque).
-3. Si l'utilisateur corrige une date de péremption, mets à jour la date au format YYYY-MM-DD.
-4. Si l'utilisateur ajoute un aliment acheté, utilise type="add".
+1. Respecte EXACTEMENT les quantités et unités annoncées par l'utilisateur.
+2. Garde un nom fidèle et clair : par exemple "Sauce tomate" doit rester "Sauce tomate" (et non "Tomates"), "Jambon" doit rester "Jambon".
+3. Si l'utilisateur demande de renommer un produit existant (ex: "renomme tomates en sauce tomate"), utilise type="update" avec id_existant et nom="Sauce tomate".
+4. Si l'utilisateur ajoute un aliment acheté ou déclaré, utilise type="add".
 
 Renvoie UNIQUEMENT un objet JSON strict :
 {
-  "resume_comprehension": "Résumé clair en 1 phrase avec les quantités exactes",
+  "resume_comprehension": "Résumé clair en 1 phrase",
   "actions": [
     {
       "type": "update" | "delete" | "add",
       "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
       "id_existant": "ID exact dans l'inventaire si update/delete, sinon null",
-      "nom": "Nom générique de l'article",
-      "nouvelle_quantite": "Quantité restante exacte (ex: 4 tranches)",
+      "nom": "Nom clair de l'article",
+      "nouvelle_quantite": "Quantité (ex: 4 tranches, 500 g)",
       "nouvelle_peremption": "YYYY-MM-DD",
-      "explication": "Explication courte avec quantité exacte"
+      "explication": "Explication courte"
     }
   ]
 }`;
@@ -2534,7 +2633,7 @@ Renvoie UNIQUEMENT un objet JSON strict :
           <div style="font-size:12px; margin-bottom:6px;">${pendingSummary}</div>
           ${pendingActions.map(act => `
             <div class="recap-item">
-              <span><strong>${normalizeInventoryName(act.nom)}</strong> (${act.bibliotheque})</span>
+              <span><strong>${formatDisplayName(act.nom)}</strong> (${act.bibliotheque})</span>
               <span style="color:var(--green); font-size:11px;">${act.explication}</span>
             </div>
           `).join("")}
@@ -2551,7 +2650,7 @@ Renvoie UNIQUEMENT un objet JSON strict :
   function applyPendingActions(inputId, recapContainerId) {
     pendingActions.forEach(act => {
       const lib = LIBRARIES.includes(act.bibliotheque) ? act.bibliotheque : "Frigo";
-      const cleanNom = normalizeInventoryName(act.nom);
+      const cleanNom = formatDisplayName(act.nom);
       if (act.type === "delete" && act.id_existant) {
         const target = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
         if (target) logConsumptionEvent(target.nom, target.quantite, lib, "mangé");
@@ -2570,8 +2669,8 @@ Renvoie UNIQUEMENT un objet JSON strict :
         }
       } else if (act.type === "add") {
         const exp = act.nouvelle_peremption || getLocalIsoDate(new Date(Date.now() + 7 * 86400000));
-        mergeOrAddInventoryItem(lib, cleanNom, act.nouvelle_quantite || "1 unité", exp);
-        recordFrequentProduct(cleanNom, act.nouvelle_quantite || "1 unité", lib, 7);
+        mergeOrAddInventoryItem(lib, cleanNom, act.nouvelle_quantite || "1 unité", exp, true);
+        recordFrequentProduct(cleanNom, act.nouvelle_quantite || "1 unité", lib, 7, true);
       }
     });
 
@@ -2580,7 +2679,7 @@ Renvoie UNIQUEMENT un objet JSON strict :
       date: new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
       texte_dicte: pendingRawText,
       resume: pendingSummary,
-      details: pendingActions.map(a => `${normalizeInventoryName(a.nom)} : ${a.explication}`)
+      details: pendingActions.map(a => `${formatDisplayName(a.nom)} : ${a.explication}`)
     });
 
     if (state.weeklyPlan) {
@@ -2625,7 +2724,7 @@ Renvoie UNIQUEMENT un objet JSON strict :
   }
 
   function findMatchingInventoryItem(ingredientName) {
-    const cleanTarget = normalizeInventoryName(ingredientName).toLowerCase();
+    const cleanTarget = formatDisplayName(ingredientName).toLowerCase();
     const rawLower = String(ingredientName || "").toLowerCase();
     for (const lib of LIBRARIES) {
       const list = state.inventaire[lib] || [];
@@ -2670,7 +2769,7 @@ Réponds en JSON strict :
       "temps": "15 min",
       "ingredients_resume": "Résumé court des ingrédients pour ${people} pers.",
       "ingredients_liste": [
-        { "nom": "Nom générique de l'ingrédient", "quantite": "Quantité pour ${people} pers. (ex: 2 tranches, 150 g)", "source": "stock | placard" }
+        { "nom": "Nom de l'ingrédient", "quantite": "Quantité pour ${people} pers. (ex: 2 tranches, 150 g)", "source": "stock | placard" }
       ],
       "etapes": "Étapes détaillées de préparation en 3 à 4 phrases claires."
     }
@@ -3128,7 +3227,7 @@ Réponds directement en français en respectant la saison, l'assortiment Interma
   }
 
   // =========================================================
-  // SCANNER TICKET (DÉTAILS/MARQUE SUR TICKET, NOM GÉNÉRIQUE EN STOCK)
+  // SCANNER TICKET (DÉTAILS/MARQUE SUR TICKET, NOM CLAIR EN STOCK)
   // =========================================================
   async function prepareImageBase64(file) {
     if (file.size < 1500000) {
@@ -3160,8 +3259,8 @@ Réponds directement en français en respectant la saison, l'assortiment Interma
       const imgPayload = await prepareImageBase64(file);
       const prompt = `Analyse ce ticket de caisse. Extrais UNIQUEMENT les produits alimentaires et le montant total payé.
 Pour chaque article :
-- "nom_ticket" : libellé complet avec marque si visible sur le ticket (ex: "Jambon supérieur Fleury Michon").
-- "nom_generique" : nom simple et générique pour l'inventaire (ex: "Jambon").
+- "nom_ticket" : libellé complet avec marque si visible sur le ticket (ex: "Sauce tomate basilic Panzani", "Jambon supérieur Fleury Michon").
+- "nom_generique" : nom clair pour l'inventaire en gardant le type exact (ex: "Sauce tomate", "Jambon").
 - "quantite" : quantité précise (ex: "6 tranches", "500 g").
 
 Renvoie un JSON strict :
@@ -3171,7 +3270,7 @@ Renvoie un JSON strict :
   "articles": [
     {
       "nom_ticket": "Libellé ticket avec marque",
-      "nom_generique": "Nom générique simple",
+      "nom_generique": "Nom clair",
       "quantite": "Quantité précise",
       "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
       "jours_conservation": 5
@@ -3318,17 +3417,89 @@ Renvoie un JSON strict :
     if (!prod) return;
     const expDate = new Date();
     expDate.setDate(expDate.getDate() + (prod.duree_conservation_jours || 7));
-    mergeOrAddInventoryItem(prod.bibliotheque_defaut, prod.nom, prod.quantite_habituelle, getLocalIsoDate(expDate));
-    recordFrequentProduct(prod.nom, prod.quantite_habituelle, prod.bibliotheque_defaut, prod.duree_conservation_jours || 7);
+    mergeOrAddInventoryItem(prod.bibliotheque_defaut, prod.nom, prod.quantite_habituelle, getLocalIsoDate(expDate), true);
+    recordFrequentProduct(prod.nom, prod.quantite_habituelle, prod.bibliotheque_defaut, prod.duree_conservation_jours || 7, true);
     if (state.weeklyPlan) markPlanOutOfSync(`"${prod.nom}" ajouté via rachat rapide.`);
     saveState();
   }
 
   // =========================================================
-  // MINUTEURS CUISSON (AVEC INDICATEUR PERSISTANT EN EN-TÊTE)
+  // MINUTEURS CUISSON (PRÉRÉGLAGES + TEXTE / DICTÉE INTELLIGENTE)
   // =========================================================
   let timerInterval = null;
   let timerSeconds = 0;
+  let activeTimerLabel = "";
+
+  const LOCAL_COOKING_TIMERS = [
+    { keys: ["oeuf a la coque", "œuf à la coque", "oeuf coque", "œuf coque", "a la coque", "à la coque"], sec: 180, label: "🥚 Œuf à la coque" },
+    { keys: ["oeuf mollet", "œuf mollet", "mollet"], sec: 360, label: "🥚 Œuf mollet" },
+    { keys: ["oeuf dur", "œuf dur", "dur"], sec: 600, label: "🥚 Œuf dur" },
+    { keys: ["pate", "pâte", "spaghetti", "penne"], sec: 480, label: "🍝 Pâtes" },
+    { keys: ["riz"], sec: 600, label: "🍚 Riz" },
+    { keys: ["lentille"], sec: 900, label: "🫘 Lentilles" },
+    { keys: ["brocoli", "haricot", "vapeur"], sec: 420, label: "🥦 Vapeur" },
+    { keys: ["poulet"], sec: 720, label: "🍗 Poulet" }
+  ];
+
+  function parseExplicitDurationSeconds(text) {
+    const low = text.toLowerCase();
+    let total = 0;
+    const minMatch = low.match(/(\d+(?:[.,]\d+)?)\s*(?:min|minute|minutes|m)\b/);
+    const secMatch = low.match(/(\d+(?:[.,]\d+)?)\s*(?:sec|seconde|secondes|s)\b/);
+    if (minMatch) total += Math.round(parseFloat(minMatch[1].replace(",", ".")) * 60);
+    if (secMatch) total += Math.round(parseFloat(secMatch[1].replace(",", ".")));
+    if (total > 0) return total;
+
+    const bareNum = low.trim().match(/^(\d{1,3})$/);
+    if (bareNum) return parseInt(bareNum[1], 10) * 60;
+    return 0;
+  }
+
+  async function runSmartTimerPrompt(forcedText = null) {
+    const inputEl = document.getElementById("timerPromptInput");
+    const statusEl = document.getElementById("timerPromptStatus");
+    const query = (typeof forcedText === "string" ? forcedText : inputEl.value).trim();
+    if (!query) return;
+
+    const explicitSec = parseExplicitDurationSeconds(query);
+    if (explicitSec > 0) {
+      startTimer(explicitSec, `⏱️ ${formatDisplayName(query)}`);
+      statusEl.textContent = `Lancé : ${formatDisplayName(query)}`;
+      inputEl.value = "";
+      return;
+    }
+
+    const low = query.toLowerCase();
+    const preset = LOCAL_COOKING_TIMERS.find(entry => entry.keys.some(k => low.includes(k)));
+    if (preset) {
+      startTimer(preset.sec, preset.label);
+      statusEl.textContent = `Lancé : ${preset.label} (${Math.round(preset.sec / 60)} min)`;
+      inputEl.value = "";
+      return;
+    }
+
+    if (!config.apiKey.trim()) {
+      statusEl.textContent = "Essaie « œuf à la coque », « pâtes » ou « 5 minutes » (ou ajoute une clé API dans ⚙️).";
+      return;
+    }
+
+    statusEl.textContent = "⏳ Recherche de la durée...";
+    try {
+      const raw = await callGemini([{
+        text: `Donne uniquement la durée de cuisson en secondes (un entier positif) pour : "${query}". Réponds uniquement avec le nombre de secondes, rien d'autre.`
+      }], false);
+      const sec = parseInt(String(raw).replace(/[^\d]/g, ""), 10);
+      if (sec > 0 && sec <= 14400) {
+        startTimer(sec, `⏱️ ${formatDisplayName(query)}`);
+        statusEl.textContent = `Lancé : ${formatDisplayName(query)}`;
+        inputEl.value = "";
+      } else {
+        statusEl.textContent = "Durée non reconnue.";
+      }
+    } catch (e) {
+      statusEl.textContent = `⚠️ ${e.message}`;
+    }
+  }
 
   function playBeep() {
     try {
@@ -3342,17 +3513,19 @@ Renvoie un JSON strict :
     } catch (e) {}
   }
 
-  function startTimer(seconds) {
+  function startTimer(seconds, label = "") {
     stopTimer();
     timerSeconds = seconds;
+    activeTimerLabel = label;
     updateTimerDisplay();
     timerInterval = setInterval(() => {
       timerSeconds--;
       updateTimerDisplay();
       if (timerSeconds <= 0) {
+        const doneLabel = activeTimerLabel;
         stopTimer();
         playBeep();
-        alert("⏰ Minuteur terminé !");
+        alert(`⏰ Minuteur terminé${doneLabel ? ` (${doneLabel})` : ""} !`);
       }
     }, 1000);
   }
@@ -3361,6 +3534,7 @@ Renvoie un JSON strict :
     if (timerInterval) clearInterval(timerInterval);
     timerInterval = null;
     timerSeconds = 0;
+    activeTimerLabel = "";
     updateTimerDisplay();
   }
 
@@ -3370,10 +3544,13 @@ Renvoie un JSON strict :
     const formatted = `${m}:${s}`;
     document.getElementById("timerDisplay").textContent = formatted;
 
+    const hintEl = document.getElementById("timerLabelHint");
+    if (hintEl) hintEl.textContent = timerSeconds > 0 && activeTimerLabel ? activeTimerLabel : "";
+
     const pill = document.getElementById("headerTimerPill");
     const pillText = document.getElementById("headerTimerText");
     if (pill && pillText) {
-      pillText.textContent = formatted;
+      pillText.textContent = activeTimerLabel ? `${activeTimerLabel} · ${formatted}` : formatted;
       pill.classList.toggle("active", timerSeconds > 0);
     }
   }
@@ -3396,10 +3573,10 @@ Renvoie un JSON strict :
     const lib = document.getElementById("addLib").value;
     const peremption = document.getElementById("addDate").value;
     if (!nom || !peremption) return;
-    mergeOrAddInventoryItem(lib, nom, quantite, peremption);
+    mergeOrAddInventoryItem(lib, nom, quantite, peremption, true);
     const daysCons = Math.max(1, getDaysLeft(peremption));
-    recordFrequentProduct(nom, quantite, lib, daysCons);
-    if (state.weeklyPlan) markPlanOutOfSync(`"${normalizeInventoryName(nom)}" ajouté manuellement au stock.`);
+    recordFrequentProduct(nom, quantite, lib, daysCons, true);
+    if (state.weeklyPlan) markPlanOutOfSync(`"${formatDisplayName(nom)}" ajouté manuellement au stock.`);
     closeAddModal();
     saveState();
   }
