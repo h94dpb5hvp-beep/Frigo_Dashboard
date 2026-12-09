@@ -101,7 +101,7 @@
     }
 
     main {
-      flex: 1; padding: 14px 18px; max-width: 1640px; width: 100%; margin: 0 auto;
+      flex: 1; padding: 14px 18px 86px 18px; max-width: 1640px; width: 100%; margin: 0 auto;
     }
 
     .view { display: none; }
@@ -620,6 +620,46 @@
     .stat-bar-label { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
     .stat-bar-track { background: var(--bg); height: 8px; border-radius: 6px; overflow: hidden; }
     .stat-bar-fill { background: var(--accent); height: 100%; border-radius: 6px; }
+
+    .fab-agent {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: #fff;
+      border: 2px solid rgba(255,255,255,0.22);
+      font-size: 24px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+      cursor: pointer;
+      z-index: 45;
+      transition: transform 0.16s ease;
+    }
+    .fab-agent:hover { transform: scale(1.06); }
+
+    .accordion-toggle-btn {
+      width: 100%;
+      margin-top: 8px;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      color: var(--accent);
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .accordion-toggle-btn:hover {
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
   </style>
 </head>
 <body>
@@ -788,7 +828,7 @@
             <button id="dashMicBtn" class="btn-mic" onclick="toggleVoiceDictation('dashVoiceInput', 'dashMicBtn')">🎙️ Dicter</button>
             <button class="btn-primary" onclick="analyzeStockCommand('dashVoiceInput', 'dashRecapContainer')">Analyser</button>
           </div>
-          <textarea id="dashVoiceInput" rows="2" placeholder="Ex: J'ai mangé 2 tranches de jambon sur 6, il reste 4 tranches..."></textarea>
+          <textarea id="dashVoiceInput" rows="2" placeholder="Ex: Renomme tomates en sauce tomate, ou j'ai mangé 2 tranches..."></textarea>
           <div id="dashRecapContainer"></div>
         </div>
       </div>
@@ -811,7 +851,7 @@
             <button class="btn-mic" onclick="stopTimer()">Stop</button>
           </div>
           <div style="display:flex; gap:5px; align-items:center;">
-            <button id="timerMicBtn" class="btn-mic" style="padding:5px 8px;" title="Dicter une cuisson" onclick="toggleVoiceDictation('timerPromptInput', 'timerMicBtn')">🎙️</button>
+            <button id="timerMicBtn" class="btn-mic" style="padding:5px 8px;" title="Dicter une cuisson" onclick="toggleVoiceDictation('timerPromptInput', 'timerMicBtn', (t) => runSmartTimerPrompt(t))">🎙️</button>
             <input type="text" id="timerPromptInput" placeholder="Ex: œuf à la coque, riz, 6 min..." style="padding:5px 8px; font-size:11.5px;" onkeydown="if(event.key==='Enter') runSmartTimerPrompt()" />
             <button class="btn-primary" style="padding:5px 9px;" onclick="runSmartTimerPrompt()">GO</button>
           </div>
@@ -868,16 +908,16 @@
     <div class="grid-equal">
       <div class="card">
         <div class="section-header">
-          <h2>🎙️ Déclarer un Repas ou corriger le Stock</h2>
+          <h2>🎙️ Déclarer un Repas, Renommer ou Corriger le Stock</h2>
         </div>
         <p style="font-size:13px; color:var(--text-muted); margin-top:0; line-height:1.5;">
-          Dicte ce que tu as mangé ou ce qu'il reste dans ton stock : l'IA déduit exactement les quantités consommées en conservant des noms clairs (ex. <em>Sauce tomate</em>, <em>Jambon</em>).
+          Dicte ce que tu as mangé, ce qu'il reste ou demande de renommer un produit (ex. <em>« Renomme tomates en sauce tomate »</em>). L'IA applique exactement ton nom demandé.
         </p>
         <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
           <button id="micBtn" class="btn-mic" onclick="toggleVoiceDictation('voiceCommandInput', 'micBtn')">🎙️ Démarrer la dictée</button>
           <button class="btn-primary" onclick="analyzeStockCommand('voiceCommandInput', 'recapContainer')">✨ Générer le récapitulatif</button>
         </div>
-        <textarea id="voiceCommandInput" rows="4" placeholder="Ex: J'ai mangé 2 tranches de jambon et j'ai de la sauce tomate..."></textarea>
+        <textarea id="voiceCommandInput" rows="4" placeholder="Ex: Renomme tomates en sauce tomate, ou j'ai mangé 2 tranches de jambon..."></textarea>
         <div id="recapContainer"></div>
       </div>
 
@@ -1060,11 +1100,17 @@
   <!-- ONGLET 5 : HISTORIQUE & ÉDITION DU STOCK                  -->
   <!-- ========================================================= -->
   <section id="view-history" class="view">
-    <div class="card" style="margin-bottom:16px;">
+    <div class="card" style="margin-bottom:16px; max-width:920px;">
       <div class="section-header">
         <h2>✏️ Édition & Renommage Rapide du Stock</h2>
-        <span style="font-size:11.5px; color:var(--text-muted);">Modifie le nom exact (ex. « Sauce tomate »), quantité ou date</span>
+        <span style="font-size:11px; color:var(--text-muted);">3 affichés · volet déroulant + recherche IA</span>
       </div>
+      <div style="display:flex; gap:6px; margin-bottom:8px; align-items:center;">
+        <input type="text" id="stockEditorSearchInput" placeholder="🔍 Rechercher un produit (même avec faute de frappe, ex: sos tomat)..." oninput="onStockSearchType()" onkeydown="if(event.key==='Enter') runAiStockSearch()" style="padding:6px 10px; font-size:12px;" />
+        <button class="btn-purple" style="padding:6px 10px; white-space:nowrap;" onclick="runAiStockSearch()">✨ IA</button>
+        <button class="btn-secondary" style="padding:6px 8px;" onclick="clearStockSearch()">✕</button>
+      </div>
+      <div id="stockAiSearchBanner" style="font-size:11.5px; color:var(--accent); margin-bottom:6px;"></div>
       <div id="stockEditorList"></div>
     </div>
 
@@ -1153,6 +1199,28 @@
     </div>
   </section>
 </main>
+
+<!-- BOUTON FLOTTANT AGENT IA POLYVALENT -->
+<button class="fab-agent" title="Agent IA KitchenOS" onclick="openAiAgentModal()">🤖</button>
+
+<!-- MODALE AGENT IA POLYVALENT -->
+<div class="modal-backdrop" id="aiAgentModal">
+  <div class="modal wide">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0; color:var(--accent);">🤖 Agent IA KitchenOS</h3>
+      <button class="btn-secondary" onclick="closeAiAgentModal()">✕</button>
+    </div>
+    <p style="margin:0; font-size:12.5px; color:var(--text-muted); line-height:1.45;">
+      Demande-lui tout et n'importe quoi : renommer un produit (<em>« renomme tomates en sauce tomate »</em>), modifier une quantité, ajouter un aliment, ou poser une question.
+    </p>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button id="agentMicBtn" class="btn-mic" onclick="toggleVoiceDictation('agentPromptInput', 'agentMicBtn')">🎙️ Dicter</button>
+      <input type="text" id="agentPromptInput" placeholder="Ex: Renomme tomates en sauce tomate..." onkeydown="if(event.key==='Enter') runAiAgentCommand()" />
+      <button class="btn-primary" onclick="runAiAgentCommand()">Envoyer</button>
+    </div>
+    <div id="agentResultBox" style="font-size:13px; line-height:1.5;"></div>
+  </div>
+</div>
 
 <!-- MODALE FICHE RECETTE INTERACTIVE & DÉDUCTION AU FUR ET À MESURE -->
 <div class="modal-backdrop" id="recipeDetailModal">
@@ -1419,6 +1487,9 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   let pendingPartial = null;
   let generatedQuickRecipes = [];
   let activeRecipeSession = null;
+
+  let stockEditorExpanded = false;
+  let aiMatchedIds = null;
 
   function getLocalIsoDate(dateObj) {
     const y = dateObj.getFullYear();
@@ -1728,8 +1799,194 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   }
 
   // =========================================================
-  // ÉDITION & RENOMMAGE DIRECT DU STOCK (DANS HISTORIQUE)
+  // AGENT IA FLOTTANT POLYVALENT (MODALE)
   // =========================================================
+  function openAiAgentModal() {
+    document.getElementById("aiAgentModal").classList.add("open");
+    setTimeout(() => document.getElementById("agentPromptInput").focus(), 60);
+  }
+
+  function closeAiAgentModal() {
+    document.getElementById("aiAgentModal").classList.remove("open");
+  }
+
+  async function runAiAgentCommand() {
+    const inputEl = document.getElementById("agentPromptInput");
+    const resBox = document.getElementById("agentResultBox");
+    const promptText = inputEl.value.trim();
+    if (!promptText) return;
+
+    resBox.innerHTML = `<div style="color:var(--accent);">⏳ L'Agent IA traite ta demande...</div>`;
+    const todayStr = getLocalIsoDate(new Date());
+
+    const prompt = `Date d'aujourd'hui : ${todayStr}.
+Inventaire actuel (JSON) : ${JSON.stringify(state.inventaire)}
+Fond de placard actif : ${getActivePantryText()}
+Saison : ${getCurrentSeasonContext()}
+Demande de l'utilisateur : "${promptText}"
+
+Tu es un agent IA personnel intégré à KitchenOS.
+Si la demande concerne le stock (renommer un produit, corriger son nom comme "Sauce tomate", modifier quantité/péremption/bibliothèque, ajouter ou retirer un aliment), renvoie des "stock_actions" précises.
+Si la demande est une question générale ou une demande de conseil/recette/idée, réponds dans "reponse_texte".
+
+Renvoie UNIQUEMENT un JSON strict :
+{
+  "reponse_texte": "Réponse claire et directe",
+  "stock_actions": [
+    {
+      "type": "update" | "delete" | "add",
+      "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
+      "id_existant": "ID exact dans l'inventaire si update/delete, sinon null",
+      "nom": "Nom exact demandé par l'utilisateur",
+      "nouvelle_quantite": "Quantité si applicable",
+      "nouvelle_peremption": "YYYY-MM-DD si applicable",
+      "explication": "Explication courte"
+    }
+  ]
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      const actions = parsed.stock_actions || [];
+
+      if (actions.length > 0) {
+        actions.forEach(act => {
+          const lib = LIBRARIES.includes(act.bibliotheque) ? act.bibliotheque : "Frigo";
+          const cleanNom = formatDisplayName(act.nom);
+          if (act.type === "delete" && act.id_existant) {
+            const target = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
+            if (target) logConsumptionEvent(target.nom, target.quantite, lib, "mangé");
+            state.inventaire[lib] = (state.inventaire[lib] || []).filter(item => item.id !== act.id_existant);
+          } else if (act.type === "update" && act.id_existant) {
+            const item = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
+            if (item) {
+              if (cleanNom) item.nom = cleanNom;
+              if (act.nouvelle_quantite) item.quantite = act.nouvelle_quantite;
+              if (act.nouvelle_peremption) item.peremption = act.nouvelle_peremption;
+            }
+          } else if (act.type === "add" && cleanNom) {
+            const exp = act.nouvelle_peremption || getLocalIsoDate(new Date(Date.now() + 7 * 86400000));
+            mergeOrAddInventoryItem(lib, cleanNom, act.nouvelle_quantite || "1 unité", exp, true);
+            recordFrequentProduct(cleanNom, act.nouvelle_quantite || "1 unité", lib, 7, true);
+          }
+        });
+        if (state.weeklyPlan) markPlanOutOfSync(`Stock mis à jour par l'Agent IA : ${promptText}`);
+        saveState();
+      }
+
+      const actionsHtml = actions.length > 0
+        ? `<div style="margin-top:8px; padding:8px; background:var(--green-soft); border:1px solid var(--green); border-radius:9px; color:var(--green); font-size:12px;">
+             ✓ Stock mis à jour : ${actions.map(a => `${formatDisplayName(a.nom)} (${a.explication || a.type})`).join(" · ")}
+           </div>`
+        : "";
+
+      resBox.innerHTML = `<div class="msg ai">${String(parsed.reponse_texte || "").replace(/\n/g, "<br>")}</div>${actionsHtml}`;
+      inputEl.value = "";
+    } catch (err) {
+      resBox.innerHTML = `<div style="color:var(--red);">⚠️ ${err.message}</div>`;
+    }
+  }
+
+  // =========================================================
+  // ÉDITION COMPACTE (3 LIGNES + VOLET DÉROULANT + RECHERCHE IA)
+  // =========================================================
+  function onStockSearchType() {
+    aiMatchedIds = null;
+    const banner = document.getElementById("stockAiSearchBanner");
+    if (banner) banner.textContent = "";
+    renderStockEditor();
+  }
+
+  function clearStockSearch() {
+    document.getElementById("stockEditorSearchInput").value = "";
+    aiMatchedIds = null;
+    const banner = document.getElementById("stockAiSearchBanner");
+    if (banner) banner.textContent = "";
+    renderStockEditor();
+  }
+
+  async function runAiStockSearch() {
+    const query = (document.getElementById("stockEditorSearchInput")?.value || "").trim();
+    const banner = document.getElementById("stockAiSearchBanner");
+    if (!query) {
+      aiMatchedIds = null;
+      if (banner) banner.textContent = "";
+      renderStockEditor();
+      return;
+    }
+
+    let flatStock = [];
+    LIBRARIES.forEach(lib => {
+      (state.inventaire[lib] || []).forEach(item => {
+        flatStock.push({ id: item.id, nom: item.nom, quantite: item.quantite, lib });
+      });
+    });
+
+    if (flatStock.length === 0) return;
+
+    if (!config.apiKey.trim()) {
+      if (banner) banner.textContent = "Filtre local actif (ajoute une clé API dans ⚙️ pour la correction IA des fautes).";
+      renderStockEditor();
+      return;
+    }
+
+    if (banner) banner.textContent = "✨ L'IA interprète ta recherche...";
+
+    const prompt = `Voici l'inventaire actuel : ${JSON.stringify(flatStock)}.
+L'utilisateur a tapé dans la barre de recherche (potentiellement avec une faute de frappe ou une formulation approchante) : "${query}".
+Retourne les IDs des produits qui correspondent à ce que l'utilisateur veut trouver.
+Réponds UNIQUEMENT en JSON strict :
+{
+  "matched_ids": ["id1", "id2"],
+  "interpretation": "Ce que l'utilisateur cherchait probablement (ex: Sauce tomate)"
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      aiMatchedIds = Array.isArray(parsed.matched_ids) ? parsed.matched_ids : [];
+      if (banner) {
+        banner.textContent = parsed.interpretation
+          ? `✨ Interprété comme : "${parsed.interpretation}" (${aiMatchedIds.length} résultat(s))`
+          : `✨ ${aiMatchedIds.length} résultat(s) trouvé(s)`;
+      }
+      renderStockEditor();
+    } catch (e) {
+      if (banner) banner.textContent = `⚠️ ${e.message}`;
+      renderStockEditor();
+    }
+  }
+
+  function toggleStockAccordion() {
+    stockEditorExpanded = !stockEditorExpanded;
+    renderStockEditor();
+  }
+
+  function renderStockEditorRow(item) {
+    return `
+      <div class="item-row" style="flex-wrap:wrap; gap:6px; padding:6px 8px;">
+        <div style="flex:1.4; min-width:140px;">
+          <input type="text" id="editName_${item.id}" value="${item.nom.replace(/"/g, "&quot;")}" placeholder="Nom du produit" style="padding:5px 8px; font-size:12px;" onkeydown="if(event.key==='Enter') saveStockItemEdit('${item.lib}', '${item.id}')" />
+        </div>
+        <div style="flex:0.85; min-width:90px;">
+          <input type="text" id="editQty_${item.id}" value="${item.quantite.replace(/"/g, "&quot;")}" placeholder="Quantité" style="padding:5px 8px; font-size:12px;" />
+        </div>
+        <div style="min-width:115px;">
+          <select id="editLib_${item.id}" style="padding:5px 7px; font-size:12px;">
+            ${LIBRARIES.map(l => `<option value="${l}" ${l === item.lib ? "selected" : ""}>${l}</option>`).join("")}
+          </select>
+        </div>
+        <div style="min-width:125px;">
+          <input type="date" id="editExp_${item.id}" value="${item.peremption}" style="padding:5px 7px; font-size:12px;" />
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="btn-success" style="padding:5px 8px; font-size:11px;" onclick="saveStockItemEdit('${item.lib}', '${item.id}')">💾</button>
+          <button class="btn-icon trash" title="Supprimer" onclick="requestConsumeItem('${item.lib}', '${item.id}', false)">✕</button>
+        </div>
+      </div>`;
+  }
+
   function renderStockEditor() {
     const container = document.getElementById("stockEditorList");
     if (!container) return;
@@ -1741,32 +1998,36 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       });
     });
 
+    const q = (document.getElementById("stockEditorSearchInput")?.value || "").trim().toLowerCase();
+    if (aiMatchedIds !== null) {
+      const idSet = new Set(aiMatchedIds);
+      rows = rows.filter(r => idSet.has(r.id) || (q && r.nom.toLowerCase().includes(q)));
+    } else if (q) {
+      rows = rows.filter(r => r.nom.toLowerCase().includes(q) || r.quantite.toLowerCase().includes(q) || r.lib.toLowerCase().includes(q));
+    }
+
     if (rows.length === 0) {
-      container.innerHTML = `<div style="color:var(--text-muted); font-size:12.5px;">Aucun produit en stock à modifier.</div>`;
+      container.innerHTML = `<div style="color:var(--text-muted); font-size:12px;">Aucun produit correspondant.</div>`;
       return;
     }
 
-    container.innerHTML = rows.map(item => `
-      <div class="item-row" style="flex-wrap:wrap; gap:8px; padding:8px 10px;">
-        <div style="flex:1.4; min-width:150px;">
-          <input type="text" id="editName_${item.id}" value="${item.nom.replace(/"/g, "&quot;")}" placeholder="Nom du produit" style="padding:6px 8px; font-size:12px;" onkeydown="if(event.key==='Enter') saveStockItemEdit('${item.lib}', '${item.id}')" />
-        </div>
-        <div style="flex:0.9; min-width:100px;">
-          <input type="text" id="editQty_${item.id}" value="${item.quantite.replace(/"/g, "&quot;")}" placeholder="Quantité" style="padding:6px 8px; font-size:12px;" />
-        </div>
-        <div style="min-width:125px;">
-          <select id="editLib_${item.id}" style="padding:6px 8px; font-size:12px;">
-            ${LIBRARIES.map(l => `<option value="${l}" ${l === item.lib ? "selected" : ""}>${l}</option>`).join("")}
-          </select>
-        </div>
-        <div style="min-width:130px;">
-          <input type="date" id="editExp_${item.id}" value="${item.peremption}" style="padding:6px 8px; font-size:12px;" />
-        </div>
-        <div style="display:flex; gap:5px;">
-          <button class="btn-success" onclick="saveStockItemEdit('${item.lib}', '${item.id}')">💾 Valider</button>
-          <button class="btn-icon trash" title="Supprimer" onclick="requestConsumeItem('${item.lib}', '${item.id}', false)">✕</button>
-        </div>
-      </div>`).join("");
+    const visibleHead = rows.slice(0, 3);
+    const hiddenTail = rows.slice(3);
+
+    let html = visibleHead.map(renderStockEditorRow).join("");
+
+    if (hiddenTail.length > 0) {
+      html += `
+        <button type="button" class="accordion-toggle-btn" onclick="toggleStockAccordion()">
+          <span>${stockEditorExpanded ? "▲ Masquer les autres produits" : `▼ Voir les ${hiddenTail.length} autres produits`}</span>
+          <span>${stockEditorExpanded ? "Réduire" : `+${hiddenTail.length}`}</span>
+        </button>`;
+      if (stockEditorExpanded || q) {
+        html += `<div style="margin-top:6px;">${hiddenTail.map(renderStockEditorRow).join("")}</div>`;
+      }
+    }
+
+    container.innerHTML = html;
   }
 
   function saveStockItemEdit(oldLib, id) {
@@ -2537,7 +2798,7 @@ Liste avec puces "- " par catégorie (Frais/Protéines, Fruits & Légumes de sai
   }
 
   // =========================================================
-  // DICTÉE VOCALE UNIVERSELLE (PRÉCISION QUANTITÉS + NOMS CLAIRS)
+  // DICTÉE VOCALE UNIVERSELLE (PRÉCISION QUANTITÉS + RENOMMAGE)
   // =========================================================
   let recognition = null;
   let isRecording = false;
@@ -2594,10 +2855,9 @@ Inventaire actuel (JSON) : ${JSON.stringify(state.inventaire)}
 Message prononcé ou écrit par l'utilisateur : "${text}"
 
 RÈGLES STRICTES DE PRÉCISION :
-1. Respecte EXACTEMENT les quantités et unités annoncées par l'utilisateur.
-2. Garde un nom fidèle et clair : par exemple "Sauce tomate" doit rester "Sauce tomate" (et non "Tomates"), "Jambon" doit rester "Jambon".
-3. Si l'utilisateur demande de renommer un produit existant (ex: "renomme tomates en sauce tomate"), utilise type="update" avec id_existant et nom="Sauce tomate".
-4. Si l'utilisateur ajoute un aliment acheté ou déclaré, utilise type="add".
+1. Si l'utilisateur demande de renommer ou changer le nom d'un produit existant (ex: "modifie le nom de tomates en sauce tomate", "renomme X en Y"), utilise type="update", trouve l'id_existant correspondant dans l'inventaire actuel, et mets EXACTEMENT le nouveau nom demandé dans "nom" (sans le transformer en un autre mot).
+2. Respecte EXACTEMENT les quantités et unités annoncées par l'utilisateur.
+3. Si l'utilisateur ajoute un aliment acheté ou déclaré, utilise type="add" avec le nom exact qu'il a donné (ex: "Sauce tomate").
 
 Renvoie UNIQUEMENT un objet JSON strict :
 {
@@ -2607,7 +2867,7 @@ Renvoie UNIQUEMENT un objet JSON strict :
       "type": "update" | "delete" | "add",
       "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
       "id_existant": "ID exact dans l'inventaire si update/delete, sinon null",
-      "nom": "Nom clair de l'article",
+      "nom": "Nom exact demandé par l'utilisateur",
       "nouvelle_quantite": "Quantité (ex: 4 tranches, 500 g)",
       "nouvelle_peremption": "YYYY-MM-DD",
       "explication": "Explication courte"
@@ -2660,7 +2920,7 @@ Renvoie UNIQUEMENT un objet JSON strict :
       } else if (act.type === "update" && act.id_existant) {
         const item = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
         if (item) {
-          item.nom = cleanNom;
+          if (cleanNom) item.nom = cleanNom;
           if (act.nouvelle_quantite) {
             logConsumptionEvent(cleanNom, `reste ${act.nouvelle_quantite}`, lib, "partiel");
             item.quantite = act.nouvelle_quantite;
