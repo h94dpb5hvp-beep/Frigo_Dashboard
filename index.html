@@ -860,6 +860,17 @@
       max-width: 94%;
     }
 
+    .voice-live-preview {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-style: italic;
+      min-height: 16px;
+      padding: 2px 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .toast-banner {
       position: fixed;
       bottom: 22px;
@@ -1067,11 +1078,12 @@
           <button class="btn-secondary" onclick="switchView('assistant', document.querySelectorAll('nav button')[2])">Plein écran</button>
         </div>
         <div class="widget-scroll-body">
-          <div style="display:flex; gap:6px; margin-bottom:7px;">
-            <button id="dashMicBtn" class="btn-mic" onclick="toggleVoiceDictation('dashVoiceInput', 'dashMicBtn')">🎙️ Dicter</button>
+          <div style="display:flex; gap:5px; margin-bottom:6px; flex-wrap:wrap;">
+            <button id="dashMicBtn" class="btn-mic" onclick="toggleVoiceDictation('dashVoiceInput', 'dashMicBtn', 'dashVoiceLive', () => analyzeStockCommand('dashVoiceInput', 'dashRecapContainer'))">🎙️ Dicter</button>
             <button class="btn-primary" onclick="analyzeStockCommand('dashVoiceInput', 'dashRecapContainer')">Analyser</button>
           </div>
-          <textarea id="dashVoiceInput" rows="2" placeholder="Ex: J'ai mangé 150 g de spaghetti, ou ajoute des lardons..."></textarea>
+          <div id="dashVoiceLive" class="voice-live-preview"></div>
+          <textarea id="dashVoiceInput" rows="2" placeholder="Ex: J'ai 2 paquets de spaghettis de 500g et 1 paquet de penne, fin de discussion..."></textarea>
           <div id="dashRecapContainer"></div>
         </div>
       </div>
@@ -1094,7 +1106,7 @@
             <button class="btn-mic" onclick="stopTimer()">Stop</button>
           </div>
           <div style="display:flex; gap:5px; align-items:center;">
-            <button id="timerMicBtn" class="btn-mic" style="padding:5px 8px;" title="Dicter une cuisson" onclick="toggleVoiceDictation('timerPromptInput', 'timerMicBtn', (t) => runSmartTimerPrompt(t))">🎙️</button>
+            <button id="timerMicBtn" class="btn-mic" style="padding:5px 8px;" title="Dicter une cuisson" onclick="toggleVoiceDictation('timerPromptInput', 'timerMicBtn', null, (t) => runSmartTimerPrompt(t))">🎙️</button>
             <input type="text" id="timerPromptInput" placeholder="Ex: œuf à la coque, riz, 6 min..." style="padding:5px 8px; font-size:11.5px;" onkeydown="if(event.key==='Enter') runSmartTimerPrompt()" />
             <button class="btn-primary" style="padding:5px 9px;" onclick="runSmartTimerPrompt()">GO</button>
           </div>
@@ -1108,7 +1120,7 @@
           <button class="reorder-btn" onclick="moveWidget('main', 'w-libraries', 1)">▶</button>
         </div>
         <div class="section-header">
-          <h2>🧊 Inventaire par Bibliothèque (Catégorie ▸ Sous-produit ▸ Paquets)</h2>
+          <h2>🧊 Inventaire par Bibliothèque (Produit principal ▸ Sous-produit ▸ Sous-sous-produits / Paquets)</h2>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <input type="text" id="inventorySearchInput" placeholder="🔍 Filtrer l'inventaire..." oninput="renderDashboard()" style="width:175px; padding:5px 9px; font-size:11.5px;" />
             <button class="btn-secondary" onclick="switchView('history', document.querySelectorAll('nav button')[5])">✏️ Éditer</button>
@@ -1178,13 +1190,14 @@
           <h2>🎙️ Déclarer un Repas, Courses ou Corriger le Stock</h2>
         </div>
         <p style="font-size:13px; color:var(--text-muted); margin-top:0; line-height:1.5;">
-          Dicte ce que tu as mangé (ex. <em>« J'ai mangé 150 g de spaghetti »</em> ou <em>« J'ai utilisé 100 g de farine »</em>) : la quantité est déduite paquet par paquet sans supprimer le reste du stock.
+          La dictée reste active tant que tu n'appuies pas sur <strong>⏹️ Arrêter la discussion</strong> ou que tu ne dis pas <strong>« fin de discussion »</strong>. Dès l'arrêt, l'IA reformule automatiquement les mots déformés et génère le récapitulatif.
         </p>
-        <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
-          <button id="micBtn" class="btn-mic" onclick="toggleVoiceDictation('voiceCommandInput', 'micBtn')">🎙️ Démarrer la dictée</button>
-          <button class="btn-primary" onclick="analyzeStockCommand('voiceCommandInput', 'recapContainer')">✨ Générer le récapitulatif</button>
+        <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+          <button id="micBtn" class="btn-mic" onclick="toggleVoiceDictation('voiceCommandInput', 'micBtn', 'assistantVoiceLive', () => analyzeStockCommand('voiceCommandInput', 'recapContainer'))">🎙️ Démarrer la dictée</button>
+          <button class="btn-primary" onclick="analyzeStockCommand('voiceCommandInput', 'recapContainer')">📋 Générer le récapitulatif</button>
         </div>
-        <textarea id="voiceCommandInput" rows="4" placeholder="Ex: J'ai mangé un paquet de spaghetti, ou ajoute des lardons..."></textarea>
+        <div id="assistantVoiceLive" class="voice-live-preview" style="margin-bottom:4px;"></div>
+        <textarea id="voiceCommandInput" rows="4" placeholder="Ex: J'ai 2 paquets de spaghettis de 500g et 1 paquet de penne de 500g, fin de discussion..."></textarea>
         <div id="recapContainer"></div>
       </div>
 
@@ -1485,11 +1498,13 @@
   </div>
 
   <div class="agent-chat-feed" id="agentChatFeed">
-    <div class="agent-bubble ai">Dis <strong>« OK Kitchen »</strong> ou parle ici (ex. <em>« J'ai mangé 150 g de spaghetti »</em> ou <em>« Ajoute des lardons aux courses »</em>). Dis <strong>« Merci, c'est tout bon »</strong> pour fermer.</div>
+    <div class="agent-bubble ai">Dis <strong>« OK Kitchen »</strong> ou appuie sur 🎙️ pour dicter en continu. Appuie sur <strong>⏹️ Arrêter la discussion</strong> ou dis <strong>« fin de discussion »</strong> pour envoyer et reformuler automatiquement.</div>
   </div>
 
+  <div id="agentLiveTranscript" class="voice-live-preview"></div>
+
   <div style="display:flex; gap:5px; align-items:center;">
-    <button id="agentMicBtn" class="btn-mic" style="padding:6px 9px;" title="Parler maintenant" onclick="startManualAgentVoice()">🎙️</button>
+    <button id="agentMicBtn" class="btn-mic" style="padding:6px 9px;" title="Dicter en continu" onclick="toggleAgentContinuousVoice()">🎙️</button>
     <input type="text" id="agentPromptInput" placeholder="Parle ou écris..." style="padding:6px 9px; font-size:12px;" onkeydown="if(event.key==='Enter') runAiAgentCommand()" />
     <button class="btn-primary" style="padding:6px 10px;" onclick="runAiAgentCommand()">OK</button>
   </div>
@@ -1517,7 +1532,7 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
         <input type="file" id="recipePhotoInput" accept="image/*" style="display:none;" onchange="extractRecipeFromPhoto(event)" />
         <button class="btn-secondary" onclick="document.getElementById('recipePhotoInput').click()">📷 Analyser une photo</button>
-        <button id="builderMicBtn" class="btn-mic" onclick="toggleVoiceDictation('recipeSourceText', 'builderMicBtn', (t) => extractRecipeFromText(t))">🎙️ Dicter la recette</button>
+        <button id="builderMicBtn" class="btn-mic" onclick="toggleVoiceDictation('recipeSourceText', 'builderMicBtn', null, (t) => extractRecipeFromText(t))">🎙️ Dicter la recette</button>
         <button class="btn-primary" onclick="extractRecipeFromText()">✨ Structurer avec l'IA</button>
       </div>
       <textarea id="recipeSourceText" rows="2" placeholder="Dicte ou écris tes idées, ingrédients et étapes (ex: ma quiche lorraine calibrée sur 1 pâte brisée avec 150g de lardons...)"></textarea>
@@ -2009,16 +2024,20 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   }
 
   function inferParentCategory(name) {
-    const low = String(name || "").toLowerCase();
+    const low = String(name || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     if (
       low.includes("spaghetti") || low.includes("penne") || low.includes("fusilli") ||
       low.includes("coquillette") || low.includes("tagliatelle") || low.includes("macaroni") ||
-      low.includes("farfalle") || low.includes("torsade")
+      low.includes("farfalle") || low.includes("torsade") || low.includes("lasagne") ||
+      low.includes("linguine") || low.includes("rigatoni") || low.includes("vermicelle")
     ) {
       return "Pâtes";
     }
-    if (low.includes("riz basmati") || low.includes("riz thaï") || low.includes("riz thai") || low.includes("riz rond") || low.includes("riz complet")) {
+    if (low.includes("riz basmati") || low.includes("riz thai") || low.includes("riz rond") || low.includes("riz complet") || low.includes("riz long")) {
       return "Riz";
+    }
+    if (low.includes("farine")) {
+      return "Farine";
     }
     if (low.includes("haricot")) {
       return "Haricots";
@@ -2034,7 +2053,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       const unit = parsed ? parsed.unit : "unités";
       item.packs = [{
         id: `pk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        label: "Paquet 1",
+        label: "Paquet #1",
         initialQty: initVal,
         remainingQty: initVal,
         unit,
@@ -2058,6 +2077,9 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       item.quantite = "0";
       return;
     }
+    item.packs.forEach((p, idx) => {
+      p.label = `Paquet #${idx + 1}`;
+    });
     const unit = item.packs[0].unit || "unités";
     const total = item.packs.reduce((acc, p) => acc + (Number(p.remainingQty) || 0), 0);
     item.quantite = formatMeasureDisplay(total, unit);
@@ -2127,7 +2149,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
 
     item.packs = item.packs.filter(p => p.remainingQty > 0.0001);
     item.packs.forEach((p, i) => {
-      p.label = `Paquet ${i + 1}`;
+      p.label = `Paquet #${i + 1}`;
     });
 
     if (item.packs.length === 0) {
@@ -2139,302 +2161,59 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     return { lib, itemId, snapshotItem, removedEntireItem: false };
   }
 
-  function restoreItemSnapshot(undoRecord) {
-    if (!undoRecord || !undoRecord.snapshotItem) return;
-    const { lib, itemId, snapshotItem } = undoRecord;
-    if (!state.inventaire[lib]) state.inventaire[lib] = [];
-    const list = state.inventaire[lib];
-    const existingIdx = list.findIndex(i => i.id === itemId);
-    if (existingIdx !== -1) {
-      list[existingIdx] = JSON.parse(JSON.stringify(snapshotItem));
+  function deductFromSinglePack(lib, itemId, packId, qtyToDeductStr) {
+    const list = state.inventaire[lib] || [];
+    const idx = list.findIndex(i => i.id === itemId);
+    if (idx === -1) return;
+    const item = list[idx];
+    ensureItemHasPacks(item);
+    const pkIdx = item.packs.findIndex(p => p.id === packId);
+    if (pkIdx === -1) return;
+
+    const pk = item.packs[pkIdx];
+    const parsedReq = parseQtyNumberAndUnit(qtyToDeductStr);
+    if (!parsedReq || parsedReq.value >= pk.remainingQty - 0.0001) {
+      item.packs.splice(pkIdx, 1);
     } else {
-      list.push(JSON.parse(JSON.stringify(snapshotItem)));
-    }
-  }
-
-  // =========================================================
-  // CORRESPONDANCE STRICTE DES INGRÉDIENTS (STOP FAUX POSITIFS)
-  // =========================================================
-  const STRICT_EXCLUSION_PAIRS = [
-    { query: "beurre", forbids: ["haricot", "cacahuete", "cacahuète", "karite", "karité", "cacao"] },
-    { query: "lait", forbids: ["coco", "chocolat au lait", "amande", "soja", "avoine", "laitue"] },
-    { query: "pomme", forbids: ["terre", "patate", "compote", "pin"] },
-    { query: "creme", forbids: ["dessert", "glace", "glacée", "glacee", "marron"] },
-    { query: "sucre", forbids: ["vanille", "vanillé", "vanillee", "glace"] },
-    { query: "huile", forbids: ["olive noire", "olive verte", "olives"] },
-    { query: "tomate", forbids: ["sauce tomate", "coulis", "concentre", "concentré"] }
-  ];
-
-  function normalizeCulinaryTokens(str) {
-    return String(str || "")
-      .toLowerCase()
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/œ/g, "oe")
-      .replace(/[^a-z0-9\s]/g, " ")
-      .split(/\s+/)
-      .filter(w => w.length > 0 && !["de", "du", "des", "la", "le", "les", "d", "l", "en", "au", "aux", "a"].includes(w))
-      .map(w => (w.length > 3 && w.endsWith("s")) ? w.slice(0, -1) : w);
-  }
-
-  function isIngredientStrictMatch(ingredientName, stockItemName) {
-    const qNorm = String(ingredientName || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").trim();
-    const sNorm = String(stockItemName || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe").trim();
-    if (!qNorm || !sNorm) return false;
-
-    for (const rule of STRICT_EXCLUSION_PAIRS) {
-      if (qNorm === rule.query || normalizeCulinaryTokens(qNorm).join(" ") === rule.query) {
-        if (rule.forbids.some(bad => sNorm.includes(bad))) return false;
-      }
-      if (sNorm === rule.query || normalizeCulinaryTokens(sNorm).join(" ") === rule.query) {
-        if (rule.forbids.some(bad => qNorm.includes(bad))) return false;
-      }
+      pk.remainingQty = +(pk.remainingQty - parsedReq.value).toFixed(2);
+      pk.opened = true;
     }
 
-    const qTokens = normalizeCulinaryTokens(qNorm);
-    const sTokens = normalizeCulinaryTokens(sNorm);
-    if (qTokens.length === 0 || sTokens.length === 0) return false;
-
-    if (qTokens.length === sTokens.length && qTokens.every((t, idx) => t === sTokens[idx])) {
-      return true;
-    }
-
-    if (qTokens.length === 1) {
-      return sTokens.length === 1 && sTokens[0] === qTokens[0];
-    }
-
-    if (qTokens.every(qt => sTokens.includes(qt)) && Math.abs(sTokens.length - qTokens.length) <= 1) {
-      return true;
-    }
-
-    return false;
-  }
-
-  function findMatchingInventoryItem(ingredientName) {
-    for (const lib of LIBRARIES) {
-      const list = state.inventaire[lib] || [];
-      const exact = list.find(it => isIngredientStrictMatch(ingredientName, it.nom));
-      if (exact) {
-        ensureItemHasPacks(exact);
-        return { lib, item: exact };
-      }
-    }
-    return null;
-  }
-
-  // =========================================================
-  // CHARGEMENT & MIGRATION DU STATE
-  // =========================================================
-  function loadInitialState() {
-    const saved = localStorage.getItem(MASTER_DB_KEY)
-      || localStorage.getItem("kitchen_os_pro_v1")
-      || localStorage.getItem("kitchen_os_data_v2");
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (!parsed.voice_history) parsed.voice_history = [];
-      if (!parsed.chat_history) parsed.chat_history = [];
-      if (!parsed.coach_chat_history) parsed.coach_chat_history = [];
-      if (!parsed.consumption_history) parsed.consumption_history = [];
-      if (!parsed.shoppingList) parsed.shoppingList = [];
-      if (!parsed.pendingShoppingProposals) parsed.pendingShoppingProposals = [];
-      if (!parsed.stats) parsed.stats = { eaten: 0, wasted: 0 };
-      if (!parsed.layout) parsed.layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
-      if (!parsed.layout.main.includes("w-shopping-list")) {
-        parsed.layout.main.splice(1, 0, "w-shopping-list");
-      }
-      if (!parsed.layout.main.includes("w-libraries")) parsed.layout.main.push("w-libraries");
-      if (!parsed.pantryStaples) {
-        parsed.pantryStaples = DEFAULT_PANTRY_STAPLES.map(name => ({ name, active: true }));
-      }
-      if (!parsed.recipes || parsed.recipes.length === 0) {
-        parsed.recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
-      } else {
-        if (!parsed.recipes.some(r => r.id === "rec_quiche_lorraine")) {
-          parsed.recipes.unshift(JSON.parse(JSON.stringify(DEFAULT_RECIPES[0])));
-        }
-        parsed.recipes.forEach(r => {
-          if (!r.scaleMode) r.scaleMode = "persons";
-          if (!r.scaleLabel) r.scaleLabel = `${r.baseServings || 2} personnes`;
-          if (typeof r.isHabitual === "undefined") r.isHabitual = false;
-        });
-      }
-      if (!parsed.comboFilters) {
-        parsed.comboFilters = { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
-      }
-      if (!parsed.profile) parsed.profile = {};
-      if (!parsed.profile.budget) parsed.profile.budget = 45;
-      if (!parsed.profile.recipePeople) parsed.profile.recipePeople = 1;
-      if (!parsed.profile.bookPeople) parsed.profile.bookPeople = 2;
-      if (!parsed.profile.novelty) {
-        parsed.profile.novelty = "Équilibré avec 1 ou 2 produits de saison un peu originaux mais faciles à trouver dans un petit Intermarché (ex: patate douce, courge butternut, lentilles corail, pois chiches, feta, bacon fumé, moutarde à l'ancienne)";
-      }
-      if (typeof parsed.planNeedsRecalc === "undefined") parsed.planNeedsRecalc = false;
-      if (!parsed.planRecalcReason) parsed.planRecalcReason = "";
-
-      LIBRARIES.forEach(lib => {
-        (parsed.inventaire[lib] || []).forEach(it => ensureItemHasPacks(it));
-      });
-      return parsed;
-    }
-    return {
-      inventaire: { "Frigo": [], "Fruits & Légumes": [], "Congélateur": [], "Placard": [] },
-      shoppingList: [],
-      pendingShoppingProposals: [],
-      pantryStaples: DEFAULT_PANTRY_STAPLES.map(name => ({ name, active: true })),
-      recipes: JSON.parse(JSON.stringify(DEFAULT_RECIPES)),
-      comboFilters: { lunch: true, dinner: true, breakfast: false, macros: false, batch: false },
-      tickets_historique: [],
-      produits_historique: [],
-      voice_history: [],
-      consumption_history: [],
-      chat_history: [],
-      coach_chat_history: [],
-      stats: { eaten: 0, wasted: 0 },
-      profile: {
-        gender: "homme", age: "", height: "", weight: "", targetWeight: "", budget: 45, recipePeople: 1, bookPeople: 2,
-        novelty: "Équilibré avec 1 ou 2 produits de saison un peu originaux mais faciles à trouver dans un petit Intermarché (ex: patate douce, courge butternut, lentilles corail, pois chiches, feta, bacon fumé, moutarde à l'ancienne)",
-        activity: "Modérément actif (sport 1-2x/sem)", goalType: "Maintien & Équilibre santé",
-        allergies: "", notes: ""
-      },
-      weeklyPlan: null,
-      planNeedsRecalc: false,
-      planRecalcReason: "",
-      lastShoppingBrief: "",
-      layout: JSON.parse(JSON.stringify(DEFAULT_LAYOUT))
-    };
-  }
-
-  let state = loadInitialState();
-
-  let config = JSON.parse(localStorage.getItem(MASTER_CFG_KEY) || localStorage.getItem("kitchen_os_pro_cfg_v1")) || {
-    apiKey: "",
-    model: "gemini-2.5-flash-lite"
-  };
-
-  let selectedMood = "Équilibré et sain (protéines, légumes de saison, féculents)";
-  let pendingActions = [];
-  let pendingSummary = "";
-  let pendingRawText = "";
-  let selectedCalendarDateStr = getLocalIsoDate(new Date());
-  let pendingConsume = null;
-  let pendingPartial = null;
-  let pendingDeleteRecipeId = null;
-  let generatedQuickRecipes = [];
-  let activeRecipeSession = null;
-  let editingRecipeId = null;
-  let expandedCatalogParents = new Set(["Pâtes"]);
-  let expandedInvParents = new Set(["Pâtes"]);
-  let expandedInvSubs = new Set();
-  let aiMatchedIds = null;
-
-  function getLocalIsoDate(dateObj) {
-    const y = dateObj.getFullYear();
-    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
-    const d = String(dateObj.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  }
-
-  function parseLocalIsoDate(dateStr) {
-    const parts = String(dateStr || "").split("-").map(Number);
-    if (parts.length !== 3 || parts.some(isNaN)) return new Date();
-    return new Date(parts[0], parts[1] - 1, parts[2]);
-  }
-
-  function saveState() {
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
-    renderAll();
-  }
-
-  function markPlanOutOfSync(reasonText) {
-    state.planNeedsRecalc = true;
-    state.planRecalcReason = reasonText;
-  }
-
-  function logConsumptionEvent(nom, quantite, lib, type) {
-    if (!state.consumption_history) state.consumption_history = [];
-    state.consumption_history.unshift({
-      date: new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
-      nom,
-      quantite,
-      lib,
-      type
-    });
-    if (state.consumption_history.length > 40) state.consumption_history.length = 40;
-  }
-
-  function recordFrequentProduct(rawNom, quantite, lib, daysConservation = 7, preserveExact = false, parentCategory = null) {
-    const cleanNom = preserveExact ? formatDisplayName(rawNom) : normalizeInventoryName(rawNom);
-    if (!state.produits_historique) state.produits_historique = [];
-
-    const inferredParent = parentCategory || inferParentCategory(cleanNom);
-
-    if (inferredParent && inferredParent.toLowerCase() !== cleanNom.toLowerCase()) {
-      let parentEntry = state.produits_historique.find(p => p.nom.toLowerCase() === inferredParent.toLowerCase());
-      if (!parentEntry) {
-        parentEntry = {
-          nom: formatDisplayName(inferredParent),
-          quantite_habituelle: quantite || "1 unité",
-          bibliotheque_defaut: lib || "Placard",
-          duree_conservation_jours: daysConservation,
-          nombre_achats: 1,
-          subProducts: []
-        };
-        state.produits_historique.push(parentEntry);
-      }
-      if (!parentEntry.subProducts) parentEntry.subProducts = [];
-      const existingSub = parentEntry.subProducts.find(s => s.nom.toLowerCase() === cleanNom.toLowerCase());
-      if (existingSub) {
-        existingSub.quantite = quantite || existingSub.quantite;
-        existingSub.lib = lib || existingSub.lib;
-        existingSub.count = (existingSub.count || 1) + 1;
-      } else {
-        parentEntry.subProducts.push({
-          nom: cleanNom,
-          quantite: quantite || "1 unité",
-          lib: lib || parentEntry.bibliotheque_defaut || "Placard",
-          count: 1
-        });
-      }
-      return;
-    }
-
-    const existing = state.produits_historique.find(p => p.nom.toLowerCase() === cleanNom.toLowerCase());
-    if (existing) {
-      existing.nombre_achats = (existing.nombre_achats || 1) + 1;
-      existing.quantite_habituelle = quantite || existing.quantite_habituelle;
-      existing.bibliotheque_defaut = lib || existing.bibliotheque_defaut;
+    if (item.packs.length === 0) {
+      list.splice(idx, 1);
     } else {
-      state.produits_historique.push({
-        nom: cleanNom,
-        quantite_habituelle: quantite || "1 unité",
-        bibliotheque_defaut: lib || "Frigo",
-        duree_conservation_jours: daysConservation,
-        nombre_achats: 1,
-        subProducts: []
-      });
+      syncItemAggregateFromPacks(item);
     }
   }
 
-  // =========================================================
-  // LISTE DE COURSES & PROPOSITIONS À CONFIRMER
-  // =========================================================
-  function addShoppingListItem(forcedNom = null, forcedQty = null, forcedContext = null) {
-    const nameInput = document.getElementById("quickShopItemName");
-    const qtyInput = document.getElementById("quickShopItemQty");
-    const nom = formatDisplayName(forcedNom || (nameInput ? nameInput.value : ""));
-    const quantite = (forcedQty || (qtyInput ? qtyInput.value : "")).trim() || "1 unité";
-    if (!nom) return;
+  function removeSinglePackFromItem(lib, itemId, packId, wasEaten = true) {
+    const list = state.inventaire[lib] || [];
+    const idx = list.findIndex(i => i.id === itemId);
+    if (idx === -1) return;
+    const item = list[idx];
+    ensureItemHasPacks(item);
+    const pkIdx = item.packs.findIndex(p => p.id === packId);
+    if (pkIdx === -1) return;
 
-    if (!state.shoppingList) state.shoppingList = [];
-    state.shoppingList.push({
-      id: `shop_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-      nom,
-      quantite,
-      contexte: forcedContext || "",
-      checked: false
-    });
+    const pk = item.packs[pkIdx];
+    const pkSummary = `${pk.label} (${formatMeasureDisplay(pk.remainingQty, pk.unit)})`;
+    item.packs.splice(pkIdx, 1);
 
-    if (!forcedNom && nameInput) nameInput.value = "";
-    if (!forcedNom && qtyInput) qtyInput.value = "";
+    if (!state.stats) state.stats = { eaten: 0, wasted: 0 };
+    if (wasEaten) {
+      state.stats.eaten++;
+      logConsumptionEvent(`${item.nom} · ${pkSummary}`, formatMeasureDisplay(pk.remainingQty, pk.unit), lib, "mangé");
+    } else {
+      state.stats.wasted++;
+      logConsumptionEvent(`${item.nom} · ${pkSummary}`, formatMeasureDisplay(pk.remainingQty, pk.unit), lib, "jeté");
+    }
+
+    if (item.packs.length === 0) {
+      list.splice(idx, 1);
+    } else {
+      syncItemAggregateFromPacks(item);
+    }
+    if (state.weeklyPlan) markPlanOutOfSync(`Paquet de "${item.nom}" retiré du stock.`);
     saveState();
   }
 
@@ -2744,7 +2523,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     for (let i = 0; i < count; i++) {
       newPacks.push({
         id: `pk_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
-        label: `Paquet ${i + 1}`,
+        label: `Paquet #${i + 1}`,
         initialQty: perPackQty,
         remainingQty: perPackQty,
         unit,
@@ -2759,7 +2538,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
         existing.parentCategory = inferredParent;
       }
       existing.packs.push(...newPacks);
-      existing.packs.forEach((p, idx) => { p.label = `Paquet ${idx + 1}`; });
+      existing.packs.forEach((p, idx) => { p.label = `Paquet #${idx + 1}`; });
       syncItemAggregateFromPacks(existing);
       if (datePeremptionStr && datePeremptionStr < existing.peremption) {
         existing.peremption = datePeremptionStr;
@@ -2780,778 +2559,43 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   }
 
   // =========================================================
-  // HORLOGE EN DIRECT AVEC DATE COMPLÈTE + SECONDES
-  // =========================================================
-  function updateClock() {
-    const now = new Date();
-    const datePart = now.toLocaleDateString("fr-FR", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric"
-    });
-    const timePart = now.toLocaleTimeString("fr-FR", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit"
-    });
-    document.getElementById("headerClock").textContent = `${datePart.charAt(0).toUpperCase() + datePart.slice(1)} · ${timePart}`;
-  }
-  setInterval(updateClock, 1000);
-  updateClock();
-
-  function renderAll() {
-    applySavedLayout();
-    renderDashboard();
-    renderDashboardShoppingList();
-    renderPantryStaples();
-    renderAppleCalendarWidget();
-    renderRecipesBook();
-    renderHistoryAndStats();
-    renderStockEditor();
-    renderProfileAndCoach();
-    renderChatHistory();
-    renderCoachChatHistory();
-
-    document.getElementById("apiKeyInput").value = config.apiKey || "";
-    const selectEl = document.getElementById("modelSelect");
-    const optionExists = [...selectEl.options].some(o => o.value === config.model);
-    if (optionExists) {
-      selectEl.value = config.model;
-      document.getElementById("customModelBox").style.display = "none";
-    } else {
-      selectEl.value = "custom";
-      document.getElementById("customModelBox").style.display = "block";
-      document.getElementById("customModelInput").value = config.model;
-    }
-  }
-
-  // =========================================================
-  // CARNET DE RECETTES : HABITUELLES, MODES FLEXIBLES, DÉTAILS & COCHAGE RÉVERSIBLE
-  // =========================================================
-  function getRecipeScaleBadgeText(rec, factor = 1) {
-    const mode = rec.scaleMode || "persons";
-    if (mode === "mold") {
-      return factor === 1
-        ? `🧁 ${rec.scaleLabel || "1 fournée"}`
-        : `🧁 ${rec.scaleLabel || "Fournée"} (×${factor})`;
-    }
-    if (mode === "custom_anchor") {
-      return factor === 1
-        ? `🥧 ${rec.scaleLabel || "Base calibrée"}`
-        : `🥧 ${rec.scaleLabel || "Base calibrée"} (×${factor})`;
-    }
-    const base = rec.baseServings || 2;
-    const count = +(base * factor).toFixed(1);
-    return `👥 ${count} pers.`;
-  }
-
-  function isIngredientAvailableInStockOrPantry(ingName) {
-    if (findMatchingInventoryItem(ingName)) return { ok: true, via: "stock" };
-    const activeStaples = (state.pantryStaples || []).filter(s => s.active).map(s => s.name);
-    const foundStaple = activeStaples.some(st => isIngredientStrictMatch(ingName, st));
-    if (foundStaple) return { ok: true, via: "placard" };
-    return { ok: false, via: null };
-  }
-
-  function evaluateRecipeLocally(recipe) {
-    if (recipe.aiEvaluation) return recipe.aiEvaluation;
-    const missing = [];
-    (recipe.ingredients || []).forEach(ing => {
-      const check = isIngredientAvailableInStockOrPantry(ing.nom);
-      if (!check.ok) missing.push(ing.nom);
-    });
-
-    if (missing.length === 0) {
-      return {
-        status: "faisable",
-        badgeText: "✅ Faisable",
-        badgeClass: "ok",
-        summary: "Tous les ingrédients sont disponibles dans ton stock ou ton fond de placard."
-      };
-    }
-    if (missing.length <= 2) {
-      return {
-        status: "alternative",
-        badgeText: "🔄 Alternative possible",
-        badgeClass: "alt",
-        summary: `Il manque : ${missing.join(", ")}. Peut être adapté selon ton stock.`
-      };
-    }
-    return {
-      status: "pas_faisable",
-      badgeText: "⚠️ Pas faisable",
-      badgeClass: "urgent",
-      summary: `Il manque : ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? "..." : ""}.`
-    };
-  }
-
-  function renderRecipesBook() {
-    const grid = document.getElementById("recipesBookGrid");
-    if (!grid) return;
-
-    const q = (document.getElementById("recipeSearchInput")?.value || "").trim().toLowerCase();
-    const onlyHabitual = !!document.getElementById("onlyHabitualFilter")?.checked;
-
-    const list = (state.recipes || []).filter(r => {
-      if (onlyHabitual && !r.isHabitual) return false;
-      if (!q) return true;
-      const inTitle = (r.titre || "").toLowerCase().includes(q);
-      const inIngs = (r.ingredients || []).some(i => (i.nom || "").toLowerCase().includes(q));
-      const inSteps = (r.etapes || "").toLowerCase().includes(q);
-      const inScale = (r.scaleLabel || "").toLowerCase().includes(q);
-      return inTitle || inIngs || inSteps || inScale;
-    });
-
-    if (list.length === 0) {
-      grid.innerHTML = `<div class="card" style="grid-column:1/-1; color:var(--text-muted);">Aucune recette trouvée. Clique sur <strong>+ Nouvelle recette</strong> pour en ajouter une.</div>`;
-      return;
-    }
-
-    grid.innerHTML = list.map(rec => {
-      const evalRes = evaluateRecipeLocally(rec);
-      const ingPreview = (rec.ingredients || []).slice(0, 4).map(i => `${i.nom} (${i.quantite})`).join(", ");
-      const scaleBadge = getRecipeScaleBadgeText(rec, 1);
-
-      return `
-        <div class="recipe-book-card ${rec.isHabitual ? "habitual-card" : ""}">
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
-              <div>
-                <div style="font-weight:800; font-size:15px; color:var(--text); cursor:pointer;" onclick="openBookRecipeModal('${rec.id}', false)">${rec.titre}</div>
-                ${rec.isHabitual ? `<span class="badge purple" style="margin-top:4px; display:inline-block;">⭐ Ma recette habituelle</span>` : ""}
-              </div>
-              <span class="badge ${evalRes.badgeClass}">${evalRes.badgeText}</span>
-            </div>
-            <div style="font-size:11.5px; color:var(--orange); font-weight:700; margin-bottom:6px;">
-              ⏱️ ${rec.temps || "20 min"} · ${scaleBadge}
-            </div>
-            <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px; line-height:1.4;">
-              ${evalRes.summary}
-            </div>
-            <div style="font-size:11.5px; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:7px 9px;">
-              🥗 ${ingPreview}${(rec.ingredients || []).length > 4 ? "…" : ""}
-            </div>
-          </div>
-
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
-            <div style="display:flex; gap:6px;">
-              <button class="btn-success" onclick="openBookRecipeModal('${rec.id}', true)">▶ Lancer</button>
-              <button class="btn-secondary" onclick="openBookRecipeModal('${rec.id}', false)">📄 Détails</button>
-            </div>
-            <div style="display:flex; gap:5px;">
-              <button class="btn-secondary" style="padding:5px 8px; font-size:11px;" title="Modifier la recette" onclick="openRecipeBuilderModal('${rec.id}')">✏️</button>
-              <button class="btn-icon trash" title="Supprimer la recette" onclick="requestDeleteRecipe('${rec.id}')">🗑</button>
-            </div>
-          </div>
-        </div>`;
-    }).join("");
-  }
-
-  function requestDeleteRecipe(recipeId) {
-    const rec = (state.recipes || []).find(r => r.id === recipeId);
-    if (!rec) return;
-    pendingDeleteRecipeId = recipeId;
-    document.getElementById("confirmDeleteRecipeMsg").innerHTML = `Veux-tu vraiment supprimer définitivement la recette <strong>${rec.titre}</strong> ?`;
-    document.getElementById("confirmDeleteRecipeModal").classList.add("open");
-  }
-
-  function closeDeleteRecipeModal() {
-    pendingDeleteRecipeId = null;
-    document.getElementById("confirmDeleteRecipeModal").classList.remove("open");
-  }
-
-  function confirmDeleteRecipe() {
-    if (!pendingDeleteRecipeId) return;
-    const idToRemove = pendingDeleteRecipeId;
-    closeDeleteRecipeModal();
-    state.recipes = (state.recipes || []).filter(r => r.id !== idToRemove);
-    if (editingRecipeId === idToRemove) closeRecipeBuilderModal();
-    if (activeRecipeSession && activeRecipeSession.bookRecipeId === idToRemove) closeRecipeModal();
-    saveState();
-  }
-
-  async function evaluateAllRecipesWithAi() {
-    const statusEl = document.getElementById("recipeBookAiStatus");
-    if (!config.apiKey.trim()) {
-      statusEl.textContent = "Évaluation locale mise à jour (ajoute une clé API dans ⚙️ pour l'analyse IA des alternatives).";
-      (state.recipes || []).forEach(r => { delete r.aiEvaluation; });
-      renderRecipesBook();
-      return;
-    }
-
-    statusEl.textContent = "⏳ Analyse du stock et des alternatives par l'IA...";
-    const prompt = `Stock & fond de placard actuel :
-${getStockSummaryText()}
-
-Recettes à évaluer :
-${JSON.stringify((state.recipes || []).map(r => ({ id: r.id, titre: r.titre, ingredients: r.ingredients })))}
-
-Pour chaque recette, évalue si elle est faisable avec le stock/placard actuel :
-- status : "faisable" | "alternative" | "pas_faisable"
-- badgeText : "✅ Faisable" | "🔄 Alternative possible" | "⚠️ Pas faisable"
-- badgeClass : "ok" | "alt" | "urgent"
-- summary : 1 phrase courte expliquant ce qui est dispo, ce qui manque, ou l'alternative possible.
-
-Réponds UNIQUEMENT en JSON strict :
-{
-  "evaluations": [
-    { "id": "rec_...", "status": "faisable", "badgeText": "✅ Faisable", "badgeClass": "ok", "summary": "..." }
-  ]
-}`;
-
-    try {
-      const raw = await callGemini([{ text: prompt }], true);
-      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      (parsed.evaluations || []).forEach(ev => {
-        const target = (state.recipes || []).find(r => r.id === ev.id);
-        if (target) target.aiEvaluation = ev;
-      });
-      saveState();
-      statusEl.textContent = "✅ Évaluation IA terminée !";
-    } catch (e) {
-      statusEl.textContent = `⚠️ ${e.message}`;
-    }
-  }
-
-  function openBookRecipeModal(recipeId, autoStart = false) {
-    const rec = (state.recipes || []).find(r => r.id === recipeId);
-    if (!rec) return;
-
-    activeRecipeSession = {
-      bookRecipeId: rec.id,
-      scaleMode: rec.scaleMode || "persons",
-      scaleLabel: rec.scaleLabel || `${rec.baseServings || 2} personnes`,
-      baseServings: rec.baseServings || 2,
-      factor: 1,
-      isHabitual: !!rec.isHabitual,
-      started: !!autoStart,
-      recipe: {
-        titre: rec.titre,
-        temps: rec.temps || "20 min",
-        etapes: rec.etapes || ""
-      },
-      ingredients: (rec.ingredients || []).map((ing, i) => ({
-        idx: i,
-        nom: ing.nom,
-        baseQuantite: ing.quantite || "",
-        quantite: ing.quantite || "",
-        lib: ing.lib || "Placard",
-        note: ing.note || "",
-        taken: false,
-        undoRecord: null
-      }))
-    };
-
-    document.getElementById("editCurrentRecipeBtn").style.display = "inline-flex";
-    renderRecipeModal();
-    document.getElementById("recipeDetailModal").classList.add("open");
-  }
-
-  function setSessionScaleFactor(newFactor) {
-    if (!activeRecipeSession) return;
-    const f = Math.max(0.25, Math.min(10, Number(newFactor) || 1));
-    activeRecipeSession.ingredients.forEach(ing => {
-      if (ing.taken && ing.undoRecord) {
-        restoreItemSnapshot(ing.undoRecord);
-        ing.undoRecord = null;
-      }
-      ing.taken = false;
-      ing.quantite = scaleQtyString(ing.baseQuantite, f);
-    });
-    activeRecipeSession.factor = f;
-    saveState();
-    renderRecipeModal();
-  }
-
-  function saveCurrentVariantAsHabitual() {
-    if (!activeRecipeSession || !activeRecipeSession.bookRecipeId) return;
-    const rec = (state.recipes || []).find(r => r.id === activeRecipeSession.bookRecipeId);
-    if (!rec) return;
-
-    const f = activeRecipeSession.factor || 1;
-    rec.ingredients = activeRecipeSession.ingredients.map(ing => ({
-      nom: ing.nom,
-      quantite: scaleQtyString(ing.baseQuantite, f),
-      lib: ing.lib || "Placard",
-      note: ing.note || ""
-    }));
-    if (rec.scaleMode === "persons") {
-      rec.baseServings = +(rec.baseServings * f).toFixed(1);
-      rec.scaleLabel = `${rec.baseServings} personne${rec.baseServings > 1 ? "s" : ""}`;
-    } else if (f !== 1) {
-      rec.scaleLabel = `${rec.scaleLabel} (×${f})`;
-    }
-    rec.isHabitual = true;
-    delete rec.aiEvaluation;
-
-    activeRecipeSession.factor = 1;
-    activeRecipeSession.isHabitual = true;
-    activeRecipeSession.scaleLabel = rec.scaleLabel;
-    activeRecipeSession.baseServings = rec.baseServings;
-    activeRecipeSession.ingredients.forEach((ing, i) => {
-      ing.baseQuantite = rec.ingredients[i].quantite;
-      ing.quantite = rec.ingredients[i].quantite;
-    });
-
-    saveState();
-    renderRecipeModal();
-    showToast("⭐ Recette enregistrée comme ta recette habituelle figée !");
-  }
-
-  function editActiveBookRecipe() {
-    if (!activeRecipeSession || !activeRecipeSession.bookRecipeId) return;
-    const recId = activeRecipeSession.bookRecipeId;
-    closeRecipeModal();
-    openRecipeBuilderModal(recId);
-  }
-
-  function openRecipeModal(recipeIndex) {
-    const recipe = generatedQuickRecipes[recipeIndex];
-    if (!recipe) return;
-
-    const fallbackList = (recipe.ingredients_liste && recipe.ingredients_liste.length > 0)
-      ? recipe.ingredients_liste
-      : String(recipe.ingredients_resume || "").split(",").filter(Boolean).map(s => ({ nom: s.trim(), quantite: "", source: "stock" }));
-
-    activeRecipeSession = {
-      bookRecipeId: null,
-      scaleMode: "persons",
-      scaleLabel: `${recipe.people || 1} personne${(recipe.people || 1) > 1 ? "s" : ""}`,
-      baseServings: recipe.people || 1,
-      factor: 1,
-      isHabitual: false,
-      recipe: {
-        titre: recipe.titre,
-        temps: recipe.temps || "20 min",
-        etapes: recipe.etapes || ""
-      },
-      started: false,
-      ingredients: fallbackList.map((ing, i) => ({
-        idx: i,
-        nom: ing.nom,
-        baseQuantite: ing.quantite || "",
-        quantite: ing.quantite || "",
-        source: ing.source || "stock",
-        note: "",
-        taken: false,
-        undoRecord: null
-      }))
-    };
-
-    document.getElementById("editCurrentRecipeBtn").style.display = "none";
-    renderRecipeModal();
-    document.getElementById("recipeDetailModal").classList.add("open");
-  }
-
-  function closeRecipeModal() {
-    activeRecipeSession = null;
-    document.getElementById("recipeDetailModal").classList.remove("open");
-  }
-
-  function startRecipeSession() {
-    if (!activeRecipeSession) return;
-    activeRecipeSession.started = true;
-    renderRecipeModal();
-  }
-
-  /**
-   * Cochage / Décochage réversible d'un ingrédient dans une recette :
-   * - Cocher : déduit la quantité exacte sur les paquets en stock (ex: 3 paquets de 1kg - 100g = 2 paquets + 900g entamé).
-   * - Décocher : restaure exactement le paquet et la quantité avant cochage.
-   */
-  function toggleRecipeIngredientCheck(ingIdx) {
-    if (!activeRecipeSession) return;
-    if (!activeRecipeSession.started) {
-      activeRecipeSession.started = true;
-    }
-
-    const ing = activeRecipeSession.ingredients[ingIdx];
-    if (!ing) return;
-
-    if (!ing.taken) {
-      const match = findMatchingInventoryItem(ing.nom);
-      if (match) {
-        const undoRecord = deductQuantityFromItemPacks(match.lib, match.item.id, ing.quantite);
-        ing.undoRecord = undoRecord;
-        logConsumptionEvent(match.item.nom, ing.quantite || "dose recette", match.lib, "partiel");
-        if (state.weeklyPlan) {
-          markPlanOutOfSync(`Utilisé ${ing.quantite} de "${match.item.nom}" en cuisine.`);
-        }
-        saveState();
-      } else {
-        ing.undoRecord = null;
-      }
-      ing.taken = true;
-      renderRecipeModal();
-    } else {
-      if (ing.undoRecord) {
-        restoreItemSnapshot(ing.undoRecord);
-        logConsumptionEvent(ing.nom, `annulé (${ing.quantite})`, ing.undoRecord.lib, "partiel");
-        ing.undoRecord = null;
-        saveState();
-      }
-      ing.taken = false;
-      renderRecipeModal();
-    }
-  }
-
-  function renderRecipeModal() {
-    if (!activeRecipeSession) return;
-    const { recipe, started, ingredients, bookRecipeId, scaleMode, scaleLabel, baseServings, factor, isHabitual } = activeRecipeSession;
-
-    document.getElementById("recipeModalTitle").textContent = recipe.titre;
-    const habitualBadge = document.getElementById("recipeModalHabitualBadge");
-    if (habitualBadge) habitualBadge.style.display = isHabitual ? "inline-block" : "none";
-
-    const saveHabBtn = document.getElementById("saveAsHabitualBtn");
-    if (saveHabBtn) {
-      saveHabBtn.style.display = (bookRecipeId && (!isHabitual || factor !== 1)) ? "inline-flex" : "none";
-    }
-
-    const activeScaleDesc = scaleMode === "persons"
-      ? `👥 ${+(baseServings * factor).toFixed(1)} pers.`
-      : factor === 1
-        ? `📐 ${scaleLabel}`
-        : `📐 ${scaleLabel} (×${factor})`;
-
-    document.getElementById("recipeModalMeta").textContent = `⏱️ ${recipe.temps} · ${activeScaleDesc}`;
-
-    const rawSteps = String(recipe.etapes || "").split("\n").map(s => s.trim()).filter(Boolean);
-    document.getElementById("recipeModalSteps").innerHTML = rawSteps.length > 0
-      ? rawSteps.map(line => `<div style="margin-bottom:8px;">${line}</div>`).join("")
-      : `<span style="color:var(--text-muted);">Aucune étape renseignée.</span>`;
-
-    const bannerEl = document.getElementById("recipeFeasibilityBanner");
-    if (bookRecipeId) {
-      const bookRec = (state.recipes || []).find(r => r.id === bookRecipeId);
-      const ev = bookRec ? evaluateRecipeLocally(bookRec) : null;
-      bannerEl.style.display = "block";
-      bannerEl.innerHTML = ev
-        ? `<span class="badge ${ev.badgeClass}" style="margin-right:8px;">${ev.badgeText}</span><span>${ev.summary}</span>`
-        : "";
-    } else {
-      bannerEl.style.display = "none";
-    }
-
-    const scaleControlsEl = document.getElementById("modalScaleControls");
-    if (scaleControlsEl) {
-      if (scaleMode === "persons") {
-        const opts = [1, 2, 3, 4, 6].map(p => {
-          const f = +(p / (baseServings || 2)).toFixed(4);
-          const isAct = Math.abs(factor - f) < 0.01;
-          return `<button type="button" class="people-btn ${isAct ? "active" : ""}" onclick="setSessionScaleFactor(${f})">${p} pers.</button>`;
-        }).join("");
-        scaleControlsEl.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">Portions :</span><div class="people-toggle">${opts}</div>`;
-      } else {
-        const mults = [0.5, 1, 1.5, 2].map(m => {
-          const isAct = Math.abs(factor - m) < 0.01;
-          return `<button type="button" class="people-btn ${isAct ? "active" : ""}" onclick="setSessionScaleFactor(${m})">×${m}</button>`;
-        }).join("");
-        scaleControlsEl.innerHTML = `<span style="font-size:11px; color:var(--text-muted);">Varier quantité :</span><div class="people-toggle">${mults}</div>`;
-      }
-    }
-
-    const startBtn = document.getElementById("startCookingBtn");
-    const hintEl = document.getElementById("cookingSessionHint");
-    if (started) {
-      startBtn.textContent = "🔥 Recette en cours";
-      startBtn.disabled = true;
-      startBtn.style.opacity = "0.75";
-      hintEl.textContent = "Coche chaque ingrédient utilisé : son grammage est déduit du stock. Décoche pour annuler.";
-    } else {
-      startBtn.textContent = "▶ Lancer la recette";
-      startBtn.disabled = false;
-      startBtn.style.opacity = "1";
-      hintEl.textContent = "Clique sur « Lancer la recette » ou coche directement un ingrédient pour le déduire du stock.";
-    }
-
-    const doneCount = ingredients.filter(i => i.taken).length;
-    const progBadge = document.getElementById("recipeProgressBadge");
-    if (progBadge) progBadge.textContent = `${doneCount} / ${ingredients.length} coché(s)`;
-
-    const ingContainer = document.getElementById("recipeModalIngredients");
-    ingContainer.innerHTML = ingredients.map(ing => {
-      const match = findMatchingInventoryItem(ing.nom);
-      const stockInfo = match
-        ? `<span style="color:var(--green); font-size:11.5px;">📦 En stock (${match.lib}) : <strong>${getItemPacksSummary(match.item)}</strong></span>`
-        : `<span style="color:var(--text-muted); font-size:11.5px;">🧂 Fond de placard / non suivi en stock</span>`;
-
-      return `
-        <div class="recipe-ing-row ${ing.taken ? "taken" : ""}">
-          <div class="ing-checkbox-wrap" onclick="toggleRecipeIngredientCheck(${ing.idx})">
-            <div class="ing-checkbox">${ing.taken ? "✓" : ""}</div>
-            <div style="display:flex; flex-direction:column; gap:2px; min-width:0;">
-              <span class="ing-label" style="font-weight:700; font-size:13.5px;">
-                ${ing.nom} ${ing.quantite ? `<span style="color:var(--accent);">— ${ing.quantite}</span>` : ""}
-              </span>
-              ${ing.note ? `<span style="font-size:11px; color:var(--orange);">💡 ${ing.note}</span>` : ""}
-              ${stockInfo}
-            </div>
-          </div>
-          <span style="font-size:11px; font-weight:700; color:${ing.taken ? "var(--green)" : "var(--text-muted)"}; flex-shrink:0;">
-            ${ing.taken ? "Déduit ✓ (cliquer pour annuler)" : "À utiliser"}
-          </span>
-        </div>`;
-    }).join("");
-  }
-
-  // =========================================================
-  // CRÉATION / ÉDITION DE RECETTE (URL, PHOTO, DICTÉE + HABITUELLE)
-  // =========================================================
-  function onBuilderScaleModeChange() {
-    const mode = document.getElementById("recFormScaleMode").value;
-    const titleEl = document.getElementById("recFormScaleLabelTitle");
-    const labelEl = document.getElementById("recFormScaleLabel");
-    const baseTitleEl = document.getElementById("recFormBaseValueTitle");
-    const baseEl = document.getElementById("recFormBaseServings");
-
-    if (mode === "mold") {
-      titleEl.textContent = "Nom du moule / fournée";
-      labelEl.placeholder = "Ex: Moule à mini-cannelés (24)";
-      baseTitleEl.textContent = "Fournée de base";
-      baseEl.value = 1;
-    } else if (mode === "custom_anchor") {
-      titleEl.textContent = "Ingrédient pivot / repère";
-      labelEl.placeholder = "Ex: Calibrée sur 1 pâte brisée";
-      baseTitleEl.textContent = "Unité de base";
-      baseEl.value = 1;
-    } else {
-      titleEl.textContent = "Repère portions";
-      labelEl.placeholder = "Ex: 2 personnes";
-      baseTitleEl.textContent = "Nb personnes";
-      baseEl.value = 2;
-    }
-  }
-
-  function openRecipeBuilderModal(recipeId = null) {
-    editingRecipeId = recipeId || null;
-    document.getElementById("recipeExtractStatus").textContent = "";
-    document.getElementById("recipeSourceUrl").value = "";
-    document.getElementById("recipeSourceText").value = "";
-    const delBtn = document.getElementById("deleteRecipeBuilderBtn");
-
-    if (recipeId) {
-      const rec = (state.recipes || []).find(r => r.id === recipeId);
-      if (!rec) return;
-      document.getElementById("builderModalTitle").textContent = `✏️ Modifier — ${rec.titre}`;
-      document.getElementById("recFormTitle").value = rec.titre || "";
-      document.getElementById("recFormTime").value = rec.temps || "";
-      document.getElementById("recFormScaleMode").value = rec.scaleMode || "persons";
-      document.getElementById("recFormScaleLabel").value = rec.scaleLabel || `${rec.baseServings || 2} personnes`;
-      document.getElementById("recFormBaseServings").value = rec.baseServings || 1;
-      document.getElementById("recFormHabitual").checked = !!rec.isHabitual;
-      document.getElementById("recFormIngredients").value = (rec.ingredients || [])
-        .map(i => `${i.nom} | ${i.quantite} | ${i.lib || "Placard"}${i.note ? ` | ${i.note}` : ""}`).join("\n");
-      document.getElementById("recFormSteps").value = rec.etapes || "";
-      delBtn.style.display = "inline-flex";
-    } else {
-      document.getElementById("builderModalTitle").textContent = "📖 Nouvelle recette";
-      document.getElementById("recFormTitle").value = "";
-      document.getElementById("recFormTime").value = "25 min";
-      document.getElementById("recFormScaleMode").value = "persons";
-      document.getElementById("recFormScaleLabel").value = "2 personnes";
-      document.getElementById("recFormBaseServings").value = "2";
-      document.getElementById("recFormHabitual").checked = true;
-      document.getElementById("recFormIngredients").value = "";
-      document.getElementById("recFormSteps").value = "";
-      delBtn.style.display = "none";
-    }
-
-    document.getElementById("recipeBuilderModal").classList.add("open");
-  }
-
-  function closeRecipeBuilderModal() {
-    editingRecipeId = null;
-    document.getElementById("recipeBuilderModal").classList.remove("open");
-  }
-
-  function populateRecipeBuilderFromParsed(data) {
-    if (data.titre) document.getElementById("recFormTitle").value = data.titre;
-    if (data.temps) document.getElementById("recFormTime").value = data.temps;
-    if (data.scaleMode) document.getElementById("recFormScaleMode").value = data.scaleMode;
-    if (data.scaleLabel) document.getElementById("recFormScaleLabel").value = data.scaleLabel;
-    if (data.baseServings) document.getElementById("recFormBaseServings").value = data.baseServings;
-    if (Array.isArray(data.ingredients) && data.ingredients.length > 0) {
-      document.getElementById("recFormIngredients").value = data.ingredients
-        .map(i => `${i.nom} | ${i.quantite || "1 unité"} | ${LIBRARIES.includes(i.lib) ? i.lib : "Placard"}${i.note ? ` | ${i.note}` : ""}`)
-        .join("\n");
-    }
-    if (data.etapes) document.getElementById("recFormSteps").value = data.etapes;
-  }
-
-  async function extractRecipeFromUrl() {
-    const url = document.getElementById("recipeSourceUrl").value.trim();
-    const statusEl = document.getElementById("recipeExtractStatus");
-    if (!url) return;
-    statusEl.textContent = "⏳ Extraction de la recette depuis l'URL...";
-
-    const prompt = `Extrais ou génère la fiche recette complète correspondant à cette URL : ${url}.
-Réponds UNIQUEMENT en JSON strict :
-{
-  "titre": "Nom de la recette",
-  "temps": "Ex: 25 min",
-  "scaleMode": "persons | mold | custom_anchor",
-  "scaleLabel": "Ex: 2 personnes ou Moule à tarte",
-  "baseServings": 2,
-  "ingredients": [
-    { "nom": "Ingrédient", "quantite": "Quantité", "lib": "Frigo | Fruits & Légumes | Congélateur | Placard", "note": "" }
-  ],
-  "etapes": "Étapes détaillées numérotées"
-}`;
-
-    try {
-      const raw = await callGemini([{ text: prompt }], true);
-      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      populateRecipeBuilderFromParsed(parsed);
-      statusEl.textContent = "✅ Récapitulatif rempli depuis l'URL. Vérifie et clique sur Enregistrer.";
-    } catch (e) {
-      statusEl.textContent = `⚠️ ${e.message}`;
-    }
-  }
-
-  async function extractRecipeFromPhoto(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const statusEl = document.getElementById("recipeExtractStatus");
-    statusEl.textContent = "⏳ Analyse de la photo par l'IA...";
-
-    try {
-      const imgPayload = await prepareImageBase64(file);
-      const prompt = `Analyse cette photo (recette écrite, livre de cuisine ou plat) et extrais une fiche recette structurée.
-Réponds UNIQUEMENT en JSON strict :
-{
-  "titre": "Nom de la recette",
-  "temps": "Ex: 20 min",
-  "scaleMode": "persons | mold | custom_anchor",
-  "scaleLabel": "Ex: 2 personnes ou Moule",
-  "baseServings": 2,
-  "ingredients": [
-    { "nom": "Ingrédient", "quantite": "Quantité", "lib": "Frigo | Fruits & Légumes | Congélateur | Placard", "note": "" }
-  ],
-  "etapes": "Étapes détaillées numérotées"
-}`;
-      const raw = await callGemini([
-        { text: prompt },
-        { inline_data: { mime_type: imgPayload.mime, data: imgPayload.data } }
-      ], true);
-      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      populateRecipeBuilderFromParsed(parsed);
-      statusEl.textContent = "✅ Photo analysée ! Vérifie le récapitulatif et clique sur Enregistrer.";
-    } catch (e) {
-      statusEl.textContent = `⚠️ ${e.message}`;
-    }
-    event.target.value = "";
-  }
-
-  async function extractRecipeFromText(forcedText = null) {
-    const txt = (typeof forcedText === "string" ? forcedText : document.getElementById("recipeSourceText").value).trim();
-    const statusEl = document.getElementById("recipeExtractStatus");
-    if (!txt) return;
-    statusEl.textContent = "⏳ Structuration de ta recette par l'IA...";
-
-    const prompt = `Structure cette recette exactement avec les quantités demandées par l'utilisateur : "${txt}".
-Si l'utilisateur mentionne un moule (ex: mini-cannelés) utilise scaleMode="mold". S'il mentionne un ingrédient de base (ex: 1 pâte brisée pour quiche) utilise scaleMode="custom_anchor".
-Réponds UNIQUEMENT en JSON strict :
-{
-  "titre": "Nom de la recette",
-  "temps": "Ex: 30 min",
-  "scaleMode": "persons | mold | custom_anchor",
-  "scaleLabel": "Ex: Calibrée sur 1 pâte brisée",
-  "baseServings": 1,
-  "ingredients": [
-    { "nom": "Ingrédient", "quantite": "Quantité exacte", "lib": "Frigo | Fruits & Légumes | Congélateur | Placard", "note": "Note optionnelle" }
-  ],
-  "etapes": "Étapes détaillées numérotées"
-}`;
-
-    try {
-      const raw = await callGemini([{ text: prompt }], true);
-      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      populateRecipeBuilderFromParsed(parsed);
-      statusEl.textContent = "✅ Recette structurée. Ajuste si besoin puis clique sur Enregistrer.";
-    } catch (e) {
-      statusEl.textContent = `⚠️ ${e.message}`;
-    }
-  }
-
-  function saveRecipeFromBuilder() {
-    const titre = formatDisplayName(document.getElementById("recFormTitle").value);
-    const temps = document.getElementById("recFormTime").value.trim() || "20 min";
-    const scaleMode = document.getElementById("recFormScaleMode").value || "persons";
-    const scaleLabel = document.getElementById("recFormScaleLabel").value.trim() || "2 personnes";
-    const baseServings = parseFloat(document.getElementById("recFormBaseServings").value) || 1;
-    const isHabitual = !!document.getElementById("recFormHabitual").checked;
-    const etapes = document.getElementById("recFormSteps").value.trim();
-
-    const ingLines = document.getElementById("recFormIngredients").value
-      .split("\n")
-      .map(l => l.trim())
-      .filter(Boolean);
-
-    const ingredients = ingLines.map(line => {
-      const parts = line.split("|").map(p => p.trim());
-      return {
-        nom: formatDisplayName(parts[0] || "Ingrédient"),
-        quantite: parts[1] || "1 unité",
-        lib: LIBRARIES.includes(parts[2]) ? parts[2] : "Placard",
-        note: parts[3] || ""
-      };
-    });
-
-    if (!titre) {
-      showToast("⚠️ Indique au moins un titre de recette.");
-      return;
-    }
-
-    if (!state.recipes) state.recipes = [];
-
-    if (editingRecipeId) {
-      const existing = state.recipes.find(r => r.id === editingRecipeId);
-      if (existing) {
-        existing.titre = titre;
-        existing.temps = temps;
-        existing.scaleMode = scaleMode;
-        existing.scaleLabel = scaleLabel;
-        existing.baseServings = baseServings;
-        existing.isHabitual = isHabitual;
-        existing.ingredients = ingredients;
-        existing.etapes = etapes;
-        delete existing.aiEvaluation;
-      }
-    } else {
-      state.recipes.unshift({
-        id: `rec_${Date.now()}`,
-        titre,
-        temps,
-        scaleMode,
-        scaleLabel,
-        baseServings,
-        isHabitual,
-        ingredients,
-        etapes
-      });
-    }
-
-    closeRecipeBuilderModal();
-    saveState();
-    showToast("✅ Recette enregistrée dans ton carnet !");
-  }
-
-  // =========================================================
-  // "OK KITCHEN" (RÉVEIL VOCAL + BULLE NON BLOQUANTE)
+  // "OK KITCHEN" (RÉVEIL VOCAL CONTINU + BULLE NON BLOQUANTE)
   // =========================================================
   let wakeWordEnabled = false;
   let agentDialogOpen = false;
   let siriRecognition = null;
+  let siriRestartTimeout = null;
   let isProcessingAgentTurn = false;
+  let manualDictationSession = null;
+  let agentVoiceSession = null;
 
-  const WAKE_TRIGGERS = ["ok kitchen", "okay kitchen", "ok cuisine", "hey kitchen", "dis kitchen", "ok kitch"];
+  const WAKE_TRIGGERS = [
+    "ok kitchen", "okay kitchen", "ok cuisine", "hey kitchen",
+    "dis kitchen", "ok kitch", "au quai kitchen", "ok kitchens", "kitchen"
+  ];
+  const END_DISCUSSION_PATTERNS = [
+    /\bfin\s+de\s+la\s+discussion\b[.!?,;:]*/gi,
+    /\bfin\s+de\s+discussion\b[.!?,;:]*/gi,
+    /\bfin\s+discussion\b[.!?,;:]*/gi
+  ];
   const CLOSE_TRIGGERS = [
+    "fin de discussion", "fin de la discussion",
     "merci tu peux fermer", "tu peux fermer", "c'est tout bon", "c est tout bon",
     "parfait merci", "merci beaucoup", "ferme la fenêtre", "ferme la fenetre",
     "merci c'est bon", "merci c est bon", "au revoir", "stop", "merci"
   ];
+
+  function detectAndStripEndDiscussion(rawText) {
+    const text = String(rawText || "");
+    const normalized = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const triggered = /\bfin\s+(de\s+(la\s+)?)?discussion\b/.test(normalized);
+    let cleaned = text;
+    END_DISCUSSION_PATTERNS.forEach(rx => {
+      cleaned = cleaned.replace(rx, " ");
+    });
+    cleaned = cleaned.replace(/\s+/g, " ").replace(/^[\s,.:;!?-]+|[\s,.:;!?-]+$/g, "").trim();
+    return { triggered, cleaned };
+  }
 
   function playWakeChime(isOpening = true) {
     try {
@@ -3561,13 +2605,18 @@ Réponds UNIQUEMENT en JSON strict :
       osc.type = "sine";
       osc.frequency.setValueAtTime(isOpening ? 660 : 520, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(isOpening ? 990 : 390, ctx.currentTime + 0.14);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.setValueAtTime(0.09, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.18);
     } catch (e) {}
+  }
+
+  function setAgentLiveHint(text) {
+    const el = document.getElementById("agentLiveTranscript");
+    if (el) el.textContent = text || "";
   }
 
   function updateWakeUi() {
@@ -3577,7 +2626,7 @@ Réponds UNIQUEMENT en JSON strict :
 
     if (wakeBtn) {
       wakeBtn.classList.remove("listening", "active-chat");
-      if (agentDialogOpen && wakeWordEnabled) {
+      if (agentDialogOpen && (wakeWordEnabled || agentVoiceSession)) {
         wakeBtn.classList.add("active-chat");
         wakeBtn.textContent = "🎙️ En discussion...";
       } else if (wakeWordEnabled) {
@@ -3589,15 +2638,34 @@ Réponds UNIQUEMENT en JSON strict :
     }
 
     if (fabBtn) {
-      fabBtn.classList.toggle("siri-awake", agentDialogOpen || wakeWordEnabled);
+      fabBtn.classList.toggle("siri-awake", agentDialogOpen || wakeWordEnabled || !!agentVoiceSession);
     }
 
     if (liveBadge) {
-      if (isProcessingAgentTurn) liveBadge.textContent = "⏳ Traitement...";
+      if (isProcessingAgentTurn) liveBadge.textContent = "⏳ Traitement IA...";
+      else if (agentVoiceSession) liveBadge.textContent = "● Dictée continue";
       else if (wakeWordEnabled && agentDialogOpen) liveBadge.textContent = "● Écoute active";
       else if (wakeWordEnabled) liveBadge.textContent = "● Veille OK Kitchen";
       else liveBadge.textContent = "";
     }
+  }
+
+  function pauseWakeWordTemporarily() {
+    if (siriRestartTimeout) {
+      clearTimeout(siriRestartTimeout);
+      siriRestartTimeout = null;
+    }
+    if (siriRecognition) {
+      try { siriRecognition.onend = null; siriRecognition.onerror = null; siriRecognition.stop(); } catch (e) {}
+      siriRecognition = null;
+    }
+  }
+
+  function resumeWakeWordIfEnabled() {
+    if (wakeWordEnabled && !manualDictationSession && !agentVoiceSession) {
+      startContinuousSiriLoop();
+    }
+    updateWakeUi();
   }
 
   function toggleAiAgentPopover() {
@@ -3616,7 +2684,11 @@ Réponds UNIQUEMENT en JSON strict :
   }
 
   function closeAiAgentPopover(fromVoice = false) {
+    if (agentVoiceSession) {
+      stopAgentContinuousVoice(true);
+    }
     agentDialogOpen = false;
+    setAgentLiveHint("");
     document.getElementById("agentPopover").classList.remove("open");
     if (fromVoice) playWakeChime(false);
     updateWakeUi();
@@ -3624,7 +2696,8 @@ Réponds UNIQUEMENT en JSON strict :
 
   function clearAgentHistory() {
     document.getElementById("agentChatFeed").innerHTML = `
-      <div class="agent-bubble ai">Discussion effacée. Dis <strong>« OK Kitchen »</strong> ou écris ta demande.</div>`;
+      <div class="agent-bubble ai">Discussion effacée. Dis <strong>« OK Kitchen »</strong> ou appuie sur 🎙️ pour dicter.</div>`;
+    setAgentLiveHint("");
   }
 
   function appendAgentBubble(sender, html) {
@@ -3638,13 +2711,13 @@ Réponds UNIQUEMENT en JSON strict :
   }
 
   function matchesCloseCommand(transcriptLower) {
-    const cleaned = transcriptLower.replace(/[.,!?]/g, "").trim();
+    const cleaned = transcriptLower.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[.,!?]/g, "").trim();
     if (cleaned === "merci" || cleaned === "stop" || cleaned === "ferme") return true;
-    return CLOSE_TRIGGERS.some(phrase => cleaned.includes(phrase));
+    return CLOSE_TRIGGERS.some(phrase => cleaned.includes(phrase.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
   }
 
   function extractWakePayload(transcriptRaw) {
-    const low = transcriptRaw.toLowerCase();
+    const low = transcriptRaw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     for (const trig of WAKE_TRIGGERS) {
       const idx = low.indexOf(trig);
       if (idx !== -1) {
@@ -3658,133 +2731,245 @@ Réponds UNIQUEMENT en JSON strict :
   function toggleWakeWordMode() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      showToast("La reconnaissance vocale continue n'est pas supportée sur ce navigateur.");
+      showToast("⚠️ Reconnaissance vocale non supportée sur ce navigateur.");
       return;
     }
 
     wakeWordEnabled = !wakeWordEnabled;
     if (wakeWordEnabled) {
+      if (manualDictationSession) stopManualDictation();
+      if (agentVoiceSession) stopAgentContinuousVoice(true);
       startContinuousSiriLoop();
-    } else if (siriRecognition) {
-      try { siriRecognition.stop(); } catch (e) {}
-      siriRecognition = null;
+      showToast("👂 Veille « OK Kitchen » activée !");
+    } else {
+      pauseWakeWordTemporarily();
+      setAgentLiveHint("");
     }
     updateWakeUi();
   }
 
   function startContinuousSiriLoop() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec || !wakeWordEnabled) return;
+    if (!SpeechRec || !wakeWordEnabled || manualDictationSession || agentVoiceSession) return;
 
-    if (siriRecognition) {
-      try { siriRecognition.stop(); } catch (e) {}
-    }
+    pauseWakeWordTemporarily();
 
-    siriRecognition = new SpeechRec();
-    siriRecognition.lang = "fr-FR";
-    siriRecognition.continuous = false;
-    siriRecognition.interimResults = false;
+    const rec = new SpeechRec();
+    siriRecognition = rec;
+    rec.lang = "fr-FR";
+    rec.continuous = false;
+    rec.interimResults = true;
 
-    siriRecognition.onresult = async (event) => {
-      const transcript = (event.results[0][0].transcript || "").trim();
-      if (!transcript || isProcessingAgentTurn) return;
-      const low = transcript.toLowerCase();
+    let handledThisCycle = false;
 
+    rec.onresult = async (event) => {
+      if (handledThisCycle || isProcessingAgentTurn) return;
+
+      let interim = "";
+      let finalChunk = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const txt = event.results[i][0].transcript || "";
+        if (event.results[i].isFinal) finalChunk += txt;
+        else interim += txt;
+      }
+
+      const currentText = (finalChunk || interim).trim();
+      if (!currentText) return;
+
+      if (agentDialogOpen) {
+        setAgentLiveHint(`👂 ${currentText}...`);
+      }
+
+      // Détection immédiate du réveil "OK Kitchen" dès l'intérim
       if (!agentDialogOpen) {
-        const wake = extractWakePayload(transcript);
+        const wake = extractWakePayload(currentText);
         if (wake.triggered) {
           openAiAgentPopover(true);
-          if (wake.remainder) {
+          if (finalChunk && wake.remainder) {
+            handledThisCycle = true;
+            setAgentLiveHint("");
             if (matchesCloseCommand(wake.remainder.toLowerCase())) {
               appendAgentBubble("ai", "Avec plaisir ! À tout de suite 👋");
               setTimeout(() => closeAiAgentPopover(true), 900);
-            } else {
-              await runAiAgentCommand(wake.remainder);
-            }
-          } else {
-            appendAgentBubble("ai", "Je t'écoute 👋 Que veux-tu faire ?");
+      // Si la fenêtre est déjà ouverte, vérifier "fin de discussion" ou commande de fermeture
+      if (finalChunk.trim()) {
+        handledThisCycle = true;
+        setAgentLiveHint("");
+        const cleanFinal = finalChunk.trim();
+        const endCheck = detectAndStripEndDiscussion(cleanFinal);
+
+        if (endCheck.triggered) {
+          if (endCheck.cleaned) {
+            await runAiAgentCommand(endCheck.cleaned);
           }
+          appendAgentBubble("ai", "Fin de discussion enregistrée. À tout de suite 👋");
+          setTimeout(() => closeAiAgentPopover(true), 900);
+          return;
         }
-        return;
-      }
 
-      if (matchesCloseCommand(low)) {
-        appendAgentBubble("user", transcript);
-        appendAgentBubble("ai", "C'est noté, je ferme la fenêtre. À tout à l'heure !");
-        setTimeout(() => closeAiAgentPopover(true), 950);
-        return;
-      }
+        if (matchesCloseCommand(cleanFinal.toLowerCase())) {
+          appendAgentBubble("user", cleanFinal);
+          appendAgentBubble("ai", "C'est noté, je ferme la fenêtre. À tout à l'heure !");
+          setTimeout(() => closeAiAgentPopover(true), 950);
+          return;
+        }
 
-      const wake = extractWakePayload(transcript);
-      const cleanQuery = wake.triggered ? (wake.remainder || "") : transcript;
-      if (cleanQuery) {
-        await runAiAgentCommand(cleanQuery);
+        const wake = extractWakePayload(cleanFinal);
+        const query = wake.triggered ? (wake.remainder || "") : cleanFinal;
+        if (query) {
+          await runAiAgentCommand(query);
+        }
       }
     };
 
-    siriRecognition.onend = () => {
-      if (wakeWordEnabled) {
-        setTimeout(() => {
-          if (wakeWordEnabled) startContinuousSiriLoop();
-        }, 250);
+    rec.onend = () => {
+      if (siriRecognition === rec) siriRecognition = null;
+      if (wakeWordEnabled && !manualDictationSession && !agentVoiceSession) {
+        siriRestartTimeout = setTimeout(() => {
+          if (wakeWordEnabled && !manualDictationSession && !agentVoiceSession) {
+            startContinuousSiriLoop();
+          }
+        }, 220);
       }
       updateWakeUi();
     };
 
-    siriRecognition.onerror = () => {
-      if (wakeWordEnabled) {
-        setTimeout(() => {
-          if (wakeWordEnabled) startContinuousSiriLoop();
-        }, 800);
+    rec.onerror = (err) => {
+      if (siriRecognition === rec) siriRecognition = null;
+      const delay = (err && (err.error === "not-allowed" || err.error === "service-not-allowed")) ? 3000 : 500;
+      if (err && (err.error === "not-allowed" || err.error === "service-not-allowed")) {
+        wakeWordEnabled = false;
+        showToast("⚠️ Autorise l'accès au micro dans les réglages Safari/Navigateur.");
+        updateWakeUi();
+        return;
+      }
+      if (wakeWordEnabled && !manualDictationSession && !agentVoiceSession) {
+        siriRestartTimeout = setTimeout(() => {
+          if (wakeWordEnabled && !manualDictationSession && !agentVoiceSession) {
+            startContinuousSiriLoop();
+          }
+        }, delay);
       }
     };
 
     try {
-      siriRecognition.start();
-    } catch (e) {}
+      rec.start();
+    } catch (e) {
+      siriRestartTimeout = setTimeout(() => {
+        if (wakeWordEnabled && !manualDictationSession && !agentVoiceSession) startContinuousSiriLoop();
+      }, 600);
+    }
     updateWakeUi();
   }
 
-  function startManualAgentVoice() {
+  function toggleAgentContinuousVoice() {
+    if (agentVoiceSession) {
+      stopAgentContinuousVoice(false);
+    } else {
+      startAgentContinuousVoice();
+    }
+  }
+
+  function startAgentContinuousVoice() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
       showToast("Utilise le bouton micro du clavier dans le champ texte.");
       return;
     }
 
-    if (wakeWordEnabled && siriRecognition) {
-      try { siriRecognition.stop(); } catch (e) {}
-    }
+    if (manualDictationSession) stopManualDictation();
+    pauseWakeWordTemporarily();
 
     const micBtn = document.getElementById("agentMicBtn");
-    const rec = new SpeechRec();
-    rec.lang = "fr-FR";
-    rec.continuous = false;
+    const inputEl = document.getElementById("agentPromptInput");
+    const session = {
+      manualStop: false,
+      finalText: inputEl.value ? inputEl.value.trim() + " " : "",
+      rec: null
+    };
+    agentVoiceSession = session;
 
-    rec.onstart = () => {
-      micBtn.classList.add("recording");
-      micBtn.textContent = "⏹️";
+    micBtn.classList.add("recording");
+    micBtn.textContent = "⏹️ Arrêter la discussion";
+    setAgentLiveHint("🎙️ Dictée active — clique sur « Arrêter la discussion » ou dis « fin de discussion »");
+    updateWakeUi();
+
+    const spawn = () => {
+      if (!agentVoiceSession || session.manualStop) return;
+      const rec = new SpeechRec();
+      session.rec = rec;
+      rec.lang = "fr-FR";
+      rec.continuous = true;
+      rec.interimResults = true;
+
+      rec.onresult = (event) => {
+        if (!agentVoiceSession || session.manualStop) return;
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript || "";
+          if (event.results[i].isFinal) {
+            session.finalText += piece.trim() + " ";
+          } else {
+            interim += piece;
+          }
+        }
+        const rawCombined = (session.finalText + interim).trim();
+        const endCheck = detectAndStripEndDiscussion(rawCombined);
+        inputEl.value = endCheck.cleaned;
+
+        if (endCheck.triggered) {
+          session.finalText = endCheck.cleaned;
+          stopAgentContinuousVoice(false);
+          return;
+        }
+
+        setAgentLiveHint(interim ? `🎙️ ${interim}...` : "🎙️ Écoute active — clique sur « Arrêter la discussion » ou dis « fin de discussion »");
+      };
+
+      rec.onend = () => {
+        if (agentVoiceSession === session && !session.manualStop) {
+          setTimeout(spawn, 180);
+        }
+      };
+
+      rec.onerror = (err) => {
+        if (err && (err.error === "not-allowed" || err.error === "service-not-allowed")) {
+          stopAgentContinuousVoice(true);
+          showToast("⚠️ Micro bloqué par le navigateur.");
+        }
+      };
+
+      try { rec.start(); } catch (e) {}
     };
 
-    rec.onresult = async (e) => {
-      const transcript = (e.results[0][0].transcript || "").trim();
-      if (!transcript) return;
-      if (matchesCloseCommand(transcript.toLowerCase())) {
-        appendAgentBubble("user", transcript);
-        appendAgentBubble("ai", "Avec plaisir ! À tout de suite 👋");
-        setTimeout(() => closeAiAgentPopover(true), 900);
-        return;
-      }
-      await runAiAgentCommand(transcript);
-    };
+    spawn();
+  }
 
-    rec.onend = () => {
+  async function stopAgentContinuousVoice(discard = false) {
+    const session = agentVoiceSession;
+    agentVoiceSession = null;
+    const micBtn = document.getElementById("agentMicBtn");
+    if (micBtn) {
       micBtn.classList.remove("recording");
       micBtn.textContent = "🎙️";
-      if (wakeWordEnabled) startContinuousSiriLoop();
-    };
+    }
+    setAgentLiveHint("");
 
-    rec.start();
+    if (session) {
+      session.manualStop = true;
+      if (session.rec) {
+        try { session.rec.onend = null; session.rec.stop(); } catch (e) {}
+      }
+      const rawCaptured = (document.getElementById("agentPromptInput")?.value || session.finalText || "").trim();
+      const { cleaned } = detectAndStripEndDiscussion(rawCaptured);
+      if (document.getElementById("agentPromptInput")) {
+        document.getElementById("agentPromptInput").value = cleaned;
+      }
+      if (!discard && cleaned) {
+        await runAiAgentCommand(cleaned);
+      }
+    }
+    resumeWakeWordIfEnabled();
   }
 
   async function runAiAgentCommand(forcedText = null) {
@@ -3818,24 +3003,29 @@ Réponds UNIQUEMENT en JSON strict :
     const feed = document.getElementById("agentChatFeed");
     const loadingBubble = document.createElement("div");
     loadingBubble.className = "agent-bubble ai";
-    loadingBubble.innerHTML = "⏳ <em>Je m'en occupe...</em>";
+    loadingBubble.innerHTML = "⏳ <em>Reformulation et traitement IA...</em>";
     feed.appendChild(loadingBubble);
     feed.scrollTop = feed.scrollHeight;
 
     const todayStr = getLocalIsoDate(new Date());
     const prompt = `Date d'aujourd'hui : ${todayStr}.
-Inventaire actuel (avec paquets individuels) : ${JSON.stringify(state.inventaire)}
+Inventaire actuel (JSON avec catégories parentes, sous-produits et paquets) : ${JSON.stringify(state.inventaire)}
 Liste de courses actuelle : ${JSON.stringify(state.shoppingList || [])}
-Demande de l'utilisateur : "${promptText}"
+Transcription vocale brute de l'utilisateur : "${promptText}"
 
 Tu es Kitchen Assistant intégré à KitchenOS.
-1. Si l'utilisateur veut acheter ou ajouter un article à la liste de courses, renvoie une "shopping_proposal".
-2. Si l'utilisateur a mangé ou utilisé une quantité d'un produit (ex: "j'ai mangé un paquet de spaghettis", "j'ai utilisé 150g de farine"), utilise type="consume_qty" avec "quantite_consommee" (ex: "1 paquet" ou "150 g") pour déduire intelligemment sur les paquets sans effacer le reste du stock !
-3. Utilise type="delete" UNIQUEMENT si l'utilisateur demande explicitement de jeter ou supprimer totalement l'article.
-4. Utilise type="update" pour renommer ou corriger une date/quantité, et type="add" pour ajouter un produit.
+ÉTAPE 1 — REFORMULATION PHONÉTIQUE :
+La phrase vient d'une dictée vocale française et peut contenir des erreurs phonétiques ou mots collés (ex: "sos tomat" -> "Sauce tomate", "spageti" -> "Spaghetti", "pené" -> "Penne", "coquilette" -> "Coquillettes", "2 paquet de 500g" -> "2 paquets de 500 g"). Reformule proprement ce que l'utilisateur a voulu dire.
+
+ÉTAPE 2 — HIÉRARCHIE 3 NIVEAUX (Produit principal -> Sous-produit -> Paquets) :
+- Pour les pâtes (Spaghetti, Penne, Fusilli, Coquillettes, Tagliatelles...), "parent_nom" = "Pâtes" et "nom" = la variété précise ("Spaghetti", "Penne", etc.).
+- Pour le riz, "parent_nom" = "Riz" et "nom" = variété ("Riz basmati", etc.).
+- Si l'utilisateur ajoute plusieurs paquets (ex: "2 paquets de 500g de spaghettis"), renseigne "nombre_paquets": 2 et "nouvelle_quantite": "500 g" (quantité par paquet).
+- Si l'utilisateur a mangé ou utilisé une quantité (ex: "j'ai mangé un paquet de spaghettis" ou "150g de spaghettis"), utilise type="consume_qty" avec "id_existant" du sous-produit correspondant et "quantite_consommee" ("1 paquet" ou "150 g").
 
 Renvoie UNIQUEMENT un JSON strict :
 {
+  "phrase_reformulee": "Phrase propre et corrigée",
   "reponse_texte": "Réponse courte et naturelle",
   "shopping_proposals": [
     { "nom": "Lardons", "quantite": "200 g", "contexte": "Pour une quiche" }
@@ -3845,9 +3035,11 @@ Renvoie UNIQUEMENT un JSON strict :
       "type": "consume_qty" | "update" | "delete" | "add",
       "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
       "id_existant": "ID exact dans l'inventaire si existant, sinon null",
-      "nom": "Nom exact du produit",
+      "parent_nom": "Catégorie principale (ex: Pâtes) ou null",
+      "nom": "Nom précis du sous-produit ou produit (ex: Spaghetti)",
+      "nombre_paquets": 1,
       "quantite_consommee": "Quantité consommée si type=consume_qty (ex: 150 g, 1 paquet)",
-      "nouvelle_quantite": "Quantité si type=update ou add",
+      "nouvelle_quantite": "Quantité par paquet si type=add ou nouvelle quantité si type=update",
       "nouvelle_peremption": "YYYY-MM-DD si applicable",
       "explication": "Explication courte"
     }
@@ -3874,7 +3066,9 @@ Renvoie UNIQUEMENT un JSON strict :
       if (actions.length > 0) {
         actions.forEach(act => {
           const lib = LIBRARIES.includes(act.bibliotheque) ? act.bibliotheque : "Frigo";
-          const cleanNom = formatDisplayName(act.nom);
+          const cleanNom = normalizeInventoryName(act.nom);
+          const parentCat = act.parent_nom ? formatDisplayName(act.parent_nom) : inferParentCategory(cleanNom);
+
           if (act.type === "consume_qty" && act.id_existant) {
             const target = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
             if (target) {
@@ -3890,6 +3084,7 @@ Renvoie UNIQUEMENT un JSON strict :
             const item = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
             if (item) {
               if (cleanNom) item.nom = cleanNom;
+              if (parentCat && parentCat.toLowerCase() !== cleanNom.toLowerCase()) item.parentCategory = parentCat;
               if (act.nouvelle_quantite) {
                 item.quantite = act.nouvelle_quantite;
                 item.packs = [];
@@ -3898,26 +3093,31 @@ Renvoie UNIQUEMENT un JSON strict :
               if (act.nouvelle_peremption) item.peremption = act.nouvelle_peremption;
             }
           } else if (act.type === "add" && cleanNom) {
-            const exp = act.nouvelle_peremption || getLocalIsoDate(new Date(Date.now() + 7 * 86400000));
-            mergeOrAddInventoryItem(lib, cleanNom, act.nouvelle_quantite || "1 unité", exp, true);
-            recordFrequentProduct(cleanNom, act.nouvelle_quantite || "1 unité", lib, 7, true);
+            const exp = act.nouvelle_peremption || getLocalIsoDate(new Date(Date.now() + 30 * 86400000));
+            const packCount = Math.max(1, parseInt(act.nombre_paquets, 10) || 1);
+            mergeOrAddInventoryItem(lib, cleanNom, act.nouvelle_quantite || "1 unité", exp, false, parentCat, packCount);
+            recordFrequentProduct(cleanNom, act.nouvelle_quantite || "1 unité", lib, 30, false, parentCat);
+            if (parentCat) expandedInvParents.add(`${lib}::${parentCat}`);
           }
         });
-        if (state.weeklyPlan) markPlanOutOfSync(`Stock mis à jour : ${promptText}`);
+        if (state.weeklyPlan) markPlanOutOfSync(`Stock mis à jour : ${parsed.phrase_reformulee || promptText}`);
       }
 
       if (proposals.length > 0 || actions.length > 0) {
         saveState();
       }
 
+      const reformulatedHtml = parsed.phrase_reformulee && parsed.phrase_reformulee.toLowerCase() !== promptText.toLowerCase()
+        ? `<div style="font-size:10.5px; color:var(--accent); margin-bottom:3px;">✨ Compris : « ${parsed.phrase_reformulee} »</div>`
+        : "";
       const propBadge = proposals.length > 0
-        ? `<div style="margin-top:5px; color:#e9d5ff; font-size:11px; font-weight:700;">🛒 Proposition prête dans le widget Liste de courses : ${proposals.map(p => `${p.quantite} de ${formatDisplayName(p.nom)}`).join(", ")}.</div>`
+        ? `<div style="margin-top:5px; color:#e9d5ff; font-size:11px; font-weight:700;">🛒 Proposition prête dans Liste de courses : ${proposals.map(p => `${p.quantite} de ${formatDisplayName(p.nom)}`).join(", ")}.</div>`
         : "";
       const badgeUpdate = actions.length > 0
-        ? `<div style="margin-top:4px; color:var(--green); font-size:11px; font-weight:700;">✓ ${actions.map(a => `${formatDisplayName(a.nom)} (${a.explication || a.type})`).join(" · ")}</div>`
+        ? `<div style="margin-top:4px; color:var(--green); font-size:11px; font-weight:700;">✓ ${actions.map(a => `${a.parent_nom ? a.parent_nom + " ▸ " : ""}${normalizeInventoryName(a.nom)} (${a.explication || a.type})`).join(" · ")}</div>`
         : "";
 
-      loadingBubble.innerHTML = `${String(parsed.reponse_texte || "").replace(/\n/g, "<br>")}${propBadge}${badgeUpdate}`;
+      loadingBubble.innerHTML = `${reformulatedHtml}${String(parsed.reponse_texte || "").replace(/\n/g, "<br>")}${propBadge}${badgeUpdate}`;
       feed.scrollTop = feed.scrollHeight;
     } catch (err) {
       loadingBubble.innerHTML = `<span style="color:var(--red);">⚠️ ${err.message}</span>`;
@@ -3928,1260 +3128,267 @@ Renvoie UNIQUEMENT un JSON strict :
   }
 
   // =========================================================
-  // ÉDITION COMPACTE À DÉFILEMENT INTERNE + RECHERCHE IA
+  // DICTÉE VOCALE CONTINUE RÉSILIENTE + REFORMULATION IA AUTO
   // =========================================================
-  function onStockSearchType() {
-    aiMatchedIds = null;
-    const banner = document.getElementById("stockAiSearchBanner");
-    if (banner) banner.textContent = "";
-    renderStockEditor();
-  }
+  async function cleanDictationTextWithAi(rawText, livePreviewId = null) {
+    const cleanInput = String(rawText || "").trim();
+    if (!cleanInput) return "";
+    if (!config.apiKey || !config.apiKey.trim()) return cleanInput;
 
-  function clearStockSearch() {
-    document.getElementById("stockEditorSearchInput").value = "";
-    aiMatchedIds = null;
-    const banner = document.getElementById("stockAiSearchBanner");
-    if (banner) banner.textContent = "";
-    renderStockEditor();
-  }
+    const liveEl = livePreviewId ? document.getElementById(livePreviewId) : null;
+    if (liveEl) liveEl.textContent = "✨ Reformulation automatique de ta dictée par l'IA...";
 
-  async function runAiStockSearch() {
-    const query = (document.getElementById("stockEditorSearchInput")?.value || "").trim();
-    const banner = document.getElementById("stockAiSearchBanner");
-    if (!query) {
-      aiMatchedIds = null;
-      if (banner) banner.textContent = "";
-      renderStockEditor();
-      return;
-    }
+    const prompt = `Tu es un assistant de correction de dictée vocale culinaire en français.
+Voici la transcription vocale brute (qui peut contenir des erreurs phonétiques, des mots mal coupés ou des hésitations) :
+"${cleanInput}"
 
-    let flatStock = [];
-    LIBRARIES.forEach(lib => {
-      (state.inventaire[lib] || []).forEach(item => {
-        flatStock.push({ id: item.id, nom: item.nom, parentCategory: item.parentCategory || "", quantite: item.quantite, lib });
-      });
-    });
+Inventaire actuel pour t'aider à reconnaître les noms de produits : ${JSON.stringify(state.inventaire)}
 
-    if (flatStock.length === 0) return;
-
-    if (!config.apiKey.trim()) {
-      if (banner) banner.textContent = "Filtre local actif (ajoute une clé API dans ⚙️ pour la correction IA des fautes).";
-      renderStockEditor();
-      return;
-    }
-
-    if (banner) banner.textContent = "✨ L'IA interprète ta recherche...";
-
-    const prompt = `Voici l'inventaire actuel : ${JSON.stringify(flatStock)}.
-L'utilisateur a tapé dans la barre de recherche (potentiellement avec une faute de frappe ou une formulation approchante) : "${query}".
-Retourne les IDs des produits qui correspondent à ce que l'utilisateur veut trouver.
-Réponds UNIQUEMENT en JSON strict :
-{
-  "matched_ids": ["id1", "id2"],
-  "interpretation": "Ce que l'utilisateur cherchait probablement (ex: Sauce tomate)"
-}`;
+Corrige les erreurs phonétiques et reformule en français clair et structuré sans changer les quantités ni les intentions (ex: "sos tomat" -> "sauce tomate", "spageti" -> "spaghetti", "pené" -> "penne", "coquilette" -> "coquillettes", "2 paquet de 500g de pate spageti" -> "2 paquets de 500 g de pâtes spaghetti").
+Réponds UNIQUEMENT par le texte corrigé, sans guillemets ni commentaire.`;
 
     try {
-      const raw = await callGemini([{ text: prompt }], true);
-      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      aiMatchedIds = Array.isArray(parsed.matched_ids) ? parsed.matched_ids : [];
-      if (banner) {
-        banner.textContent = parsed.interpretation
-          ? `✨ Interprété comme : "${parsed.interpretation}" (${aiMatchedIds.length} résultat(s))`
-          : `✨ ${aiMatchedIds.length} résultat(s) trouvé(s)`;
-      }
-      renderStockEditor();
+      const reformulated = await callGemini([{ text: prompt }], false);
+      const result = reformulated.trim() || cleanInput;
+      if (liveEl) liveEl.textContent = `✨ Reformulé : « ${result} »`;
+      return result;
     } catch (e) {
-      if (banner) banner.textContent = `⚠️ ${e.message}`;
-      renderStockEditor();
+      if (liveEl) liveEl.textContent = "";
+      return cleanInput;
     }
   }
 
-  function renderStockEditorRow(item) {
-    ensureItemHasPacks(item);
-    const packsInfo = (item.packs || []).map(p => `${p.label}: ${formatMeasureDisplay(p.remainingQty, p.unit)}${p.opened ? " (entamé)" : ""}`).join(" · ");
-    return `
-      <div class="item-row" style="flex-wrap:wrap; gap:6px; padding:6px 8px;">
-        <div style="flex:1.1; min-width:120px;">
-          <input type="text" id="editName_${item.id}" value="${item.nom.replace(/"/g, "&quot;")}" placeholder="Produit / Variété" style="padding:5px 8px; font-size:12px;" onkeydown="if(event.key==='Enter') saveStockItemEdit('${item.lib}', '${item.id}')" />
-        </div>
-        <div style="flex:0.85; min-width:100px;">
-          <input type="text" id="editParent_${item.id}" value="${(item.parentCategory || "").replace(/"/g, "&quot;")}" placeholder="Catégorie (ex: Pâtes)" style="padding:5px 8px; font-size:12px;" />
-        </div>
-        <div style="flex:0.75; min-width:85px;">
-          <input type="text" id="editQty_${item.id}" value="${item.quantite.replace(/"/g, "&quot;")}" placeholder="Total" style="padding:5px 8px; font-size:12px;" />
-        </div>
-        <div style="min-width:110px;">
-          <select id="editLib_${item.id}" style="padding:5px 7px; font-size:12px;">
-            ${LIBRARIES.map(l => `<option value="${l}" ${l === item.lib ? "selected" : ""}>${l}</option>`).join("")}
-          </select>
-        </div>
-        <div style="min-width:120px;">
-          <input type="date" id="editExp_${item.id}" value="${item.peremption}" style="padding:5px 7px; font-size:12px;" />
-        </div>
-        <div style="display:flex; gap:4px;">
-          <button class="btn-success" style="padding:5px 8px; font-size:11px;" onclick="saveStockItemEdit('${item.lib}', '${item.id}')">💾</button>
-          <button class="btn-icon trash" title="Supprimer" onclick="requestConsumeItem('${item.lib}', '${item.id}', false)">✕</button>
-        </div>
-        <div style="width:100%; font-size:10.5px; color:var(--text-muted); padding-left:2px;">
-          📦 ${packsInfo}
-        </div>
-      </div>`;
-  }
-
-  function renderStockEditor() {
-    const container = document.getElementById("stockEditorList");
-    if (!container) return;
-
-    let rows = [];
-    LIBRARIES.forEach(lib => {
-      (state.inventaire[lib] || []).forEach(item => {
-        rows.push({ ...item, lib });
-      });
-    });
-
-    const q = (document.getElementById("stockEditorSearchInput")?.value || "").trim().toLowerCase();
-    if (aiMatchedIds !== null) {
-      const idSet = new Set(aiMatchedIds);
-      rows = rows.filter(r => idSet.has(r.id) || (q && r.nom.toLowerCase().includes(q)));
-    } else if (q) {
-      rows = rows.filter(r =>
-        r.nom.toLowerCase().includes(q) ||
-        (r.parentCategory || "").toLowerCase().includes(q) ||
-        r.quantite.toLowerCase().includes(q) ||
-        r.lib.toLowerCase().includes(q)
-      );
-    }
-
-    if (rows.length === 0) {
-      container.innerHTML = `<div style="color:var(--text-muted); font-size:12px;">Aucun produit correspondant.</div>`;
+  async function stopManualDictation() {
+    const session = manualDictationSession;
+    manualDictationSession = null;
+    if (!session) {
+      resumeWakeWordIfEnabled();
       return;
     }
 
-    container.innerHTML = rows.map(renderStockEditorRow).join("");
-  }
-
-  function saveStockItemEdit(oldLib, id) {
-    const nameEl = document.getElementById(`editName_${id}`);
-    const parentEl = document.getElementById(`editParent_${id}`);
-    const qtyEl = document.getElementById(`editQty_${id}`);
-    const libEl = document.getElementById(`editLib_${id}`);
-    const expEl = document.getElementById(`editExp_${id}`);
-    if (!nameEl || !qtyEl || !libEl || !expEl) return;
-
-    const newName = formatDisplayName(nameEl.value);
-    const newParent = parentEl ? formatDisplayName(parentEl.value) : "";
-    const newQty = qtyEl.value.trim() || "1 unité";
-    const newLib = LIBRARIES.includes(libEl.value) ? libEl.value : oldLib;
-    const newExp = expEl.value;
-    if (!newName) return;
-
-    const oldList = state.inventaire[oldLib] || [];
-    const idx = oldList.findIndex(it => it.id === id);
-    if (idx === -1) return;
-
-    const item = oldList[idx];
-    item.nom = newName;
-    item.parentCategory = (newParent && newParent.toLowerCase() !== newName.toLowerCase()) ? newParent : null;
-    if (item.quantite !== newQty) {
-      item.quantite = newQty;
-      item.packs = [];
-      ensureItemHasPacks(item);
-    }
-    if (newExp) item.peremption = newExp;
-
-    if (newLib !== oldLib) {
-      oldList.splice(idx, 1);
-      state.inventaire[newLib] = state.inventaire[newLib] || [];
-      state.inventaire[newLib].push(item);
-    }
-
-    if (state.weeklyPlan) markPlanOutOfSync(`Produit "${newName}" mis à jour dans le stock.`);
-    saveState();
-    showToast("💾 Modification enregistrée");
-  }
-
-  // =========================================================
-  // BOUTON '-' (CONSOMMATION PAR PAQUETS) + CONFIRMATION MANGER / JETER
-  // =========================================================
-  function openPartialConsumeModal(lib, id, defaultSuggestedQty = "") {
-    const item = (state.inventaire[lib] || []).find(i => i.id === id);
-    if (!item) return;
-    ensureItemHasPacks(item);
-
-    pendingPartial = { lib, id };
-    const parsed = parseQtyNumberAndUnit(item.quantite);
-    const unit = parsed ? parsed.unit : "";
-
-    document.getElementById("partialConsumeTitle").textContent = `Consommer — ${item.nom}`;
-    document.getElementById("partialConsumeStockInfo").textContent = `En stock : ${getItemPacksSummary(item)} (${lib})`;
-    document.getElementById("partialConsumeLabel").textContent = unit
-      ? `Quantité mangée ou utilisée (ex: 100 ${unit}, 1 paquet...) :`
-      : "Quantité mangée ou utilisée (ex: 2 tranches, 150 g) :";
-
-    const input = document.getElementById("partialConsumeInput");
-    input.value = defaultSuggestedQty || (unit === "g" ? "100 g" : unit === "ml" ? "100 ml" : (parsed && parsed.value > 1 ? `1${unit ? " " + unit : ""}` : ""));
-
-    const chipsBox = document.getElementById("partialQuickChips");
-    const quickChips = [];
-    if (item.packs && item.packs.length > 1) {
-      const firstPk = item.packs[0];
-      quickChips.push(`-${formatMeasureDisplay(firstPk.remainingQty, firstPk.unit)} (1 paquet)`);
-    }
-    if (unit === "g") {
-      ["100 g", "150 g", "250 g", "500 g"].forEach(q => quickChips.push(`-${q}`));
-    } else if (parsed && parsed.value > 1) {
-      [1, 2].filter(v => v < parsed.value).forEach(v => quickChips.push(`-${v}${unit ? " " + unit : ""}`));
-    }
-
-    chipsBox.innerHTML = quickChips.map(label => {
-      const val = label.replace(/^-/, "").replace(/\s*\(1 paquet\)/, "");
-      return `<button type="button" class="chip" onclick="document.getElementById('partialConsumeInput').value='${val}'">${label}</button>`;
-    }).join("");
-
-    document.getElementById("partialConsumeModal").classList.add("open");
-    setTimeout(() => input.focus(), 50);
-  }
-
-  function closePartialConsumeModal() {
-    pendingPartial = null;
-    document.getElementById("partialConsumeModal").classList.remove("open");
-  }
-
-  function submitPartialConsume() {
-    if (!pendingPartial) return;
-    const { lib, id } = pendingPartial;
-    const list = state.inventaire[lib] || [];
-    const item = list.find(i => i.id === id);
-    if (!item) { closePartialConsumeModal(); return; }
-
-    const rawVal = document.getElementById("partialConsumeInput").value.trim();
-    if (!rawVal) return;
-
-    closePartialConsumeModal();
-
-    const itemName = item.nom;
-    const result = deductQuantityFromItemPacks(lib, id, rawVal);
-    if (result) {
-      logConsumptionEvent(itemName, rawVal, lib, result.removedEntireItem ? "mangé" : "partiel");
-      if (result.removedEntireItem) {
-        if (!state.stats) state.stats = { eaten: 0, wasted: 0 };
-        state.stats.eaten++;
-      }
-      if (state.weeklyPlan) {
-        markPlanOutOfSync(`Consommé ${rawVal} de "${itemName}".`);
-      }
-      saveState();
-      if (activeRecipeSession) renderRecipeModal();
-    }
-  }
-
-  function requestConsumeItem(lib, id, wasEaten = true) {
-    const item = (state.inventaire[lib] || []).find(i => i.id === id);
-    if (!item) return;
-
-    pendingConsume = { lib, id, wasEaten };
-    const titleEl = document.getElementById("confirmConsumeTitle");
-    const msgEl = document.getElementById("confirmConsumeMsg");
-    const btnEl = document.getElementById("confirmConsumeBtn");
-
-    if (wasEaten) {
-      titleEl.textContent = "✓ Marquer tout le stock comme mangé ?";
-      msgEl.innerHTML = `Confirmer la consommation complète de <strong>${item.nom}</strong> (${getItemPacksSummary(item)} · ${lib}) ?`;
-      btnEl.className = "btn-success";
-      btnEl.textContent = "✓ Oui, tout mangé";
-    } else {
-      titleEl.textContent = "✕ Jeter ce produit ?";
-      msgEl.innerHTML = `Confirmer la mise au rebut de <strong>${item.nom}</strong> (${getItemPacksSummary(item)} · ${lib}) ? Cela comptera dans le score anti-gaspi.`;
-      btnEl.className = "btn-danger";
-      btnEl.textContent = "✕ Oui, jeter";
-    }
-
-    document.getElementById("confirmConsumeModal").classList.add("open");
-  }
-
-  function closeConsumeModal() {
-    pendingConsume = null;
-    document.getElementById("confirmConsumeModal").classList.remove("open");
-  }
-
-  function confirmConsumeAction() {
-    if (!pendingConsume) return;
-    const { lib, id, wasEaten } = pendingConsume;
-    closeConsumeModal();
-    consumeItem(lib, id, wasEaten);
-    if (activeRecipeSession) renderRecipeModal();
-  }
-
-  function renderPantryStaples() {
-    const box = document.getElementById("pantryStaplesContainer");
-    if (!box) return;
-    const staples = state.pantryStaples || [];
-    box.innerHTML = staples.map((st, i) => `
-      <span class="pantry-pill ${st.active ? "active" : ""}" onclick="togglePantryStaple(${i})">
-        <span>${st.active ? "✓" : "+"}</span>
-        <span>${st.name}</span>
-      </span>`).join("");
-  }
-
-  function togglePantryStaple(index) {
-    if (!state.pantryStaples || !state.pantryStaples[index]) return;
-    state.pantryStaples[index].active = !state.pantryStaples[index].active;
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
-    renderPantryStaples();
-  }
-
-  function addPantryStaple() {
-    const input = document.getElementById("newPantryInput");
-    const name = input.value.trim();
-    if (!name) return;
-    if (!state.pantryStaples) state.pantryStaples = [];
-    if (!state.pantryStaples.some(s => s.name.toLowerCase() === name.toLowerCase())) {
-      state.pantryStaples.push({ name, active: true });
-    }
-    input.value = "";
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
-    renderPantryStaples();
-  }
-
-  function getActivePantryText() {
-    const active = (state.pantryStaples || []).filter(s => s.active).map(s => s.name);
-    return active.length > 0 ? active.join(", ") : "Aucun basique coché";
-  }
-
-  // =========================================================
-  // RENDU HIÉRARCHIQUE 3 NIVEAUX DANS L'INVENTAIRE DASHBOARD
-  // =========================================================
-  function toggleInvParent(key) {
-    if (expandedInvParents.has(key)) expandedInvParents.delete(key);
-    else expandedInvParents.add(key);
-    renderDashboard();
-  }
-
-  function toggleInvSub(itemId) {
-    if (expandedInvSubs.has(itemId)) expandedInvSubs.delete(itemId);
-    else expandedInvSubs.add(itemId);
-    renderDashboard();
-  }
-
-  function renderSinglePackTreeItem(lib, it, isNestedSub = false) {
-    ensureItemHasPacks(it);
-    const b = formatBadge(it.days);
-    const packs = it.packs || [];
-    const hasMultipleOrOpened = packs.length > 1 || (packs.length === 1 && packs[0].opened);
-    const isSubOpen = expandedInvSubs.has(it.id);
-
-    const packsHtml = (hasMultipleOrOpened && isSubOpen)
-      ? `<div class="inv-pack-list">
-          ${packs.map(pk => `
-            <div class="inv-pack-row">
-              <span>
-                📦 <strong>${pk.label}</strong> : ${formatMeasureDisplay(pk.remainingQty, pk.unit)}
-                ${pk.opened ? `<span class="badge warn" style="margin-left:4px;">entamé</span>` : `<span class="badge ok" style="margin-left:4px;">neuf</span>`}
-              </span>
-              <button class="btn-icon minus" style="min-width:22px; height:20px; font-size:11px;" title="Entamer / retirer sur ce produit" onclick="openPartialConsumeModal('${lib}', '${it.id}')">-</button>
-            </div>`).join("")}
-        </div>`
-      : "";
-
-    const rowClass = isNestedSub ? "inv-sub-row" : "item-row";
-
-    return `
-      <div>
-        <div class="${rowClass}">
-          <div class="item-main">
-            <span class="item-name" style="cursor:${hasMultipleOrOpened ? "pointer" : "default"};" ${hasMultipleOrOpened ? `onclick="toggleInvSub('${it.id}')"` : ""}>
-              ${hasMultipleOrOpened ? `<span style="color:var(--accent); font-weight:800; margin-right:3px;">${isSubOpen ? "▾" : "▸"}</span>` : ""}${it.nom}
-            </span>
-            <span class="item-sub">${getItemPacksSummary(it)}</span>
-          </div>
-          <div class="item-right">
-            <span class="badge ${b.cls}">${b.text}</span>
-            <button class="btn-icon minus" title="Indiquer quantité mangée" onclick="openPartialConsumeModal('${lib}', '${it.id}')">-</button>
-            <button class="btn-icon eat" title="Tout mangé" onclick="requestConsumeItem('${lib}', '${it.id}', true)">✓</button>
-            <button class="btn-icon trash" title="Jeté" onclick="requestConsumeItem('${lib}', '${it.id}', false)">✕</button>
-          </div>
-        </div>
-        ${packsHtml}
-      </div>`;
-  }
-
-  function renderDashboard() {
-    let allItems = [];
-    LIBRARIES.forEach(lib => {
-      (state.inventaire[lib] || []).forEach(item => {
-        ensureItemHasPacks(item);
-        allItems.push({ ...item, lib, days: getDaysLeft(item.peremption) });
-      });
-    });
-    allItems.sort((a, b) => a.days - b.days);
-
-    const urgentItems = allItems.filter(i => i.days <= 3);
-    document.getElementById("dashKpiUrgent").textContent = urgentItems.length;
-    document.getElementById("dashKpiUrgentSub").textContent = urgentItems.length > 0
-      ? `Plus proche : ${urgentItems[0].nom} (${urgentItems[0].days < 0 ? "périmé" : urgentItems[0].days === 0 ? "aujourd'hui" : urgentItems[0].days + "j"})`
-      : "Aucune alerte immédiate";
-
-    document.getElementById("dashKpiTotal").textContent = `${allItems.length} art.`;
-    const recommendedShopDate = computeRecommendedShoppingDate(allItems);
-    document.getElementById("dashKpiNextShopSub").textContent = `Prochain plein : ${recommendedShopDate.label}`;
-
-    const tickets = state.tickets_historique || [];
-    const budgetCap = (state.profile && state.profile.budget) ? parseFloat(state.profile.budget) : 45;
-    document.getElementById("dashKpiBudget").textContent = `${budgetCap.toFixed(0)} € max`;
-    document.getElementById("dashKpiTickets").textContent = `${tickets.length} ticket(s) archivé(s)`;
-
-    const eaten = (state.stats && state.stats.eaten) || 0;
-    const wasted = (state.stats && state.stats.wasted) || 0;
-    const rate = (eaten + wasted) > 0 ? Math.round((eaten / (eaten + wasted)) * 100) : 100;
-    document.getElementById("dashKpiAntiWaste").textContent = `${rate} %`;
-    document.getElementById("dashKpiWasteSub").textContent = `${eaten} mangé(s) · ${wasted} jeté(s)`;
-
-    const urgentContainer = document.getElementById("urgentList");
-    urgentContainer.innerHTML = urgentItems.length === 0
-      ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucun produit en fin de vie ou périmé.</div>`
-      : urgentItems.map(item => {
-          const b = formatBadge(item.days);
-          return `
-            <div class="item-row">
-              <div class="item-main">
-                <span class="item-name">${item.nom}</span>
-                <span class="item-sub">${getItemPacksSummary(item)} · ${item.lib}</span>
-              </div>
-              <div class="item-right">
-                <span class="badge ${b.cls}">${b.text}</span>
-                <button class="btn-icon minus" title="Consommer une quantité" onclick="openPartialConsumeModal('${item.lib}', '${item.id}')">-</button>
-                <button class="btn-icon eat" title="Mangé" onclick="requestConsumeItem('${item.lib}', '${item.id}', true)">✓</button>
-                <button class="btn-icon trash" title="Jeté" onclick="requestConsumeItem('${item.lib}', '${item.id}', false)">✕</button>
-              </div>
-            </div>`;
-        }).join("");
-
-    const filterQuery = (document.getElementById("inventorySearchInput")?.value || "").trim().toLowerCase();
-    const libsContainer = document.getElementById("librariesContainer");
-    libsContainer.innerHTML = LIBRARIES.map(lib => {
-      const items = (state.inventaire[lib] || [])
-        .filter(it =>
-          !filterQuery ||
-          it.nom.toLowerCase().includes(filterQuery) ||
-          (it.parentCategory || "").toLowerCase().includes(filterQuery) ||
-          it.quantite.toLowerCase().includes(filterQuery)
-        )
-        .map(it => ({ ...it, days: getDaysLeft(it.peremption) }))
-        .sort((a, b) => a.days - b.days);
-
-      const parentGroups = new Map();
-      const standaloneItems = [];
-
-      items.forEach(it => {
-        if (it.parentCategory) {
-          const pKey = formatDisplayName(it.parentCategory);
-          if (!parentGroups.has(pKey)) parentGroups.set(pKey, []);
-          parentGroups.get(pKey).push(it);
-        } else {
-          standaloneItems.push(it);
-        }
-      });
-
-      let treeHTML = "";
-
-      parentGroups.forEach((children, parentName) => {
-        const groupKey = `${lib}::${parentName}`;
-        const isGroupOpen = expandedInvParents.has(groupKey) || expandedInvParents.has(parentName) || !!filterQuery;
-        const safeGroupKey = groupKey.replace(/'/g, "\\'");
-
-        let totalVal = 0;
-        let commonUnit = null;
-        let compatible = true;
-        children.forEach(ch => {
-          const p = parseQtyNumberAndUnit(ch.quantite);
-          if (!p) { compatible = false; return; }
-          if (commonUnit === null) commonUnit = p.unit;
-          else if (commonUnit !== p.unit) compatible = false;
-          totalVal += p.value;
-        });
-        const aggLabel = compatible && commonUnit !== null
-          ? formatMeasureDisplay(totalVal, commonUnit)
-          : `${children.length} variété(s)`;
-
-        const minDays = Math.min(...children.map(c => c.days));
-        const b = formatBadge(minDays);
-
-        treeHTML += `
-          <div class="inv-tree-group">
-            <div class="item-row" style="border-color:rgba(56, 189, 248, 0.35);">
-              <div class="item-main" style="cursor:pointer;" onclick="toggleInvParent('${safeGroupKey}')">
-                <span class="item-name">
-                  <span style="color:var(--accent); font-weight:900; margin-right:4px;">${isGroupOpen ? "▾" : "▸"}</span><strong>${parentName}</strong>
-                </span>
-                <span class="item-sub">${aggLabel} · ${children.length} sous-produit(s)</span>
-              </div>
-              <div class="item-right">
-                <span class="badge ${b.cls}">${b.text}</span>
-              </div>
-            </div>
-            ${isGroupOpen ? `
-              <div class="inv-sub-list">
-                ${children.map(ch => renderSinglePackTreeItem(lib, ch, true)).join("")}
-              </div>` : ""}
-          </div>`;
-      });
-
-      treeHTML += standaloneItems.map(it => renderSinglePackTreeItem(lib, it, false)).join("");
-
-      const listHTML = items.length === 0
-        ? `<div style="color:var(--text-muted); font-size:11.5px; font-style:italic;">${filterQuery ? "Aucun résultat" : "Vide"}</div>`
-        : treeHTML;
-
-      return `
-        <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:9px;">
-          <div class="lib-title"><span>${lib}</span><span class="pill-count">${items.length}</span></div>
-          ${listHTML}
-        </div>`;
-    }).join("");
-
-    const people = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
-    document.querySelectorAll("#recipePeopleToggle .people-btn").forEach(btn => {
-      btn.classList.toggle("active", parseInt(btn.dataset.people, 10) === people);
-    });
-  }
-
-  // =========================================================
-  // CALENDRIER GPS (DASHBOARD) & COMBOS (COACH)
-  // =========================================================
-  function getDaysSinceLastTicket() {
-    const tickets = state.tickets_historique || [];
-    if (tickets.length === 0) return 999;
-    const latestDate = tickets[0].date_achat;
-    if (!latestDate) return 999;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const last = parseLocalIsoDate(latestDate);
-    last.setHours(0, 0, 0, 0);
-    return Math.max(0, Math.round((today - last) / (1000 * 60 * 60 * 24)));
-  }
-
-  function computeRecommendedShoppingDate(allItems) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const daysSinceLast = getDaysSinceLastTicket();
-    const minOffsetFromLast = daysSinceLast < 6 ? (7 - daysSinceLast) : 0;
-
-    if (state.weeklyPlan && state.weeklyPlan.date_courses_iso && !state.planNeedsRecalc) {
-      const plannedDate = parseLocalIsoDate(state.weeklyPlan.date_courses_iso);
-      plannedDate.setHours(0, 0, 0, 0);
-      const diffFromToday = Math.round((plannedDate - today) / (1000 * 60 * 60 * 24));
-      if (diffFromToday >= minOffsetFromLast && diffFromToday >= 0 && diffFromToday <= 6) {
-        return {
-          dateStr: state.weeklyPlan.date_courses_iso,
-          label: plannedDate.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }),
-          reason: state.weeklyPlan.raison_courses || "Plein unique hebdomadaire calibré sur ton stock."
-        };
-      }
-    }
-
-    const freshItems = allItems.filter(i => i.lib === "Frigo" || i.lib === "Fruits & Légumes");
-    let naturalOffset = 3;
-    if (freshItems.length <= 2) {
-      naturalOffset = 0;
-    } else {
-      const maxFreshDays = Math.max(...freshItems.map(i => Math.max(0, i.days)));
-      naturalOffset = Math.min(5, Math.max(2, maxFreshDays));
-    }
-
-    const finalOffset = Math.min(6, Math.max(minOffsetFromLast, naturalOffset));
-    const target = new Date(today);
-    target.setDate(today.getDate() + finalOffset);
-    const iso = getLocalIsoDate(target);
-    const shortLabel = target.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
-
-    const reason = daysSinceLast < 6
-      ? `Courses faites il y a ${daysSinceLast}j : prochain plein décalé automatiquement à dans ${finalOffset}j.`
-      : `Plein unique hebdomadaire conseillé à J+${finalOffset} pour couvrir 7 jours complets.`;
-
-    return { dateStr: iso, label: shortLabel, reason };
-  }
-
-  function selectCalendarDay(isoStr) {
-    selectedCalendarDateStr = isoStr;
-    renderAppleCalendarWidget();
-  }
-
-  function onComboFilterChange() {
-    state.comboFilters = {
-      lunch: document.getElementById("fltLunch").checked,
-      dinner: document.getElementById("fltDinner").checked,
-      breakfast: document.getElementById("fltBreakfast").checked,
-      macros: document.getElementById("fltMacros").checked,
-      batch: document.getElementById("fltBatch").checked
-    };
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
-    renderProfileAndCoach();
-  }
-
-  async function toggleComboDone(comboIndex) {
-    if (!state.weeklyPlan || !state.weeklyPlan.combos) return;
-    const combo = state.weeklyPlan.combos[comboIndex];
-    if (!combo) return;
-
-    const wasDone = !!combo.done;
-    combo.done = !wasDone;
-
-    if (!wasDone && config.apiKey.trim()) {
-      const parts = [
-        combo.petit_dej ? `Petit-déj : ${combo.petit_dej}` : "",
-        combo.midi ? `Déjeuner : ${combo.midi}` : "",
-        combo.soir ? `Dîner : ${combo.soir}` : ""
-      ].filter(Boolean).join(" | ");
-
-      const prompt = `Inventaire actuel (JSON) : ${JSON.stringify(state.inventaire)}
-L'utilisateur vient de valider ce combo repas : "${combo.titre}" (${parts}).
-
-Indique les quantités consommées sur les produits présents dans l'inventaire actuel (en ignorant le fond de placard permanent).
-Réponds en JSON strict :
-{
-  "actions": [
-    {
-      "type": "consume_qty",
-      "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
-      "id_existant": "ID exact",
-      "nom": "Nom de l'article",
-      "quantite_consommee": "Quantité utilisée (ex: 150 g, 2 unités)"
-    }
-  ]
-}`;
-
+    session.manualStop = true;
+    if (session.rec) {
       try {
-        const raw = await callGemini([{ text: prompt }], true);
-        const res = JSON.parse(raw.replace(/```json|```/g, "").trim());
-        (res.actions || []).forEach(act => {
-          const lib = LIBRARIES.includes(act.bibliotheque) ? act.bibliotheque : "Frigo";
-          if (act.id_existant) {
-            const it = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
-            if (it) {
-              deductQuantityFromItemPacks(lib, act.id_existant, act.quantite_consommee || "1 paquet");
-              logConsumptionEvent(it.nom, act.quantite_consommee || "combo", lib, "partiel");
-              state.stats.eaten = (state.stats.eaten || 0) + 1;
-            }
-          }
-        });
+        session.rec.onend = null;
+        session.rec.onerror = null;
+        session.rec.stop();
       } catch (e) {}
     }
 
-    saveState();
-  }
+    const btn = document.getElementById(session.buttonId);
+    if (btn) {
+      btn.classList.remove("recording");
+      btn.textContent = session.defaultBtnLabel;
+    }
 
-  function renderGpsSyncBannerHTML() {
-    if (!state.planNeedsRecalc || !state.weeklyPlan) return "";
-    return `
-      <div class="gps-sync-banner">
-        <div>
-          <strong>🧭 Stock modifié :</strong> ${state.planRecalcReason || "Ton stock réel a changé."}
-        </div>
-        <button class="btn-primary" style="padding:4px 9px; font-size:11px;" onclick="generateWeeklyPlan(true)">
-          🔄 Recalculer
-        </button>
-      </div>`;
-  }
+    const input = document.getElementById(session.targetInputId);
+    const rawVal = input ? input.value.trim() : "";
+    const { cleaned } = detectAndStripEndDiscussion(rawVal);
 
-  function renderAppleCalendarWidget() {
-    const grid = document.getElementById("appleCalGrid");
-    const detailPanel = document.getElementById("appleCalDetail");
-    const bannerSlot = document.getElementById("gpsBannerSlot");
-    if (!grid || !detailPanel) return;
+    if (input) input.value = cleaned;
 
-    if (bannerSlot) bannerSlot.innerHTML = renderGpsSyncBannerHTML();
-
-    let allItems = [];
-    LIBRARIES.forEach(lib => {
-      (state.inventaire[lib] || []).forEach(it => allItems.push({ ...it, lib, days: getDaysLeft(it.peremption) }));
-    });
-
-    const shopInfo = computeRecommendedShoppingDate(allItems);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayIso = getLocalIsoDate(today);
-
-    const availableCombos = (state.weeklyPlan && state.weeklyPlan.combos)
-      ? state.weeklyPlan.combos.filter(c => !c.done)
-      : [];
-
-    let cellsHTML = "";
-    let selectedDayData = null;
-
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(today);
-      d.setDate(today.getDate() + i);
-      const iso = getLocalIsoDate(d);
-      const dow = d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
-      const dayNum = d.getDate();
-
-      const isShopDay = (shopInfo.dateStr === iso);
-      const expiringItems = allItems.filter(it => it.peremption === iso);
-      const suggestedCombo = availableCombos[i % Math.max(1, availableCombos.length)] || null;
-
-      const isToday = iso === todayIso;
-      const isSelected = iso === selectedCalendarDateStr;
-
-      if (isSelected) {
-        selectedDayData = { d, iso, isShopDay, shopInfo, expiringItems, suggestedCombo };
+    if (cleaned) {
+      const reformulated = await cleanDictationTextWithAi(cleaned, session.liveId);
+      if (input) input.value = reformulated;
+      if (typeof session.onAutoCompleteCallback === "function") {
+        session.onAutoCompleteCallback(reformulated);
       }
-
-      cellsHTML += `
-        <div class="apple-cal-cell ${isToday ? "today" : ""} ${isSelected ? "selected" : ""} ${isShopDay ? "shop-day" : ""}"
-             onclick="selectCalendarDay('${iso}')">
-          <span class="cal-dow">${dow}</span>
-          <span class="cal-num">${dayNum}</span>
-          <div class="cal-dots">
-            ${suggestedCombo ? `<span class="cal-dot dot-meal" title="Combo interchangeable disponible"></span>` : ""}
-            ${isShopDay ? `<span class="cal-dot dot-shop" title="Prochain plein courses (1x/sem)"></span>` : ""}
-            ${expiringItems.length > 0 ? `<span class="cal-dot dot-alert" title="Produit expire"></span>` : ""}
-          </div>
-        </div>`;
+    } else if (session.liveId) {
+      const liveEl = document.getElementById(session.liveId);
+      if (liveEl) liveEl.textContent = "";
     }
 
-    grid.innerHTML = cellsHTML;
-
-    if (!selectedDayData) {
-      selectedCalendarDateStr = todayIso;
-      renderAppleCalendarWidget();
-      return;
-    }
-
-    const titleDate = selectedDayData.d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-    let html = `<div style="font-weight:700; color:var(--text); margin-bottom:4px; text-transform:capitalize;">📅 ${titleDate}</div>`;
-
-    if (selectedDayData.isShopDay) {
-      html += `
-        <div style="background:var(--orange-soft); border:1px solid rgba(245,158,11,0.45); border-radius:7px; padding:5px 7px; margin-bottom:5px; color:#fde68a; font-size:11px;">
-          <strong>🛒 Prochain plein :</strong> ${selectedDayData.shopInfo.reason}
-        </div>`;
-    } else {
-      html += `<div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">🛒 Prochain plein : <strong>${shopInfo.label}</strong></div>`;
-    }
-
-    if (selectedDayData.suggestedCombo) {
-      const c = selectedDayData.suggestedCombo;
-      const realIdx = state.weeklyPlan.combos.indexOf(c);
-      html += `
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
-          <span style="font-size:11px; color:var(--accent); font-weight:700;">💡 ${c.titre}</span>
-          <button class="btn-secondary" style="padding:2px 6px; font-size:10px;" onclick="toggleComboDone(${realIdx})">✓ Fait</button>
-        </div>
-        ${c.midi ? `<div style="font-size:11px;">☀️ ${c.midi}</div>` : ""}
-        ${c.soir ? `<div style="font-size:11px;">🌙 ${c.soir}</div>` : ""}`;
-    } else {
-      html += `<div style="color:var(--text-muted); font-size:11px;">Combos libres gérés dans l'onglet <strong>Coach</strong>.</div>`;
-    }
-
-    if (selectedDayData.expiringItems.length > 0) {
-      html += `<div style="color:var(--red); font-size:11px; margin-top:3px;">⚠️ Expire : ${selectedDayData.expiringItems.map(e => e.nom).join(", ")}</div>`;
-    }
-
-    detailPanel.innerHTML = html;
+    resumeWakeWordIfEnabled();
   }
 
-  function consumeItem(lib, id, wasEaten = true) {
-    const targetItem = (state.inventaire[lib] || []).find(item => item.id === id);
-    state.inventaire[lib] = (state.inventaire[lib] || []).filter(item => item.id !== id);
-    if (!state.stats) state.stats = { eaten: 0, wasted: 0 };
-    if (wasEaten) {
-      state.stats.eaten++;
-      if (targetItem) logConsumptionEvent(targetItem.nom, targetItem.quantite, lib, "mangé");
-    } else {
-      state.stats.wasted++;
-      if (targetItem) logConsumptionEvent(targetItem.nom, targetItem.quantite, lib, "jeté");
+  function toggleVoiceDictation(targetInputId, buttonId, livePreviewId = null, onAutoCompleteCallback = null) {
+    if (manualDictationSession) {
+      const wasSameButton = manualDictationSession.buttonId === buttonId;
+      stopManualDictation();
+      if (wasSameButton) return;
     }
 
-    if (state.weeklyPlan) {
-      markPlanOutOfSync(targetItem ? `"${targetItem.nom}" retiré du stock.` : "Produit retiré du stock.");
-    }
-    saveState();
-  }
-
-  // =========================================================
-  // APPEL API GEMINI (AVEC GEMINI 3.5 FLASH LITE RESTAURÉ)
-  // =========================================================
-  async function callGemini(parts, jsonMode = false) {
-    const key = config.apiKey.trim();
-    if (!key) throw new Error("Clé API manquante. Renseigne-la dans l'onglet ⚙️.");
-
-    const modelsToTry = [...new Set([config.model, "gemini-2.5-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash"])];
-    let lastError = "";
-
-    for (const modelName of modelsToTry) {
-      if (!modelName) continue;
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(key)}`;
-      const body = { contents: [{ parts }] };
-      if (jsonMode) body.generationConfig = { responseMimeType: "application/json" };
-
-      try {
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
-        });
-        const data = await response.json();
-        if (response.ok && !data.error) {
-          return data.candidates[0].content.parts[0].text;
-        }
-        lastError = data.error ? `${data.error.message} (${data.error.code})` : `HTTP ${response.status}`;
-      } catch (e) {
-        lastError = "Connexion bloquée. Ouvre cette page dans Safari.";
-      }
-    }
-    throw new Error(lastError);
-  }
-
-  // =========================================================
-  // PLANIFICATEUR COURSES (NOUVEAUTÉS, BUDGET & PARTAGE)
-  // =========================================================
-  function selectNoveltyOption(el) {
-    document.querySelectorAll("#noveltyOptions .novelty-option").forEach(opt => opt.classList.remove("selected"));
-    el.classList.add("selected");
-    if (!state.profile) state.profile = {};
-    state.profile.novelty = el.dataset.novelty;
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
-  }
-
-  function getSelectedNovelty() {
-    const sel = document.querySelector("#noveltyOptions .novelty-option.selected");
-    return sel ? sel.dataset.novelty : (state.profile && state.profile.novelty) || "Équilibré avec 1 ou 2 produits de saison faciles à trouver en Intermarché";
-  }
-
-  function buildLocalStockText() {
-    let out = [];
-    LIBRARIES.forEach(lib => {
-      const items = state.inventaire[lib] || [];
-      if (items.length === 0) {
-        out.push(`• ${lib} : (Vide)`);
-      } else {
-        const list = items.map(i => `${i.nom} (${getItemPacksSummary(i)}, exp. ${i.peremption})`).join(", ");
-        out.push(`• ${lib} : ${list}`);
-      }
-    });
-    out.push(`• Fond de placard permanent : ${getActivePantryText()}`);
-    return out.join("\n");
-  }
-
-  function openShoppingBriefModal() {
-    const p = state.profile || {};
-    if (p.goalType) {
-      const sel = document.getElementById("shopProfileSelect");
-      if ([...sel.options].some(o => o.value === p.goalType)) sel.value = p.goalType;
-    }
-    document.getElementById("shopBudgetInput").value = p.budget || 45;
-
-    if (p.novelty) {
-      document.querySelectorAll("#noveltyOptions .novelty-option").forEach(opt => {
-        opt.classList.toggle("selected", opt.dataset.novelty === p.novelty);
-      });
-    }
-
-    document.getElementById("shoppingModal").classList.add("open");
-    if (state.lastShoppingBrief) {
-      document.getElementById("shoppingBriefText").value = state.lastShoppingBrief;
-    }
-  }
-
-  function closeShoppingModal() {
-    document.getElementById("shoppingModal").classList.remove("open");
-  }
-
-  async function generateShoppingBrief() {
-    const textarea = document.getElementById("shoppingBriefText");
-    const selectedGoal = document.getElementById("shopProfileSelect").value;
-    const budgetMax = parseFloat(document.getElementById("shopBudgetInput").value) || 45;
-    const cravings = document.getElementById("shopCravingsInput").value.trim();
-    const noveltyPref = getSelectedNovelty();
-    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
-
-    if (!state.profile) state.profile = {};
-    state.profile.budget = budgetMax;
-    state.profile.goalType = selectedGoal;
-    state.profile.novelty = noveltyPref;
-    saveState();
-
-    const stockSummary = buildLocalStockText();
-    const todayStr = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    const seasonContext = getCurrentSeasonContext();
-    const cals = document.getElementById("calcCalories").textContent;
-    const prots = document.getElementById("calcProtein").textContent;
-    const lastTicketDate = (state.tickets_historique && state.tickets_historique[0]) ? state.tickets_historique[0].date_achat : "Aucun ticket récent";
-
-    if (!config.apiKey.trim()) {
-      textarea.value = `🧊 MON STOCK ACTUEL (KitchenOS)\n\n${stockSummary}\n\n(Renseigne ta clé API dans ⚙️ pour activer le calcul intelligent.)`;
-      return;
-    }
-
-    textarea.value = `⏳ L'IA génère tes combos de saison et ton panier Intermarché de proximité sous ${budgetMax} €...`;
-
-    const mealsRequested = [
-      flt.lunch ? "Déjeuner" : "",
-      flt.dinner ? "Dîner" : "",
-      flt.breakfast ? "Petit-déjeuner" : ""
-    ].filter(Boolean).join(" + ") || "Déjeuner + Dîner";
-
-    const prompt = `Date d'aujourd'hui : ${todayStr}.
-Saison actuelle : ${seasonContext}
-Dernier passage en caisse : ${lastTicketDate}.
-Tu es un gestionnaire de stock alimentaire et nutritionniste sportif.
-
-${INTERMARCHE_CONSTRAINT}
-
-PHILOSOPHIE DE L'UTILISATEUR :
-1. L'utilisateur ne suit PAS un calendrier rigide jour par jour : il pioche librement parmi ses combos repas selon son envie du jour.
-2. Il fait ses courses UNE SEULE FOIS PAR SEMAINE dans un Intermarché pas très grand (espacé d'au moins 6 à 7 jours du dernier ticket "${lastTicketDate}").
-3. Repas demandés dans chaque combo : ${mealsRequested}.
-4. Valeurs nutritionnelles : ${flt.macros ? "INCLURE UNIQUEMENT les calories (kcal) et grammes de protéines (g P), ex: ~1850 kcal · 130g P" : "NE PAS inclure de calories ni de protéines"}.
-5. Batch cooking / restes : ${flt.batch ? "PRÉVOIR des portions doubles pour réutiliser les restes" : "Portions standard par repas"}.
-
-Paramètres :
-- Profil : ${JSON.stringify(state.profile)}
-- Objectif : ${selectedGoal}
-- Cible indicative : ${cals} · ${prots}
-- Budget max semaine : ${budgetMax} € grand max
-- Nouveautés : ${noveltyPref}
-- Envies : ${cravings || "Aucune contrainte particulière"}
-- Stock & fond de placard :
-${stockSummary}
-
-Rédige une fiche claire en texte brut (avec émojis, sans ** ou ##) :
-
-1. 🧭 PROCHAIN PLEIN INTERMARCHÉ :
-Date idéale (espacée d'au moins 7j de "${lastTicketDate}") et priorité des produits frais.
-
-2. 🧊 STOCK ACTUEL :
-Résumé rapide.
-
-3. 🍱 7 COMBOS REPAS DE SAISON (${mealsRequested}) :
-"Combo 1" à "Combo 7" avec grammages précis et produits Intermarché de saison.
-
-4. 🛒 PANIER UNIQUE INTERMARCHÉ (Total ≤ ${budgetMax} €) :
-Liste avec puces "- " par catégorie (Frais/Protéines, Fruits & Légumes de saison, Épicerie, Surgelés) avec quantité et prix estimé, puis TOTAL ESTIMÉ (≤ ${budgetMax} €).`;
-
-    try {
-      const reply = await callGemini([{ text: prompt }], false);
-      state.lastShoppingBrief = reply.trim();
-      textarea.value = state.lastShoppingBrief;
-      saveState();
-    } catch (err) {
-      textarea.value = `🧊 MON STOCK ACTUEL :\n${stockSummary}\n\n⚠️ Erreur IA : ${err.message}`;
-    }
-  }
-
-  async function shareShoppingBrief() {
-    const text = document.getElementById("shoppingBriefText").value;
-    if (!text.trim()) return;
-    if (navigator.share) {
-      try { await navigator.share({ title: "Liste de courses & Combos KitchenOS", text }); return; } catch (e) {}
-    }
-    copyShoppingBrief();
-  }
-
-  function copyShoppingBrief() {
-    const textarea = document.getElementById("shoppingBriefText");
-    textarea.select();
-    textarea.setSelectionRange(0, 99999);
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(textarea.value);
-    else document.execCommand("copy");
-    showToast("✅ Liste copiée dans le presse-papiers !");
-  }
-
-  function copyCombosOnly() {
-    if (!state.weeklyPlan || !state.weeklyPlan.combos) {
-      showToast("⚠️ Génère d'abord tes 7 combos dans le Coach.");
-      return;
-    }
-    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
-    const lines = state.weeklyPlan.combos.map(c => {
-      let row = `• ${c.titre}${c.done ? " (Fait)" : ""} :`;
-      if (flt.breakfast && c.petit_dej) row += ` Petit-déj: ${c.petit_dej} |`;
-      if (flt.lunch && c.midi) row += ` Déjeuner: ${c.midi} |`;
-      if (flt.dinner && c.soir) row += ` Dîner: ${c.soir}`;
-      if (flt.macros && c.macros) row += ` [${c.macros}]`;
-      return row;
-    }).join("\n");
-
-    const fullText = `🍱 MES COMBOS REPAS DE SAISON (Intermarché)\n\n${lines}`;
-    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(fullText);
-    else {
-      const tmp = document.createElement("textarea");
-      tmp.value = fullText;
-      document.body.appendChild(tmp);
-      tmp.select();
-      document.execCommand("copy");
-      document.body.removeChild(tmp);
-    }
-    showToast("✅ Combos copiés dans le presse-papiers !");
-  }
-
-  // =========================================================
-  // CHEF IA : 1 OU 2 PERSONNES + BASES & WRAPS + DÉTAIL INTERACTIF
-  // =========================================================
-  function setRecipePeople(count) {
-    if (!state.profile) state.profile = {};
-    state.profile.recipePeople = count === 2 ? 2 : 1;
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
-    document.querySelectorAll("#recipePeopleToggle .people-btn").forEach(btn => {
-      btn.classList.toggle("active", parseInt(btn.dataset.people, 10) === state.profile.recipePeople);
-    });
-  }
-
-  document.querySelectorAll("#moodChips .chip").forEach(chip => {
-    chip.addEventListener("click", () => {
-      document.querySelectorAll("#moodChips .chip").forEach(c => c.classList.remove("selected"));
-      chip.classList.add("selected");
-      selectedMood = chip.dataset.mood;
-    });
-  });
-
-  function getStockSummaryText() {
-    let lines = [];
-    LIBRARIES.forEach(lib => {
-      (state.inventaire[lib] || []).forEach(item => {
-        lines.push(`- ${item.nom} (${getItemPacksSummary(item)}, ${lib}, périme: ${item.peremption})`);
-      });
-    });
-    const stockPart = lines.length ? lines.join("\n") : "Stock principal vide.";
-    return `${stockPart}\n\nFond de placard permanent disponible : ${getActivePantryText()}`;
-  }
-
-  async function generateQuickRecipes() {
-    const box = document.getElementById("quickRecipeBox");
-    const peopleCount = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
-    box.innerHTML = `<span style="color:var(--accent);">⏳ Création de 3 recettes (${peopleCount} pers.)...</span>`;
-
-    const prompt = `Voici mon stock et mon fond de placard :\n${getStockSummaryText()}
-\nNombre de personnes : ${peopleCount} personne(s).
-Mode choisi : "${selectedMood}".
-${INTERMARCHE_CONSTRAINT}
-Propose exactement 3 recettes adaptées pour ${peopleCount} personne(s).
-Si le mode est "Préparations & bases maison", propose des bases utiles (pâte à crêpes, wraps maison, pâte brisée, galettes de légumes) avec grammages exacts.
-Pour chaque recette, liste précisément les ingrédients utilisés avec leur quantité pour ${peopleCount} personne(s).
-Réponds en JSON strict uniquement :
-{
-  "recettes": [
-    {
-      "titre": "Nom du plat ou de la base",
-      "temps": "Ex: 15 min",
-      "ingredients_resume": "Ingrédient 1 (quantité), Ingrédient 2 (quantité)",
-      "ingredients_liste": [
-        { "nom": "Nom exact de l'ingrédient", "quantite": "Quantité pour ${peopleCount} pers.", "source": "stock ou placard" }
-      ],
-      "etapes": "Étapes détaillées numérotées"
-    }
-  ]
-}`;
-
-    try {
-      const raw = await callGemini([{ text: prompt }], true);
-      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      generatedQuickRecipes = (parsed.recettes || []).map(r => ({ ...r, people: peopleCount }));
-
-      box.innerHTML = generatedQuickRecipes.map((r, idx) => `
-        <div class="recipe-preview-card" onclick="openRecipeModal(${idx})">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:2px;">
-            <strong style="color:var(--text); font-size:12.5px;">${r.titre}</strong>
-            <span style="color:var(--orange); font-size:10.5px; font-weight:700; white-space:nowrap;">⏱️ ${r.temps} · ${peopleCount}p</span>
-          </div>
-          <div style="font-size:11px; color:var(--accent); margin-bottom:2px;">🥗 ${r.ingredients_resume}</div>
-          <div style="font-size:10.5px; color:var(--text-muted); text-align:right;">Cliquer pour ouvrir & cocher les ingrédients →</div>
-        </div>`).join("");
-    } catch (err) {
-      box.innerHTML = `<span style="color:var(--red);">⚠️ ${err.message}</span>`;
-    }
-  }
-
-  // =========================================================
-  // MINUTEUR AVEC PASTILLE EN-TÊTE + SONNERIE AUDIBLE
-  // =========================================================
-  let timerInterval = null;
-  let timerSecondsLeft = 0;
-  let activeTimerLabel = "";
-
-  function playTimerEndAlarm() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      [0, 0.35, 0.7].forEach(offset => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(880, ctx.currentTime + offset);
-        osc.frequency.setValueAtTime(1046.5, ctx.currentTime + offset + 0.14);
-        gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.28);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + offset);
-        osc.stop(ctx.currentTime + offset + 0.28);
-      });
-    } catch (e) {}
-  }
-
-  function startTimer(seconds, label = "Minuteur") {
-    stopTimer(true);
-    timerSecondsLeft = Math.max(1, Math.round(seconds));
-    activeTimerLabel = label;
-
-    const hintEl = document.getElementById("timerLabelHint");
-    if (hintEl) hintEl.textContent = label;
-
-    updateTimerDisplay();
-    timerInterval = setInterval(() => {
-      timerSecondsLeft--;
-      updateTimerDisplay();
-      if (timerSecondsLeft <= 0) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 400]);
-        playTimerEndAlarm();
-        const pill = document.getElementById("headerTimerPill");
-        if (pill) pill.classList.remove("active");
-        if (hintEl) hintEl.textContent = `✅ ${activeTimerLabel} terminé !`;
-        showToast(`⏰ Minuteur terminé : ${activeTimerLabel} !`);
-      }
-    }, 1000);
-  }
-
-  function stopTimer(keepHint = false) {
-    if (timerInterval) clearInterval(timerInterval);
-    timerInterval = null;
-    timerSecondsLeft = 0;
-    updateTimerDisplay();
-    const pill = document.getElementById("headerTimerPill");
-    if (pill) pill.classList.remove("active");
-    const hintEl = document.getElementById("timerLabelHint");
-    if (hintEl && !keepHint) hintEl.textContent = "";
-  }
-
-  function updateTimerDisplay() {
-    const mins = String(Math.floor(timerSecondsLeft / 60)).padStart(2, "0");
-    const secs = String(timerSecondsLeft % 60).padStart(2, "0");
-    const formatted = `${mins}:${secs}`;
-
-    const mainDisp = document.getElementById("timerDisplay");
-    if (mainDisp) mainDisp.textContent = formatted;
-
-    const headerPill = document.getElementById("headerTimerPill");
-    const headerTxt = document.getElementById("headerTimerText");
-    if (headerPill && headerTxt) {
-      if (timerSecondsLeft > 0) {
-        headerPill.classList.add("active");
-        headerTxt.textContent = `${activeTimerLabel ? activeTimerLabel + " · " : ""}${formatted}`;
-      } else {
-        headerPill.classList.remove("active");
-      }
-    }
-  }
-
-  async function runSmartTimerPrompt(forcedText = null) {
-    const input = document.getElementById("timerPromptInput");
-    const status = document.getElementById("timerPromptStatus");
-    const query = (typeof forcedText === "string" ? forcedText : input.value).trim();
-    if (!query) return;
-
-    const minMatch = query.match(/^(\d+(?:[.,]\d+)?)\s*(?:min|minute|minutes|m)?$/i);
-    if (minMatch) {
-      const secs = Math.round(parseFloat(minMatch[1].replace(",", ".")) * 60);
-      startTimer(secs, `⏱️ ${minMatch[1]} min`);
-      status.textContent = `Minuteur lancé : ${minMatch[1]} min.`;
-      input.value = "";
-      return;
-    }
-
-    const secMatch = query.match(/^(\d+)\s*(?:s|sec|secondes)$/i);
-    if (secMatch) {
-      startTimer(parseInt(secMatch[1], 10), `⏱️ ${secMatch[1]}s`);
-      status.textContent = `Minuteur lancé : ${secMatch[1]} sec.`;
-      input.value = "";
-      return;
-    }
-
-    if (!config.apiKey.trim()) {
-      status.textContent = "Entre un nombre de minutes (ex: 7 min) ou renseigne ta clé API pour les cuissons.";
-      return;
-    }
-
-    status.textContent = "⏳ Calcul du temps de cuisson idéal...";
-    const prompt = `L'utilisateur demande un minuteur de cuisson pour : "${query}".
-Donne le temps de cuisson standard précis en secondes et un libellé très court.
-Réponds UNIQUEMENT en JSON strict :
-{
-  "seconds": 360,
-  "label": "🥚 Œuf mollet",
-  "conseil": "6 min dans l'eau frémissante"
-}`;
-
-    try {
-      const raw = await callGemini([{ text: prompt }], true);
-      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      const secs = parseInt(parsed.seconds, 10) || 180;
-      startTimer(secs, parsed.label || query);
-      status.textContent = parsed.conseil || `Minuteur réglé sur ${Math.round(secs / 60)} min.`;
-      input.value = "";
-    } catch (e) {
-      status.textContent = `⚠️ ${e.message}`;
-    }
-  }
-
-  // =========================================================
-  // DICTÉE VOCALE & ACTIONS SUR STOCK / COURSES
-  // =========================================================
-  function toggleVoiceDictation(targetInputId, buttonId, onAutoCompleteCallback = null) {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) { showToast("Utilise le bouton micro du clavier iPad/iPhone dans la zone de texte."); return; }
+    if (!SpeechRec) {
+      showToast("Utilise le bouton micro du clavier iPad/iPhone dans la zone de texte.");
+      return;
+    }
+
+    if (agentVoiceSession) stopAgentContinuousVoice(true);
+    pauseWakeWordTemporarily();
+
     const btn = document.getElementById(buttonId);
     const input = document.getElementById(targetInputId);
-    const recognition = new SpeechRec();
-    recognition.lang = "fr-FR";
-    recognition.continuous = false;
-    recognition.onstart = () => { btn.classList.add("recording"); btn.textContent = "⏹️ Écoute..."; };
-    recognition.onresult = (e) => {
-      const transcript = e.results[0][0].transcript;
-      if (input) {
-        input.value = (input.value ? input.value + " " : "") + transcript;
-      }
-      if (typeof onAutoCompleteCallback === "function") {
-        onAutoCompleteCallback(transcript);
+    const liveEl = livePreviewId ? document.getElementById(livePreviewId) : null;
+    const defaultBtnLabel = buttonId === "micBtn"
+      ? "🎙️ Démarrer la dictée"
+      : buttonId === "dashMicBtn"
+        ? "🎙️ Dicter"
+        : buttonId === "builderMicBtn"
+          ? "🎙️ Dicter la recette"
+          : "🎙️";
+
+    const session = {
+      targetInputId,
+      buttonId,
+      liveId: livePreviewId,
+      defaultBtnLabel,
+      onAutoCompleteCallback,
+      manualStop: false,
+      accumulatedFinal: input && input.value.trim() ? input.value.trim() + " " : "",
+      rec: null
+    };
+    manualDictationSession = session;
+
+    if (btn) {
+      btn.classList.add("recording");
+      btn.textContent = "⏹️ Arrêter la discussion";
+    }
+    if (liveEl) {
+      liveEl.textContent = "🎙️ Écoute continue — clique sur « Arrêter la discussion » ou dis « fin de discussion »...";
+    }
+
+    const startSegment = () => {
+      if (!manualDictationSession || manualDictationSession !== session || session.manualStop) return;
+
+      const recognition = new SpeechRec();
+      session.rec = recognition;
+      recognition.lang = "fr-FR";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onresult = (e) => {
+        if (!manualDictationSession || manualDictationSession !== session || session.manualStop) return;
+        let interim = "";
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const transcript = e.results[i][0].transcript || "";
+          if (e.results[i].isFinal) {
+            session.accumulatedFinal += transcript.trim() + " ";
+          } else {
+            interim += transcript;
+          }
+        }
+        const rawCombined = (session.accumulatedFinal + interim).trim();
+        const endCheck = detectAndStripEndDiscussion(rawCombined);
+
+        if (input) {
+          input.value = endCheck.cleaned;
+        }
+
+        if (endCheck.triggered) {
+          session.accumulatedFinal = endCheck.cleaned;
+          stopManualDictation();
+          return;
+        }
+
+        if (liveEl) {
+          liveEl.textContent = interim
+            ? `👂 En cours : ${interim}...`
+            : "🎙️ Écoute active — clique sur « Arrêter la discussion » ou dis « fin de discussion »...";
+        }
+      };
+
+      recognition.onend = () => {
+        if (manualDictationSession === session && !session.manualStop) {
+          setTimeout(startSegment, 180);
+        }
+      };
+
+      recognition.onerror = (err) => {
+        if (err && (err.error === "not-allowed" || err.error === "service-not-allowed")) {
+          stopManualDictation();
+          showToast("⚠️ Autorise le microphone dans les réglages du navigateur.");
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (e) {
+        setTimeout(startSegment, 350);
       }
     };
-    recognition.onend = () => {
-      btn.classList.remove("recording");
-      btn.textContent = buttonId === "micBtn" ? "🎙️ Démarrer la dictée" : "🎙️";
-    };
-    recognition.start();
+
+    startSegment();
+  }
+
+  async function cleanDictationWithAi(inputId, livePreviewId = null) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    const rawText = input.value.trim();
+    if (!rawText) {
+      showToast("⚠️ Dicte ou écris d'abord un texte à nettoyer.");
+      return;
+    }
+
+    const liveEl = livePreviewId ? document.getElementById(livePreviewId) : null;
+    if (liveEl) liveEl.textContent = "✨ Reformulation et correction phonétique par l'IA...";
+
+    const prompt = `Tu es un assistant de correction de dictée vocale culinaire en français.
+Voici la transcription vocale brute (qui peut contenir des erreurs phonétiques, des mots mal coupés ou des hésitations) :
+"${rawText}"
+
+Inventaire actuel pour t'aider à reconnaître les noms de produits : ${JSON.stringify(state.inventaire)}
+
+Corrige les erreurs phonétiques et reformule en français clair et structuré sans changer les quantités ni les intentions (ex: "sos tomat" -> "sauce tomate", "spageti" -> "spaghetti", "pené" -> "penne", "coquilette" -> "coquillettes", "2 paquet de 500g de pate spageti" -> "2 paquets de 500 g de pâtes spaghetti").
+Réponds UNIQUEMENT par le texte corrigé, sans guillemets ni commentaire.`;
+
+    try {
+      const cleaned = await callGemini([{ text: prompt }], false);
+      input.value = cleaned.trim();
+      if (manualDictationSession && manualDictationSession.targetInputId === inputId) {
+        manualDictationSession.accumulatedFinal = input.value + " ";
+      }
+      if (liveEl) liveEl.textContent = "✅ Texte reformulé par l'IA.";
+      showToast("✨ Dictée reformulée proprement !");
+    } catch (err) {
+      if (liveEl) liveEl.textContent = `⚠️ ${err.message}`;
+    }
   }
 
   async function analyzeStockCommand(inputId, recapContainerId) {
-    const text = document.getElementById(inputId).value.trim();
+    if (manualDictationSession && manualDictationSession.targetInputId === inputId) {
+      stopManualDictation();
+    }
+    const inputEl = document.getElementById(inputId);
+    const text = inputEl.value.trim();
     if (!text) return;
     const container = document.getElementById(recapContainerId);
-    container.innerHTML = `<div class="recap-box" style="color:var(--accent);">⏳ Analyse en cours...</div>`;
+    container.innerHTML = `<div class="recap-box" style="color:var(--accent);">⏳ Nettoyage IA & analyse hiérarchique en cours...</div>`;
     const todayStr = getLocalIsoDate(new Date());
 
     const prompt = `Date d'aujourd'hui : ${todayStr}.
-Inventaire actuel (JSON avec paquets) : ${JSON.stringify(state.inventaire)}
-Instruction utilisateur : "${text}"
+Inventaire actuel (JSON avec catégorie parente, sous-produit et paquets) : ${JSON.stringify(state.inventaire)}
+Dictée vocale brute de l'utilisateur : "${text}"
 
-Analyse ce que l'utilisateur a mangé, utilisé, ajouté ou veut mettre sur sa liste de courses.
-- Si l'utilisateur a mangé ou utilisé une quantité (ex: "j'ai mangé un paquet de spaghettis", "j'ai utilisé 150g de farine"), utilise type="consume_qty" avec "quantite_consommee" pour entamer/déduire le bon paquet sans supprimer le reste du stock !
-- Si l'utilisateur veut acheter un article, utilise type="shopping_add".
-- Utilise type="delete" uniquement pour une suppression totale explicite.
+MISSION EN 2 ÉTAPES :
+1. REFORMULATION IA : Corrige les fautes phonétiques de la dictée vocale française (ex: "sos tomat" -> "Sauce tomate", "spageti" -> "Spaghetti", "pené" -> "Penne", "coquilette" -> "Coquillettes", "2 paquet de 500g" -> "2 paquets de 500 g").
+2. ANALYSE HIÉRARCHIQUE (Produit principal -> Sous-produit -> Paquets / sous-sous-produits) :
+   - Si l'utilisateur annonce des variétés d'une famille (ex: "2 paquets de spaghettis de 500g et 1 paquet de penne de 500g"), renseigne :
+     * "parent_nom": "Pâtes" (catégorie principale)
+     * "nom": "Spaghetti" ou "Penne" (sous-produit / variété précise)
+     * "nombre_paquets": 2 (ou 1)
+     * "nouvelle_quantite": "500 g" (contenu d'un paquet)
+   - De même pour "Riz" -> "Riz basmati", "Farine" -> "Farine", etc.
+   - Si l'utilisateur déclare avoir mangé ou utilisé une quantité (ex: "j'ai mangé 150g de spaghettis" ou "j'ai mangé un paquet de spaghettis"), utilise type="consume_qty" avec "id_existant" du sous-produit correspondant et "quantite_consommee" ("150 g" ou "1 paquet") afin de déduire uniquement sur le bon paquet sans effacer le reste du stock.
+   - Si l'utilisateur veut ajouter un article aux courses, utilise type="shopping_add".
+   - Utilise type="delete" uniquement pour jeter ou supprimer totalement un produit.
 
 Réponds en JSON strict :
 {
+  "texte_reformule": "Phrase propre et corrigée",
   "resume_vocal": "Phrase courte résumant l'action",
   "actions": [
     {
       "type": "consume_qty" | "delete" | "update" | "add" | "shopping_add",
       "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
       "id_existant": "ID exact si produit existant, sinon null",
-      "nom": "Nom exact du produit",
+      "parent_nom": "Catégorie principale (ex: Pâtes) ou null",
+      "nom": "Nom précis du sous-produit ou produit (ex: Spaghetti)",
+      "nombre_paquets": 1,
       "quantite_consommee": "Quantité consommée si type=consume_qty (ex: 1 paquet, 150 g)",
-      "nouvelle_quantite": "Quantité si update/add/shopping_add",
+      "nouvelle_quantite": "Quantité par paquet si add, ou nouvelle quantité si update/shopping_add",
       "nouvelle_peremption": "YYYY-MM-DD si add/update",
-      "explication": "Détail court"
+      "explication": "Détail court (ex: 2 paquets de 500 g sous Pâtes)"
     }
   ]
 }`;
@@ -5190,8 +3397,12 @@ Réponds en JSON strict :
       const raw = await callGemini([{ text: prompt }], true);
       const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
       pendingActions = parsed.actions || [];
-      pendingSummary = parsed.resume_vocal || text;
+      pendingSummary = parsed.resume_vocal || parsed.texte_reformule || text;
       pendingRawText = text;
+
+      if (parsed.texte_reformule && parsed.texte_reformule.trim()) {
+        inputEl.value = parsed.texte_reformule.trim();
+      }
 
       if (pendingActions.length === 0) {
         container.innerHTML = `<div class="recap-box">Aucune modification identifiée.</div>`;
@@ -5200,17 +3411,19 @@ Réponds en JSON strict :
 
       container.innerHTML = `
         <div class="recap-box">
-          <div style="font-weight:700; color:var(--accent); font-size:12px; margin-bottom:5px;">📋 Récapitulatif à valider :</div>
+          ${parsed.texte_reformule ? `<div style="font-size:11px; color:var(--accent); margin-bottom:4px;">✨ Reformulé : <em>« ${parsed.texte_reformule} »</em></div>` : ""}
+          <div style="font-weight:700; color:var(--text); font-size:12px; margin-bottom:5px;">📋 Récapitulatif à valider :</div>
           ${pendingActions.map(a => {
             const labelType = a.type === "consume_qty" ? `🍽️ -${a.quantite_consommee || "1 paquet"}`
               : a.type === "delete" ? "🗑️ Retirer tout"
               : a.type === "shopping_add" ? "🛒 Courses"
               : a.type === "update" ? "✏️ Modifier"
-              : "➕ Ajouter";
+              : `➕ ${a.nombre_paquets && a.nombre_paquets > 1 ? a.nombre_paquets + " paquets" : "Ajouter"}`;
             const badgeCls = (a.type === "delete" || a.type === "consume_qty") ? "urgent" : a.type === "shopping_add" ? "purple" : "ok";
+            const hierarchyPrefix = a.parent_nom ? `<span style="color:var(--accent);">${formatDisplayName(a.parent_nom)} ▸ </span>` : "";
             return `
               <div class="recap-item">
-                <span><strong>${formatDisplayName(a.nom)}</strong> (${a.explication || ""})</span>
+                <span>${hierarchyPrefix}<strong>${normalizeInventoryName(a.nom)}</strong> (${a.explication || ""})</span>
                 <span class="badge ${badgeCls}">${labelType}</span>
               </div>`;
           }).join("")}
@@ -5227,7 +3440,9 @@ Réponds en JSON strict :
   function confirmPendingActions(inputId, recapContainerId) {
     pendingActions.forEach(act => {
       const lib = LIBRARIES.includes(act.bibliotheque) ? act.bibliotheque : "Frigo";
-      const cleanNom = formatDisplayName(act.nom);
+      const cleanNom = normalizeInventoryName(act.nom);
+      const parentCat = act.parent_nom ? formatDisplayName(act.parent_nom) : inferParentCategory(cleanNom);
+
       if (act.type === "shopping_add") {
         addShoppingListItem(cleanNom, act.nouvelle_quantite || "1 unité", act.explication || "");
       } else if (act.type === "consume_qty" && act.id_existant) {
@@ -5246,6 +3461,7 @@ Réponds en JSON strict :
         const item = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
         if (item) {
           if (cleanNom) item.nom = cleanNom;
+          if (parentCat && parentCat.toLowerCase() !== cleanNom.toLowerCase()) item.parentCategory = parentCat;
           if (act.nouvelle_quantite) {
             item.quantite = act.nouvelle_quantite;
             item.packs = [];
@@ -5254,9 +3470,11 @@ Réponds en JSON strict :
           if (act.nouvelle_peremption) item.peremption = act.nouvelle_peremption;
         }
       } else if (act.type === "add") {
-        const exp = act.nouvelle_peremption || getLocalIsoDate(new Date(Date.now() + 7 * 86400000));
-        mergeOrAddInventoryItem(lib, cleanNom, act.nouvelle_quantite || "1 unité", exp, true);
-        recordFrequentProduct(cleanNom, act.nouvelle_quantite || "1 unité", lib, 7, true);
+        const exp = act.nouvelle_peremption || getLocalIsoDate(new Date(Date.now() + 30 * 86400000));
+        const packCount = Math.max(1, parseInt(act.nombre_paquets, 10) || 1);
+        mergeOrAddInventoryItem(lib, cleanNom, act.nouvelle_quantite || "1 unité", exp, false, parentCat, packCount);
+        recordFrequentProduct(cleanNom, act.nouvelle_quantite || "1 unité", lib, 30, false, parentCat);
+        if (parentCat) expandedInvParents.add(`${lib}::${parentCat}`);
       }
     });
 
