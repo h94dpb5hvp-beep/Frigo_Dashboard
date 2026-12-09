@@ -81,6 +81,32 @@
     }
     .header-timer-pill.active { display: inline-flex; }
 
+    .wake-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .wake-pill.listening {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green);
+    }
+    .wake-pill.active-chat {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      animation: pulse 1.4s infinite;
+    }
+
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
     nav {
@@ -91,7 +117,7 @@
 
     nav button {
       background: transparent; border: none; color: var(--text-muted);
-      padding: 7px 11px; border-radius: 8px; font-size: 12.5px;
+      padding: 7px 10px; border-radius: 8px; font-size: 12px;
       font-weight: 600; cursor: pointer; white-space: nowrap;
     }
 
@@ -158,13 +184,14 @@
     .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
     .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
     .libraries-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .recipes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 
     @media (max-width: 1120px) {
       .dashboard-3col { grid-template-columns: 1fr 1fr; }
-      .libraries-grid { grid-template-columns: repeat(2, 1fr); }
+      .libraries-grid, .recipes-grid { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 820px) {
-      .dashboard-3col, .grid-2, .grid-equal { grid-template-columns: 1fr; }
+      .dashboard-3col, .grid-2, .grid-equal, .recipes-grid { grid-template-columns: 1fr; }
       .dashboard-3col > .fixed-widget { height: 310px; }
       .dashboard-3col > .inventory-full-widget { height: auto; }
       .kpi-strip { grid-template-columns: repeat(2, 1fr); }
@@ -353,6 +380,41 @@
       text-decoration: line-through;
     }
 
+    .recipe-book-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .recipe-book-card:hover {
+      border-color: var(--accent);
+    }
+
+    .sub-items-box {
+      margin: 4px 0 8px 18px;
+      padding-left: 10px;
+      border-left: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sub-item-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+
     .btn-primary {
       background: var(--accent); color: #081018; border: none;
       padding: 6px 10px; border-radius: 9px; font-weight: 700;
@@ -523,6 +585,7 @@
     .badge.ok { background: var(--green-soft); color: var(--green); }
     .badge.warn { background: var(--orange-soft); color: var(--orange); }
     .badge.urgent { background: var(--red-soft); color: var(--red); }
+    .badge.alt { background: var(--accent-soft); color: var(--accent); }
 
     .btn-icon {
       min-width: 24px; height: 24px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--border);
@@ -623,8 +686,8 @@
 
     .fab-agent {
       position: fixed;
-      right: 20px;
-      bottom: 20px;
+      right: 18px;
+      bottom: 18px;
       width: 54px;
       height: 54px;
       border-radius: 50%;
@@ -636,10 +699,62 @@
       place-items: center;
       box-shadow: 0 10px 26px rgba(0,0,0,0.55);
       cursor: pointer;
-      z-index: 45;
-      transition: transform 0.16s ease;
+      z-index: 46;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .fab-agent:hover { transform: scale(1.06); }
+    .fab-agent.siri-awake {
+      box-shadow: 0 0 0 6px rgba(56, 189, 248, 0.28), 0 10px 26px rgba(0,0,0,0.65);
+      animation: pulse 1.2s infinite;
+    }
+
+    .agent-popover {
+      position: fixed;
+      right: 18px;
+      bottom: 82px;
+      width: 360px;
+      max-width: calc(100vw - 36px);
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+      z-index: 45;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .agent-popover.open { display: flex; }
+
+    .agent-chat-feed {
+      max-height: 220px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-right: 3px;
+    }
+    .agent-chat-feed::-webkit-scrollbar { width: 4px; }
+    .agent-chat-feed::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .agent-bubble {
+      padding: 7px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .agent-bubble.user {
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      align-self: flex-end;
+      max-width: 86%;
+    }
+    .agent-bubble.ai {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+      max-width: 94%;
+    }
   </style>
 </head>
 <body>
@@ -657,9 +772,13 @@
   </div>
 
   <div class="header-actions">
-    <button class="btn-success" onclick="openShoppingBriefModal()">🛒 Préparer & Envoyer mes courses</button>
+    <button id="wakeWordBtn" class="wake-pill" title="Activer l'appel vocal 'OK Kitchen'" onclick="toggleWakeWordMode()">
+      👂 « OK Kitchen » : Off
+    </button>
+    <button class="btn-success" onclick="openShoppingBriefModal()">🛒 Courses</button>
     <nav>
       <button class="active" onclick="switchView('dashboard', this)">🏠 Dashboard</button>
+      <button onclick="switchView('recipes', this)">📖 Recettes</button>
       <button onclick="switchView('assistant', this)">🎙️ Dictée Stock</button>
       <button onclick="switchView('coach', this)">🏋️ Coach & Combos</button>
       <button onclick="switchView('scanner', this)">📸 Ticket</button>
@@ -753,7 +872,7 @@
           <h2>🧭 GPS Courses & Combos</h2>
           <div style="display:flex; gap:5px;">
             <button class="btn-purple" onclick="openShoppingBriefModal()">📤 Courses</button>
-            <button class="btn-secondary" onclick="switchView('coach', document.querySelectorAll('nav button')[2])">Coach</button>
+            <button class="btn-secondary" onclick="switchView('coach', document.querySelectorAll('nav button')[3])">Coach</button>
           </div>
         </div>
         <div class="widget-scroll-body">
@@ -785,12 +904,12 @@
         </div>
         <div class="mood-chips" id="moodChips">
           <button class="chip selected" data-mood="Équilibré et sain (protéines, légumes de saison, féculents)">🥗 Équilibré</button>
+          <button class="chip" data-mood="Préparations & bases maison (pâte à crêpes, wraps, pâte à gâteau, galettes maison à partir du placard et du stock)">🥞 Bases & Wraps</button>
           <button class="chip" data-mood="Fond de tiroir strict : uniquement avec ce qui est déjà en stock et dans le fond de placard actif, sans inventer d'ingrédient">🧹 Fond de tiroir</button>
           <button class="chip" data-mood="Repas express prêt en moins de 15 minutes">⚡ Express &lt; 15m</button>
-          <button class="chip" data-mood="Riche en protéines pour le sport">💪 Sport</button>
         </div>
         <div class="widget-scroll-body" id="quickRecipeBox" style="font-size:12px; color:var(--text-muted); line-height:1.38;">
-          Sélectionne ton mode et <strong>1 pers.</strong> ou <strong>2 pers.</strong> puis appuie sur <strong>🔄 Proposer</strong>. Clique sur une recette pour l'ouvrir en grand et retirer les aliments au fur et à mesure.
+          Sélectionne ton mode (dont <strong>🥞 Bases & Wraps</strong> pour crêpes, wraps ou pâtes maison) et <strong>1 pers.</strong> ou <strong>2 pers.</strong> puis appuie sur <strong>🔄 Proposer</strong>.
         </div>
       </div>
 
@@ -801,7 +920,7 @@
         </div>
         <div class="section-header">
           <h2>🎙️ Dictée Repas & Stock</h2>
-          <button class="btn-secondary" onclick="switchView('assistant', document.querySelectorAll('nav button')[1])">Plein écran</button>
+          <button class="btn-secondary" onclick="switchView('assistant', document.querySelectorAll('nav button')[2])">Plein écran</button>
         </div>
         <div class="widget-scroll-body">
           <div style="display:flex; gap:6px; margin-bottom:7px;">
@@ -846,7 +965,7 @@
         </div>
         <div class="section-header">
           <h2>🔄 Rachat Rapide (Top 3)</h2>
-          <button class="btn-secondary" onclick="switchView('history', document.querySelectorAll('nav button')[4])">Tout voir</button>
+          <button class="btn-secondary" onclick="switchView('history', document.querySelectorAll('nav button')[5])">Tout voir</button>
         </div>
         <div class="widget-scroll-body" id="dashQuickRebuy"></div>
       </div>
@@ -860,7 +979,7 @@
           <h2>🧊 Inventaire par Bibliothèque</h2>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <input type="text" id="inventorySearchInput" placeholder="🔍 Filtrer l'inventaire..." oninput="renderDashboard()" style="width:175px; padding:5px 9px; font-size:11.5px;" />
-            <button class="btn-secondary" onclick="switchView('history', document.querySelectorAll('nav button')[4])">✏️ Renommer</button>
+            <button class="btn-secondary" onclick="switchView('history', document.querySelectorAll('nav button')[5])">✏️ Renommer</button>
             <button class="btn-primary" onclick="openAddModal()">+ Ajouter un produit</button>
           </div>
         </div>
@@ -870,7 +989,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
             <span style="font-size:11.5px; font-weight:700; color:var(--text-muted);">🧂 Fond de placard permanent</span>
             <div style="display:flex; gap:4px;">
-              <input type="text" id="newPantryInput" placeholder="Ex: Curry..." style="width:120px; padding:4px 8px; font-size:11.5px;" onkeydown="if(event.key==='Enter') addPantryStaple()" />
+              <input type="text" id="newPantryInput" placeholder="Ex: Farine, Levure..." style="width:130px; padding:4px 8px; font-size:11.5px;" onkeydown="if(event.key==='Enter') addPantryStaple()" />
               <button class="btn-secondary" style="padding:4px 8px; font-size:11.5px;" onclick="addPantryStaple()">+ Ajouter</button>
             </div>
           </div>
@@ -882,7 +1001,44 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- ONGLET 2 : ASSISTANT VOCAL (REPAS & STOCK)                  -->
+  <!-- ONGLET 2 : CARNET DE RECETTES & ÉVALUATION STOCK IA       -->
+  <!-- ========================================================= -->
+  <section id="view-recipes" class="view">
+    <div class="card" style="margin-bottom:14px;">
+      <div class="section-header" style="margin-bottom:10px;">
+        <div>
+          <h2 style="font-size:14px; color:var(--text); text-transform:none; letter-spacing:0;">📖 Carnet de Recettes (Crêpes, Cannelés, Gâteaux, Wraps...)</h2>
+          <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+            Vérifie automatiquement ce qui est faisable avec ton stock, propose des alternatives et se lance en 1 clic.
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div class="people-toggle" id="bookPeopleToggle">
+            <button type="button" class="people-btn active" data-bpeople="1" onclick="setBookPeople(1)">1 pers.</button>
+            <button type="button" class="people-btn" data-bpeople="2" onclick="setBookPeople(2)">2 pers.</button>
+            <button type="button" class="people-btn" data-bpeople="4" onclick="setBookPeople(4)">4 pers.</button>
+          </div>
+          <button class="btn-primary" style="padding:8px 12px; font-size:12.5px;" onclick="openRecipeBuilderModal()">
+            + Nouvelle recette
+          </button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <div style="flex:1; min-width:200px;">
+          <input type="text" id="recipeSearchInput" placeholder="🔍 Rechercher une recette (ex: crêpes, cannelés, gâteau, wrap)..." oninput="renderRecipesBook()" />
+        </div>
+        <button class="btn-secondary" onclick="document.getElementById('recipeSearchInput').value=''; renderRecipesBook();">Réinitialiser</button>
+        <button class="btn-purple" onclick="evaluateAllRecipesWithAi()">✨ Réévaluer stock avec IA</button>
+      </div>
+      <div id="recipeBookAiStatus" style="font-size:11.5px; color:var(--accent); margin-top:6px;"></div>
+    </div>
+
+    <div class="recipes-grid" id="recipesBookGrid"></div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 3 : ASSISTANT VOCAL (REPAS & STOCK)                  -->
   <!-- ========================================================= -->
   <section id="view-assistant" class="view">
     <div class="grid-equal">
@@ -916,7 +1072,7 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- ONGLET 3 : COACH IA, PROFIL & COMBOS INTERCHANGEABLES     -->
+  <!-- ONGLET 4 : COACH IA, PROFIL & COMBOS INTERCHANGEABLES     -->
   <!-- ========================================================= -->
   <section id="view-coach" class="view">
     <div class="grid-2">
@@ -1058,7 +1214,7 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- ONGLET 4 : SCANNER UN TICKET                              -->
+  <!-- ONGLET 5 : SCANNER UN TICKET                              -->
   <!-- ========================================================= -->
   <section id="view-scanner" class="view">
     <div class="card" style="max-width:650px; margin:0 auto; text-align:center; padding:30px 20px;">
@@ -1077,7 +1233,7 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- ONGLET 5 : HISTORIQUE & ÉDITION DU STOCK                  -->
+  <!-- ONGLET 6 : HISTORIQUE & ÉDITION DU STOCK                  -->
   <!-- ========================================================= -->
   <section id="view-history" class="view">
     <div class="card" style="margin-bottom:16px; max-width:920px;">
@@ -1121,7 +1277,8 @@
       <div>
         <div class="card" style="margin-bottom:16px;">
           <div class="section-header">
-            <h2>🛒 Catalogue Habituel (Rachat 1 clic)</h2>
+            <h2>🛒 Catalogue Habituel & Sous-produits (Stock Global)</h2>
+            <button class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="openAddSubProductModal()">+ Sous-produit</button>
           </div>
           <div id="frequentProductsList"></div>
         </div>
@@ -1138,7 +1295,7 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- ONGLET 6 : CLÉ API & SAUVEGARDE PERMANENTE                -->
+  <!-- ONGLET 7 : CLÉ API & SAUVEGARDE PERMANENTE                -->
   <!-- ========================================================= -->
   <section id="view-settings" class="view">
     <div class="card" style="max-width:600px; margin:0 auto; display:flex; flex-direction:column; gap:12px;">
@@ -1180,25 +1337,94 @@
   </section>
 </main>
 
-<!-- BOUTON FLOTTANT AGENT IA POLYVALENT -->
-<button class="fab-agent" title="Agent IA KitchenOS" onclick="openAiAgentModal()">🤖</button>
+<!-- MINI BULLE DE DIALOGUE FLOTTANTE NON BLOQUANTE ("OK KITCHEN") -->
+<div class="agent-popover" id="agentPopover">
+  <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:6px;">
+    <div style="display:flex; align-items:center; gap:6px;">
+      <span style="font-size:16px;">🤖</span>
+      <strong style="font-size:13px; color:var(--accent);">Kitchen Assistant</strong>
+      <span id="agentLiveState" style="font-size:10.5px; color:var(--green); font-weight:700;"></span>
+    </div>
+    <div style="display:flex; gap:4px;">
+      <button class="btn-secondary" style="padding:3px 7px; font-size:10.5px;" onclick="clearAgentHistory()" title="Effacer">↺</button>
+      <button class="btn-secondary" style="padding:3px 7px; font-size:10.5px;" onclick="closeAiAgentPopover()">✕</button>
+    </div>
+  </div>
 
-<!-- MODALE AGENT IA POLYVALENT -->
-<div class="modal-backdrop" id="aiAgentModal">
+  <div class="agent-chat-feed" id="agentChatFeed">
+    <div class="agent-bubble ai">Dis <strong>« OK Kitchen »</strong> ou parle ici (ex. <em>« Renomme tomates en sauce tomate »</em>). Dis <strong>« Merci, c'est tout bon »</strong> pour fermer.</div>
+  </div>
+
+  <div style="display:flex; gap:5px; align-items:center;">
+    <button id="agentMicBtn" class="btn-mic" style="padding:6px 9px;" title="Parler maintenant" onclick="startManualAgentVoice()">🎙️</button>
+    <input type="text" id="agentPromptInput" placeholder="Parle ou écris..." style="padding:6px 9px; font-size:12px;" onkeydown="if(event.key==='Enter') runAiAgentCommand()" />
+    <button class="btn-primary" style="padding:6px 10px;" onclick="runAiAgentCommand()">OK</button>
+  </div>
+</div>
+
+<!-- BOUTON FLOTTANT ROBOT -->
+<button class="fab-agent" id="fabAgentBtn" title="Ouvrir Kitchen Assistant" onclick="toggleAiAgentPopover()">🤖</button>
+
+<!-- MODALE CRÉATION / ÉDITION DE RECETTE (URL, PHOTO, DICTÉE + RÉCAPITULATIF) -->
+<div class="modal-backdrop" id="recipeBuilderModal">
   <div class="modal wide">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <h3 style="margin:0; color:var(--accent);">🤖 Agent IA KitchenOS</h3>
-      <button class="btn-secondary" onclick="closeAiAgentModal()">✕</button>
+      <h3 id="builderModalTitle" style="margin:0;">📖 Nouvelle recette</h3>
+      <button class="btn-secondary" onclick="closeRecipeBuilderModal()">✕</button>
     </div>
-    <p style="margin:0; font-size:12.5px; color:var(--text-muted); line-height:1.45;">
-      Demande-lui tout et n'importe quoi : renommer un produit (<em>« renomme tomates en sauce tomate »</em>), modifier une quantité, ajouter un aliment, ou poser une question.
-    </p>
-    <div style="display:flex; gap:8px; align-items:center;">
-      <button id="agentMicBtn" class="btn-mic" onclick="toggleVoiceDictation('agentPromptInput', 'agentMicBtn')">🎙️ Dicter</button>
-      <input type="text" id="agentPromptInput" placeholder="Ex: Renomme tomates en sauce tomate..." onkeydown="if(event.key==='Enter') runAiAgentCommand()" />
-      <button class="btn-primary" onclick="runAiAgentCommand()">Envoyer</button>
+
+    <div style="background:var(--bg); border:1px solid var(--border); border-radius:11px; padding:12px;">
+      <label style="color:var(--accent); font-size:12.5px; margin-bottom:6px;">
+        ✨ Assistant de création IA (URL d'un site, Photo, ou Dictée / Texte)
+      </label>
+      <div style="display:grid; grid-template-columns: 1fr auto; gap:8px; margin-bottom:8px;">
+        <input type="url" id="recipeSourceUrl" placeholder="Colle l'URL d'une page de recette (ex: https://...)" />
+        <button class="btn-purple" onclick="extractRecipeFromUrl()">🔗 Extraire URL</button>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+        <input type="file" id="recipePhotoInput" accept="image/*" style="display:none;" onchange="extractRecipeFromPhoto(event)" />
+        <button class="btn-secondary" onclick="document.getElementById('recipePhotoInput').click()">📷 Analyser une photo</button>
+        <button id="builderMicBtn" class="btn-mic" onclick="toggleVoiceDictation('recipeSourceText', 'builderMicBtn', (t) => extractRecipeFromText(t))">🎙️ Dicter la recette</button>
+        <button class="btn-primary" onclick="extractRecipeFromText()">✨ Structurer avec l'IA</button>
+      </div>
+      <textarea id="recipeSourceText" rows="2" placeholder="Dicte ou écris tes idées, ingrédients et étapes (ex: recette de crêpes pour 2 avec 150g farine, 2 œufs, 300ml lait...)"></textarea>
+      <div id="recipeExtractStatus" style="font-size:11.5px; color:var(--accent); margin-top:6px;"></div>
     </div>
-    <div id="agentResultBox" style="font-size:13px; line-height:1.5;"></div>
+
+    <div style="border-top:1px solid var(--border); padding-top:10px;">
+      <div style="font-size:12px; font-weight:700; color:var(--green); margin-bottom:8px;">
+        📋 Récapitulatif de la recette (modifiable avant enregistrement)
+      </div>
+      <div style="display:grid; grid-template-columns: 2fr 1fr 1fr; gap:8px; margin-bottom:10px;">
+        <div>
+          <label>Titre de la recette</label>
+          <input type="text" id="recFormTitle" placeholder="Ex: Crêpes maison" />
+        </div>
+        <div>
+          <label>Temps / Cuisson</label>
+          <input type="text" id="recFormTime" placeholder="Ex: 20 min" />
+        </div>
+        <div>
+          <label>Portions de base</label>
+          <input type="number" id="recFormBaseServings" value="2" min="1" max="20" />
+        </div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label>Ingrédients (1 par ligne, format : Nom | Quantité de base | Bibliothèque)</label>
+        <textarea id="recFormIngredients" rows="5" placeholder="Farine | 150 g | Placard&#10;Œufs | 2 unités | Frigo&#10;Lait | 300 ml | Frigo"></textarea>
+      </div>
+
+      <div>
+        <label>Étapes de préparation</label>
+        <textarea id="recFormSteps" rows="4" placeholder="1. Mélanger...&#10;2. Verser..."></textarea>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn-secondary" onclick="closeRecipeBuilderModal()">Annuler</button>
+      <button class="btn-success" onclick="saveRecipeFromBuilder()">💾 Enregistrer la recette</button>
+    </div>
   </div>
 </div>
 
@@ -1210,16 +1436,32 @@
         <h3 id="recipeModalTitle" style="margin:0 0 4px 0; font-size:18px; color:var(--accent);">Recette</h3>
         <div id="recipeModalMeta" style="font-size:12.5px; color:var(--orange); font-weight:700;"></div>
       </div>
-      <button class="btn-secondary" onclick="closeRecipeModal()">✕</button>
+      <div style="display:flex; gap:6px;">
+        <button id="editCurrentRecipeBtn" class="btn-secondary" onclick="editActiveBookRecipe()">✏️ Modifier</button>
+        <button class="btn-secondary" onclick="closeRecipeModal()">✕</button>
+      </div>
     </div>
 
-    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-      <button id="startCookingBtn" class="btn-success" style="font-size:13px; padding:8px 14px;" onclick="startRecipeSession()">
-        👨‍🍳 Commencer la recette
-      </button>
-      <span id="cookingSessionHint" style="font-size:12px; color:var(--text-muted);">
-        Clique sur « Commencer la recette » pour déduire chaque aliment de ton stock au fur et à mesure.
-      </span>
+    <div id="recipeFeasibilityBanner" style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.45;"></div>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <button id="startCookingBtn" class="btn-success" style="font-size:13px; padding:8px 14px;" onclick="startRecipeSession()">
+          ▶ Lancer la recette
+        </button>
+        <span id="cookingSessionHint" style="font-size:12px; color:var(--text-muted);">
+          Clique sur « Lancer la recette » pour déduire chaque aliment de ton stock au fur et à mesure.
+        </span>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <label style="margin:0; font-size:11.5px;">Portions :</label>
+        <select id="modalServingsSelect" style="width:auto; padding:5px 8px;" onchange="onModalServingsChange()">
+          <option value="1">1 pers.</option>
+          <option value="2">2 pers.</option>
+          <option value="4">4 pers.</option>
+        </select>
+        <button class="btn-secondary" style="padding:5px 9px; font-size:11.5px;" onclick="scaleRecipeToAvailableStock()">📦 Adapter au stock</button>
+      </div>
     </div>
 
     <div>
@@ -1238,6 +1480,38 @@
 
     <div style="display:flex; justify-content:flex-end; gap:8px;">
       <button class="btn-secondary" onclick="closeRecipeModal()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE AJOUT SOUS-PRODUIT DANS LE CATALOGUE HABITUEL -->
+<div class="modal-backdrop" id="subProductModal">
+  <div class="modal" style="max-width:420px;">
+    <h3 style="margin:0;">+ Ajouter un sous-produit</h3>
+    <div>
+      <label>Produit parent (ex: Pâtes, Farine, Riz)</label>
+      <input type="text" id="subParentName" placeholder="Ex: Pâtes" />
+    </div>
+    <div>
+      <label>Sous-produit / variété (ex: Spaghetti, Penne, Fusilli)</label>
+      <input type="text" id="subChildName" placeholder="Ex: Spaghetti" />
+    </div>
+    <div>
+      <label>Quantité / stock actuel</label>
+      <input type="text" id="subChildQty" placeholder="Ex: 500 g" />
+    </div>
+    <div>
+      <label>Bibliothèque</label>
+      <select id="subChildLib">
+        <option value="Placard">Placard</option>
+        <option value="Frigo">Frigo</option>
+        <option value="Fruits & Légumes">Fruits & Légumes</option>
+        <option value="Congélateur">Congélateur</option>
+      </select>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn-secondary" onclick="closeSubProductModal()">Annuler</button>
+      <button class="btn-primary" onclick="confirmAddSubProduct()">Enregistrer</button>
     </div>
   </div>
 </div>
@@ -1361,8 +1635,52 @@
   const MASTER_CFG_KEY = "KITCHEN_OS_MASTER_CFG";
   const LIBRARIES = ["Frigo", "Fruits & Légumes", "Congélateur", "Placard"];
   const DEFAULT_PANTRY_STAPLES = [
-    "Huile d'olive", "Sel", "Poivre", "Ail", "Oignons",
-    "Herbes de Provence", "Moutarde", "Vinaigre", "Paprika", "Curry"
+    "Farine", "Huile d'olive", "Sel", "Poivre", "Sucre", "Levure",
+    "Ail", "Oignons", "Herbes de Provence", "Moutarde", "Vinaigre", "Paprika", "Curry"
+  ];
+
+  const DEFAULT_RECIPES = [
+    {
+      id: "rec_crepes",
+      titre: "Crêpes maison",
+      temps: "20 min",
+      baseServings: 2,
+      ingredients: [
+        { nom: "Farine", quantite: "150 g", lib: "Placard" },
+        { nom: "Œufs", quantite: "2 unités", lib: "Frigo" },
+        { nom: "Lait", quantite: "300 ml", lib: "Frigo" },
+        { nom: "Beurre", quantite: "20 g", lib: "Frigo" }
+      ],
+      etapes: "1. Verser la farine dans un saladier, faire un puits et ajouter les œufs.\n2. Incorporer progressivement le lait en fouettant pour éviter les grumeaux.\n3. Ajouter le beurre fondu, laisser reposer 10 min puis cuire dans une poêle chaude légèrement huilée."
+    },
+    {
+      id: "rec_canneles",
+      titre: "Cannelés croustillants",
+      temps: "55 min",
+      baseServings: 4,
+      ingredients: [
+        { nom: "Lait", quantite: "500 ml", lib: "Frigo" },
+        { nom: "Farine", quantite: "100 g", lib: "Placard" },
+        { nom: "Sucre", quantite: "200 g", lib: "Placard" },
+        { nom: "Œufs", quantite: "2 unités", lib: "Frigo" },
+        { nom: "Beurre", quantite: "50 g", lib: "Frigo" }
+      ],
+      etapes: "1. Faire bouillir le lait avec le beurre.\n2. Mélanger farine, sucre et œufs, puis verser le lait chaud en remuant.\n3. Verser dans les moules et cuire à four chaud jusqu'à obtenir une croûte dorée et un cœur moelleux."
+    },
+    {
+      id: "rec_gateau_yaourt",
+      titre: "Gâteau moelleux maison",
+      temps: "40 min",
+      baseServings: 4,
+      ingredients: [
+        { nom: "Farine", quantite: "200 g", lib: "Placard" },
+        { nom: "Sucre", quantite: "120 g", lib: "Placard" },
+        { nom: "Œufs", quantite: "3 unités", lib: "Frigo" },
+        { nom: "Produits laitiers frais", quantite: "125 g", lib: "Frigo" },
+        { nom: "Huile d'olive", quantite: "60 ml", lib: "Placard" }
+      ],
+      etapes: "1. Fouetter les œufs avec le sucre, puis incorporer le produit laitier et l'huile.\n2. Ajouter la farine progressivement jusqu'à obtenir une pâte lisse.\n3. Enfourner environ 30 min à 180°C."
+    }
   ];
 
   const DEFAULT_LAYOUT = {
@@ -1388,7 +1706,7 @@
 
   const INTERMARCHE_CONSTRAINT = `CONTRAINTE MAGASIN IMPÉRATIVE (INTERMARCHÉ DE PROXIMITÉ / FORMAT MOYEN) :
 Tous les ingrédients proposés doivent être courants et facilement trouvables dans un Intermarché de taille moyenne / proximité (Intermarché Express, Contact ou Super moyen).
-Utilise des références standards de supermarché français : blancs de poulet, steak haché, œufs, thon en boîte, sardines, jambon, lardons, saumon/colin surgelé, pâtes, riz, semoule, flocons d'avoine, pommes de terre, lentilles/pois chiches en conserve, légumes frais de saison standards, légumes surgelés (haricots verts, brocolis, poêlée), fromage blanc, skyr, yaourts nature, emmental râpé, feta, crème liquide, sauce tomate/coulis, moutarde, épices basiques (curry, paprika, herbes de Provence).
+Utilise des références standards de supermarché français : blancs de poulet, steak haché, œufs, thon en boîte, sardines, jambon, lardons, saumon/colin surgelé, pâtes, riz, semoule, flocons d'avoine, farine, pommes de terre, lentilles/pois chiches en conserve, légumes frais de saison standards, légumes surgelés (haricots verts, brocolis, poêlée), fromage blanc, skyr, yaourts nature, emmental râpé, feta, crème liquide, sauce tomate/coulis, moutarde, épices basiques (curry, paprika, herbes de Provence).
 INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.`;
 
   function loadInitialState() {
@@ -1407,18 +1725,16 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       if (!parsed.pantryStaples) {
         parsed.pantryStaples = DEFAULT_PANTRY_STAPLES.map(name => ({ name, active: true }));
       }
+      if (!parsed.recipes || parsed.recipes.length === 0) {
+        parsed.recipes = JSON.parse(JSON.stringify(DEFAULT_RECIPES));
+      }
       if (!parsed.comboFilters) {
-        parsed.comboFilters = {
-          lunch: true,
-          dinner: true,
-          breakfast: false,
-          macros: false,
-          batch: false
-        };
+        parsed.comboFilters = { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
       }
       if (!parsed.profile) parsed.profile = {};
       if (!parsed.profile.budget) parsed.profile.budget = 45;
       if (!parsed.profile.recipePeople) parsed.profile.recipePeople = 1;
+      if (!parsed.profile.bookPeople) parsed.profile.bookPeople = 2;
       if (!parsed.profile.novelty) {
         parsed.profile.novelty = "Équilibré avec 1 ou 2 produits de saison un peu originaux mais faciles à trouver dans un petit Intermarché (ex: patate douce, courge butternut, lentilles corail, pois chiches, feta, bacon fumé, moutarde à l'ancienne)";
       }
@@ -1429,6 +1745,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     return {
       inventaire: { "Frigo": [], "Fruits & Légumes": [], "Congélateur": [], "Placard": [] },
       pantryStaples: DEFAULT_PANTRY_STAPLES.map(name => ({ name, active: true })),
+      recipes: JSON.parse(JSON.stringify(DEFAULT_RECIPES)),
       comboFilters: { lunch: true, dinner: true, breakfast: false, macros: false, batch: false },
       tickets_historique: [],
       produits_historique: [],
@@ -1438,7 +1755,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       coach_chat_history: [],
       stats: { eaten: 0, wasted: 0 },
       profile: {
-        gender: "homme", age: "", height: "", weight: "", targetWeight: "", budget: 45, recipePeople: 1,
+        gender: "homme", age: "", height: "", weight: "", targetWeight: "", budget: 45, recipePeople: 1, bookPeople: 2,
         novelty: "Équilibré avec 1 ou 2 produits de saison un peu originaux mais faciles à trouver dans un petit Intermarché (ex: patate douce, courge butternut, lentilles corail, pois chiches, feta, bacon fumé, moutarde à l'ancienne)",
         activity: "Modérément actif (sport 1-2x/sem)", goalType: "Maintien & Équilibre santé",
         allergies: "", notes: ""
@@ -1467,6 +1784,8 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   let pendingPartial = null;
   let generatedQuickRecipes = [];
   let activeRecipeSession = null;
+  let editingRecipeId = null;
+  let expandedCatalogParents = new Set(["Pâtes"]);
   let aiMatchedIds = null;
 
   function getLocalIsoDate(dateObj) {
@@ -1504,9 +1823,42 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     if (state.consumption_history.length > 40) state.consumption_history.length = 40;
   }
 
-  function recordFrequentProduct(rawNom, quantite, lib, daysConservation = 7, preserveExact = false) {
+  function recordFrequentProduct(rawNom, quantite, lib, daysConservation = 7, preserveExact = false, parentCategory = null) {
     const cleanNom = preserveExact ? formatDisplayName(rawNom) : normalizeInventoryName(rawNom);
     if (!state.produits_historique) state.produits_historique = [];
+
+    const inferredParent = parentCategory || inferParentCategory(cleanNom);
+
+    if (inferredParent && inferredParent.toLowerCase() !== cleanNom.toLowerCase()) {
+      let parentEntry = state.produits_historique.find(p => p.nom.toLowerCase() === inferredParent.toLowerCase());
+      if (!parentEntry) {
+        parentEntry = {
+          nom: formatDisplayName(inferredParent),
+          quantite_habituelle: quantite || "1 unité",
+          bibliotheque_defaut: lib || "Placard",
+          duree_conservation_jours: daysConservation,
+          nombre_achats: 1,
+          subProducts: []
+        };
+        state.produits_historique.push(parentEntry);
+      }
+      if (!parentEntry.subProducts) parentEntry.subProducts = [];
+      const existingSub = parentEntry.subProducts.find(s => s.nom.toLowerCase() === cleanNom.toLowerCase());
+      if (existingSub) {
+        existingSub.quantite = quantite || existingSub.quantite;
+        existingSub.lib = lib || existingSub.lib;
+        existingSub.count = (existingSub.count || 1) + 1;
+      } else {
+        parentEntry.subProducts.push({
+          nom: cleanNom,
+          quantite: quantite || "1 unité",
+          lib: lib || parentEntry.bibliotheque_defaut || "Placard",
+          count: 1
+        });
+      }
+      return;
+    }
+
     const existing = state.produits_historique.find(p => p.nom.toLowerCase() === cleanNom.toLowerCase());
     if (existing) {
       existing.nombre_achats = (existing.nombre_achats || 1) + 1;
@@ -1518,9 +1870,18 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
         quantite_habituelle: quantite || "1 unité",
         bibliotheque_defaut: lib || "Frigo",
         duree_conservation_jours: daysConservation,
-        nombre_achats: 1
+        nombre_achats: 1,
+        subProducts: []
       });
     }
+  }
+
+  function inferParentCategory(name) {
+    const low = String(name || "").toLowerCase();
+    if (low.includes("spaghetti") || low.includes("penne") || low.includes("fusilli") || low.includes("coquillette") || low.includes("tagliatelle")) {
+      return "Pâtes";
+    }
+    return null;
   }
 
   // =========================================================
@@ -1646,6 +2007,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
     if (viewName === "history") renderStockEditor();
+    if (viewName === "recipes") renderRecipesBook();
   }
 
   function getDaysLeft(dateStr) {
@@ -1681,6 +2043,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     if (low.includes("thon")) return "Thon";
     if (low.includes("oeuf") || low.includes("œuf")) return "Œufs";
     if (low.includes("lait")) return "Lait";
+    if (low.includes("farine")) return "Farine";
     if (low.includes("emmental") || low.includes("râpé") || low.includes("rape")) return "Emmental râpé";
     if (low.includes("yaourt") || low.includes("skyr") || low.includes("fromage blanc")) return "Produits laitiers frais";
     if (low.includes("carotte")) return "Carottes";
@@ -1710,6 +2073,13 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
       totalVal += val;
     }
     return commonUnit !== null ? { value: +totalVal.toFixed(2), unit: commonUnit } : null;
+  }
+
+  function scaleQtyString(qtyStr, factor) {
+    const p = parseQtyNumberAndUnit(qtyStr);
+    if (!p || !isFinite(factor) || factor <= 0) return qtyStr;
+    const scaled = +(p.value * factor).toFixed(p.value * factor < 10 ? 1 : 0);
+    return p.unit ? `${scaled} ${p.unit}` : `${scaled}`;
   }
 
   function mergeOrAddInventoryItem(lib, rawNom, quantite, datePeremptionStr, preserveExactName = false) {
@@ -1757,6 +2127,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     renderDashboard();
     renderPantryStaples();
     renderAppleCalendarWidget();
+    renderRecipesBook();
     renderHistoryAndStats();
     renderStockEditor();
     renderProfileAndCoach();
@@ -1777,39 +2148,732 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   }
 
   // =========================================================
-  // AGENT IA FLOTTANT POLYVALENT (MODALE)
+  // CARNET DE RECETTES, ÉVALUATION STOCK & ALTERNATIVES
   // =========================================================
-  function openAiAgentModal() {
-    document.getElementById("aiAgentModal").classList.add("open");
-    setTimeout(() => document.getElementById("agentPromptInput").focus(), 60);
+  function setBookPeople(count) {
+    if (!state.profile) state.profile = {};
+    state.profile.bookPeople = count;
+    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+    renderRecipesBook();
   }
 
-  function closeAiAgentModal() {
-    document.getElementById("aiAgentModal").classList.remove("open");
+  function isIngredientAvailableInStockOrPantry(ingName) {
+    if (findMatchingInventoryItem(ingName)) return { ok: true, via: "stock" };
+    const low = String(ingName || "").toLowerCase();
+    const activeStaples = (state.pantryStaples || []).filter(s => s.active).map(s => s.name.toLowerCase());
+    const foundStaple = activeStaples.some(st => low.includes(st) || st.includes(low));
+    if (foundStaple) return { ok: true, via: "placard" };
+    return { ok: false, via: null };
   }
 
-  async function runAiAgentCommand() {
+  function evaluateRecipeLocally(recipe) {
+    if (recipe.aiEvaluation) return recipe.aiEvaluation;
+    const missing = [];
+    (recipe.ingredients || []).forEach(ing => {
+      const check = isIngredientAvailableInStockOrPantry(ing.nom);
+      if (!check.ok) missing.push(ing.nom);
+    });
+
+    if (missing.length === 0) {
+      return {
+        status: "faisable",
+        badgeText: "✅ Faisable",
+        badgeClass: "ok",
+        summary: "Tous les ingrédients sont disponibles dans ton stock ou ton fond de placard."
+      };
+    }
+    if (missing.length <= 2) {
+      return {
+        status: "alternative",
+        badgeText: "🔄 Alternative possible",
+        badgeClass: "alt",
+        summary: `Il manque : ${missing.join(", ")}. Peut être adapté selon ton stock.`
+      };
+    }
+    return {
+      status: "pas_faisable",
+      badgeText: "⚠️ Pas faisable",
+      badgeClass: "urgent",
+      summary: `Il manque : ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? "..." : ""}.`
+    };
+  }
+
+  function renderRecipesBook() {
+    const grid = document.getElementById("recipesBookGrid");
+    if (!grid) return;
+
+    const bookPeople = (state.profile && state.profile.bookPeople) || 2;
+    document.querySelectorAll("#bookPeopleToggle .people-btn").forEach(btn => {
+      btn.classList.toggle("active", parseInt(btn.dataset.bpeople, 10) === bookPeople);
+    });
+
+    const q = (document.getElementById("recipeSearchInput")?.value || "").trim().toLowerCase();
+    const list = (state.recipes || []).filter(r => {
+      if (!q) return true;
+      const inTitle = (r.titre || "").toLowerCase().includes(q);
+      const inIngs = (r.ingredients || []).some(i => (i.nom || "").toLowerCase().includes(q));
+      const inSteps = (r.etapes || "").toLowerCase().includes(q);
+      return inTitle || inIngs || inSteps;
+    });
+
+    if (list.length === 0) {
+      grid.innerHTML = `<div class="card" style="grid-column:1/-1; color:var(--text-muted);">Aucune recette trouvée. Clique sur <strong>+ Nouvelle recette</strong> pour en ajouter une.</div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(rec => {
+      const evalRes = evaluateRecipeLocally(rec);
+      const baseServ = rec.baseServings || 2;
+      const factor = bookPeople / baseServ;
+      const ingPreview = (rec.ingredients || []).slice(0, 4).map(i => `${i.nom} (${scaleQtyString(i.quantite, factor)})`).join(", ");
+
+      return `
+        <div class="recipe-book-card">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
+              <div style="font-weight:800; font-size:15px; color:var(--text); cursor:pointer;" onclick="openBookRecipeModal('${rec.id}', ${bookPeople})">${rec.titre}</div>
+              <span class="badge ${evalRes.badgeClass}">${evalRes.badgeText}</span>
+            </div>
+            <div style="font-size:11.5px; color:var(--orange); font-weight:700; margin-bottom:6px;">
+              ⏱️ ${rec.temps || "20 min"} · 👥 ${bookPeople} pers.
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); margin-bottom:8px; line-height:1.4;">
+              ${evalRes.summary}
+            </div>
+            <div style="font-size:11.5px; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:7px 9px;">
+              🥗 ${ingPreview}${(rec.ingredients || []).length > 4 ? "…" : ""}
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; pt:4px; flex-wrap:wrap;">
+            <div style="display:flex; gap:6px;">
+              <button class="btn-success" onclick="launchBookRecipeDirectly('${rec.id}', ${bookPeople})">▶ Lancer</button>
+              <button class="btn-secondary" onclick="openBookRecipeModal('${rec.id}', ${bookPeople})">Détails</button>
+            </div>
+            <button class="btn-secondary" style="padding:5px 8px; font-size:11px;" onclick="openRecipeBuilderModal('${rec.id}')">✏️ Modifier</button>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  async function evaluateAllRecipesWithAi() {
+    const statusEl = document.getElementById("recipeBookAiStatus");
+    if (!config.apiKey.trim()) {
+      statusEl.textContent = "Évaluation locale mise à jour (ajoute une clé API dans ⚙️ pour l'analyse IA des alternatives).";
+      (state.recipes || []).forEach(r => { delete r.aiEvaluation; });
+      renderRecipesBook();
+      return;
+    }
+
+    statusEl.textContent = "⏳ Analyse du stock et des alternatives par l'IA...";
+    const prompt = `Stock & fond de placard actuel :
+${getStockSummaryText()}
+
+Recettes à évaluer :
+${JSON.stringify((state.recipes || []).map(r => ({ id: r.id, titre: r.titre, ingredients: r.ingredients })))}
+
+Pour chaque recette, évalue si elle est faisable avec le stock/placard actuel :
+- status : "faisable" | "alternative" | "pas_faisable"
+- badgeText : "✅ Faisable" | "🔄 Alternative possible" | "⚠️ Pas faisable"
+- badgeClass : "ok" | "alt" | "urgent"
+- summary : 1 phrase courte expliquant ce qui est dispo, ce qui manque, ou l'alternative possible.
+
+Réponds UNIQUEMENT en JSON strict :
+{
+  "evaluations": [
+    { "id": "rec_...", "status": "faisable", "badgeText": "✅ Faisable", "badgeClass": "ok", "summary": "..." }
+  ]
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      (parsed.evaluations || []).forEach(ev => {
+        const target = (state.recipes || []).find(r => r.id === ev.id);
+        if (target) target.aiEvaluation = ev;
+      });
+      saveState();
+      statusEl.textContent = "✅ Évaluation IA terminée !";
+    } catch (e) {
+      statusEl.textContent = `⚠️ ${e.message}`;
+    }
+  }
+
+  function openBookRecipeModal(recipeId, servings = 2) {
+    const rec = (state.recipes || []).find(r => r.id === recipeId);
+    if (!rec) return;
+
+    const baseServ = rec.baseServings || 2;
+    const factor = servings / baseServ;
+
+    activeRecipeSession = {
+      bookRecipeId: rec.id,
+      baseServings: baseServ,
+      servings,
+      started: false,
+      recipe: {
+        titre: rec.titre,
+        temps: rec.temps || "20 min",
+        people: servings,
+        etapes: rec.etapes || ""
+      },
+      ingredients: (rec.ingredients || []).map((ing, i) => ({
+        idx: i,
+        nom: ing.nom,
+        baseQuantite: ing.quantite || "",
+        quantite: scaleQtyString(ing.quantite || "", factor),
+        lib: ing.lib || "Placard",
+        taken: false
+      }))
+    };
+
+    document.getElementById("modalServingsSelect").value = String(servings);
+    document.getElementById("editCurrentRecipeBtn").style.display = "inline-flex";
+    renderRecipeModal();
+    document.getElementById("recipeDetailModal").classList.add("open");
+  }
+
+  function launchBookRecipeDirectly(recipeId, servings = 2) {
+    openBookRecipeModal(recipeId, servings);
+    if (activeRecipeSession) {
+      activeRecipeSession.started = true;
+      renderRecipeModal();
+    }
+  }
+
+  function onModalServingsChange() {
+    if (!activeRecipeSession || !activeRecipeSession.bookRecipeId) return;
+    const newServ = parseInt(document.getElementById("modalServingsSelect").value, 10) || 2;
+    const rec = (state.recipes || []).find(r => r.id === activeRecipeSession.bookRecipeId);
+    if (!rec) return;
+    const factor = newServ / (rec.baseServings || 2);
+    activeRecipeSession.servings = newServ;
+    activeRecipeSession.recipe.people = newServ;
+    activeRecipeSession.ingredients = activeRecipeSession.ingredients.map(ing => ({
+      ...ing,
+      quantite: scaleQtyString(ing.baseQuantite || ing.quantite, factor)
+    }));
+    renderRecipeModal();
+  }
+
+  function scaleRecipeToAvailableStock() {
+    if (!activeRecipeSession) return;
+    let maxRatio = 1;
+    let foundComparable = false;
+
+    activeRecipeSession.ingredients.forEach(ing => {
+      const match = findMatchingInventoryItem(ing.nom);
+      if (match) {
+        const stockP = parseQtyNumberAndUnit(match.item.quantite);
+        const reqP = parseQtyNumberAndUnit(ing.quantite);
+        if (stockP && reqP && stockP.unit === reqP.unit && reqP.value > 0) {
+          const ratio = stockP.value / reqP.value;
+          if (!foundComparable || ratio < maxRatio) {
+            maxRatio = ratio;
+            foundComparable = true;
+          }
+        }
+      }
+    });
+
+    if (!foundComparable) {
+      alert("Aucune quantité comparable en stock n'a été trouvée pour ajuster automatiquement.");
+      return;
+    }
+
+    const clampedRatio = Math.max(0.25, Math.min(2, +maxRatio.toFixed(2)));
+    activeRecipeSession.ingredients = activeRecipeSession.ingredients.map(ing => ({
+      ...ing,
+      quantite: scaleQtyString(ing.quantite, clampedRatio)
+    }));
+    activeRecipeSession.recipe.people = `${+(activeRecipeSession.servings * clampedRatio).toFixed(1)} pers. (ajusté stock)`;
+    renderRecipeModal();
+  }
+
+  function editActiveBookRecipe() {
+    if (!activeRecipeSession || !activeRecipeSession.bookRecipeId) return;
+    const recId = activeRecipeSession.bookRecipeId;
+    closeRecipeModal();
+    openRecipeBuilderModal(recId);
+  }
+
+  // =========================================================
+  // CRÉATION / ÉDITION DE RECETTE (URL, PHOTO, DICTÉE + RÉCAP)
+  // =========================================================
+  function openRecipeBuilderModal(recipeId = null) {
+    editingRecipeId = recipeId || null;
+    document.getElementById("recipeExtractStatus").textContent = "";
+    document.getElementById("recipeSourceUrl").value = "";
+    document.getElementById("recipeSourceText").value = "";
+
+    if (recipeId) {
+      const rec = (state.recipes || []).find(r => r.id === recipeId);
+      if (!rec) return;
+      document.getElementById("builderModalTitle").textContent = `✏️ Modifier — ${rec.titre}`;
+      document.getElementById("recFormTitle").value = rec.titre || "";
+      document.getElementById("recFormTime").value = rec.temps || "";
+      document.getElementById("recFormBaseServings").value = rec.baseServings || 2;
+      document.getElementById("recFormIngredients").value = (rec.ingredients || [])
+        .map(i => `${i.nom} | ${i.quantite} | ${i.lib || "Placard"}`).join("\n");
+      document.getElementById("recFormSteps").value = rec.etapes || "";
+    } else {
+      document.getElementById("builderModalTitle").textContent = "📖 Nouvelle recette";
+      document.getElementById("recFormTitle").value = "";
+      document.getElementById("recFormTime").value = "20 min";
+      document.getElementById("recFormBaseServings").value = "2";
+      document.getElementById("recFormIngredients").value = "";
+      document.getElementById("recFormSteps").value = "";
+    }
+
+    document.getElementById("recipeBuilderModal").classList.add("open");
+  }
+
+  function closeRecipeBuilderModal() {
+    editingRecipeId = null;
+    document.getElementById("recipeBuilderModal").classList.remove("open");
+  }
+
+  function populateRecipeBuilderFromParsed(data) {
+    if (data.titre) document.getElementById("recFormTitle").value = data.titre;
+    if (data.temps) document.getElementById("recFormTime").value = data.temps;
+    if (data.baseServings) document.getElementById("recFormBaseServings").value = data.baseServings;
+    if (Array.isArray(data.ingredients) && data.ingredients.length > 0) {
+      document.getElementById("recFormIngredients").value = data.ingredients
+        .map(i => `${i.nom} | ${i.quantite || "1 unité"} | ${LIBRARIES.includes(i.lib) ? i.lib : "Placard"}`)
+        .join("\n");
+    }
+    if (data.etapes) document.getElementById("recFormSteps").value = data.etapes;
+  }
+
+  async function extractRecipeFromUrl() {
+    const url = document.getElementById("recipeSourceUrl").value.trim();
+    const statusEl = document.getElementById("recipeExtractStatus");
+    if (!url) return;
+    statusEl.textContent = "⏳ Extraction de la recette depuis l'URL...";
+
+    const prompt = `Extrais ou génère la fiche recette complète correspondant à cette URL : ${url}.
+Réponds UNIQUEMENT en JSON strict :
+{
+  "titre": "Nom de la recette",
+  "temps": "Ex: 25 min",
+  "baseServings": 2,
+  "ingredients": [
+    { "nom": "Ingrédient", "quantite": "Quantité", "lib": "Frigo | Fruits & Légumes | Congélateur | Placard" }
+  ],
+  "etapes": "Étapes détaillées"
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      populateRecipeBuilderFromParsed(parsed);
+      statusEl.textContent = "✅ Récapitulatif rempli depuis l'URL. Vérifie et clique sur Enregistrer.";
+    } catch (e) {
+      statusEl.textContent = `⚠️ ${e.message}`;
+    }
+  }
+
+  async function extractRecipeFromPhoto(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const statusEl = document.getElementById("recipeExtractStatus");
+    statusEl.textContent = "⏳ Analyse de la photo par l'IA...";
+
+    try {
+      const imgPayload = await prepareImageBase64(file);
+      const prompt = `Analyse cette photo (recette écrite, livre de cuisine ou plat) et extrais une fiche recette structurée.
+Réponds UNIQUEMENT en JSON strict :
+{
+  "titre": "Nom de la recette",
+  "temps": "Ex: 20 min",
+  "baseServings": 2,
+  "ingredients": [
+    { "nom": "Ingrédient", "quantite": "Quantité", "lib": "Frigo | Fruits & Légumes | Congélateur | Placard" }
+  ],
+  "etapes": "Étapes détaillées"
+}`;
+      const raw = await callGemini([
+        { text: prompt },
+        { inline_data: { mime_type: imgPayload.mime, data: imgPayload.data } }
+      ], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      populateRecipeBuilderFromParsed(parsed);
+      statusEl.textContent = "✅ Photo analysée ! Vérifie le récapitulatif et clique sur Enregistrer.";
+    } catch (e) {
+      statusEl.textContent = `⚠️ ${e.message}`;
+    }
+    event.target.value = "";
+  }
+
+  async function extractRecipeFromText(forcedText = null) {
+    const txt = (typeof forcedText === "string" ? forcedText : document.getElementById("recipeSourceText").value).trim();
+    const statusEl = document.getElementById("recipeExtractStatus");
+    if (!txt) return;
+    statusEl.textContent = "⏳ Complétion et structuration de la recette par l'IA...";
+
+    const prompt = `Complète et structure cette recette à partir de la dictée ou du texte suivant : "${txt}".
+Réponds UNIQUEMENT en JSON strict :
+{
+  "titre": "Nom de la recette",
+  "temps": "Ex: 20 min",
+  "baseServings": 2,
+  "ingredients": [
+    { "nom": "Ingrédient", "quantite": "Quantité", "lib": "Frigo | Fruits & Légumes | Congélateur | Placard" }
+  ],
+  "etapes": "Étapes détaillées"
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      populateRecipeBuilderFromParsed(parsed);
+      statusEl.textContent = "✅ Recette complétée par l'IA. Ajuste si besoin puis clique sur Enregistrer.";
+    } catch (e) {
+      statusEl.textContent = `⚠️ ${e.message}`;
+    }
+  }
+
+  function saveRecipeFromBuilder() {
+    const titre = formatDisplayName(document.getElementById("recFormTitle").value);
+    const temps = document.getElementById("recFormTime").value.trim() || "20 min";
+    const baseServings = parseInt(document.getElementById("recFormBaseServings").value, 10) || 2;
+    const etapes = document.getElementById("recFormSteps").value.trim();
+
+    const ingLines = document.getElementById("recFormIngredients").value
+      .split("\n")
+      .map(l => l.trim())
+      .filter(Boolean);
+
+    const ingredients = ingLines.map(line => {
+      const parts = line.split("|").map(p => p.trim());
+      return {
+        nom: formatDisplayName(parts[0] || "Ingrédient"),
+        quantite: parts[1] || "1 unité",
+        lib: LIBRARIES.includes(parts[2]) ? parts[2] : "Placard"
+      };
+    });
+
+    if (!titre) {
+      alert("Indique au moins un titre de recette.");
+      return;
+    }
+
+    if (!state.recipes) state.recipes = [];
+
+    if (editingRecipeId) {
+      const existing = state.recipes.find(r => r.id === editingRecipeId);
+      if (existing) {
+        existing.titre = titre;
+        existing.temps = temps;
+        existing.baseServings = baseServings;
+        existing.ingredients = ingredients;
+        existing.etapes = etapes;
+        delete existing.aiEvaluation;
+      }
+    } else {
+      state.recipes.unshift({
+        id: `rec_${Date.now()}`,
+        titre,
+        temps,
+        baseServings,
+        ingredients,
+        etapes
+      });
+    }
+
+    closeRecipeBuilderModal();
+    saveState();
+  }
+
+  // =========================================================
+  // "OK KITCHEN" (RÉVEIL VOCAL FAÇON SIRI + BULLE NON BLOQUANTE)
+  // =========================================================
+  let wakeWordEnabled = false;
+  let agentDialogOpen = false;
+  let siriRecognition = null;
+  let isProcessingAgentTurn = false;
+
+  const WAKE_TRIGGERS = ["ok kitchen", "okay kitchen", "ok cuisine", "hey kitchen", "dis kitchen", "ok kitch"];
+  const CLOSE_TRIGGERS = [
+    "merci tu peux fermer", "tu peux fermer", "c'est tout bon", "c est tout bon",
+    "parfait merci", "merci beaucoup", "ferme la fenêtre", "ferme la fenetre",
+    "merci c'est bon", "merci c est bon", "au revoir", "stop", "merci"
+  ];
+
+  function playWakeChime(isOpening = true) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(isOpening ? 660 : 520, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(isOpening ? 990 : 390, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.18);
+    } catch (e) {}
+  }
+
+  function updateWakeUi() {
+    const wakeBtn = document.getElementById("wakeWordBtn");
+    const fabBtn = document.getElementById("fabAgentBtn");
+    const liveBadge = document.getElementById("agentLiveState");
+
+    if (wakeBtn) {
+      wakeBtn.classList.remove("listening", "active-chat");
+      if (agentDialogOpen && wakeWordEnabled) {
+        wakeBtn.classList.add("active-chat");
+        wakeBtn.textContent = "🎙️ En discussion...";
+      } else if (wakeWordEnabled) {
+        wakeBtn.classList.add("listening");
+        wakeBtn.textContent = "👂 « OK Kitchen » : On";
+      } else {
+        wakeBtn.textContent = "👂 « OK Kitchen » : Off";
+      }
+    }
+
+    if (fabBtn) {
+      fabBtn.classList.toggle("siri-awake", agentDialogOpen || wakeWordEnabled);
+    }
+
+    if (liveBadge) {
+      if (isProcessingAgentTurn) liveBadge.textContent = "⏳ Traitement...";
+      else if (wakeWordEnabled && agentDialogOpen) liveBadge.textContent = "● Écoute active";
+      else if (wakeWordEnabled) liveBadge.textContent = "● Veille OK Kitchen";
+      else liveBadge.textContent = "";
+    }
+  }
+
+  function toggleAiAgentPopover() {
+    if (agentDialogOpen) closeAiAgentPopover();
+    else openAiAgentPopover(false);
+  }
+
+  function openAiAgentPopover(fromVoice = false) {
+    agentDialogOpen = true;
+    document.getElementById("agentPopover").classList.add("open");
+    if (fromVoice) playWakeChime(true);
+    updateWakeUi();
+    if (!fromVoice) {
+      setTimeout(() => document.getElementById("agentPromptInput").focus(), 60);
+    }
+  }
+
+  function closeAiAgentPopover(fromVoice = false) {
+    agentDialogOpen = false;
+    document.getElementById("agentPopover").classList.remove("open");
+    if (fromVoice) playWakeChime(false);
+    updateWakeUi();
+  }
+
+  function clearAgentHistory() {
+    document.getElementById("agentChatFeed").innerHTML = `
+      <div class="agent-bubble ai">Discussion effacée. Dis <strong>« OK Kitchen »</strong> ou écris ta demande.</div>`;
+  }
+
+  function appendAgentBubble(sender, html) {
+    const feed = document.getElementById("agentChatFeed");
+    if (!feed) return;
+    const div = document.createElement("div");
+    div.className = `agent-bubble ${sender}`;
+    div.innerHTML = html;
+    feed.appendChild(div);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function matchesCloseCommand(transcriptLower) {
+    const cleaned = transcriptLower.replace(/[.,!?]/g, "").trim();
+    if (cleaned === "merci" || cleaned === "stop" || cleaned === "ferme") return true;
+    return CLOSE_TRIGGERS.some(phrase => cleaned.includes(phrase));
+  }
+
+  function extractWakePayload(transcriptRaw) {
+    const low = transcriptRaw.toLowerCase();
+    for (const trig of WAKE_TRIGGERS) {
+      const idx = low.indexOf(trig);
+      if (idx !== -1) {
+        const after = transcriptRaw.slice(idx + trig.length).replace(/^[\s,.:;!?-]+/, "").trim();
+        return { triggered: true, remainder: after };
+      }
+    }
+    return { triggered: false, remainder: "" };
+  }
+
+  function toggleWakeWordMode() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert("La reconnaissance vocale continue n'est pas supportée sur ce navigateur. Utilise le bouton micro du clavier.");
+      return;
+    }
+
+    wakeWordEnabled = !wakeWordEnabled;
+    if (wakeWordEnabled) {
+      startContinuousSiriLoop();
+    } else if (siriRecognition) {
+      try { siriRecognition.stop(); } catch (e) {}
+      siriRecognition = null;
+    }
+    updateWakeUi();
+  }
+
+  function startContinuousSiriLoop() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec || !wakeWordEnabled) return;
+
+    if (siriRecognition) {
+      try { siriRecognition.stop(); } catch (e) {}
+    }
+
+    siriRecognition = new SpeechRec();
+    siriRecognition.lang = "fr-FR";
+    siriRecognition.continuous = false;
+    siriRecognition.interimResults = false;
+
+    siriRecognition.onresult = async (event) => {
+      const transcript = (event.results[0][0].transcript || "").trim();
+      if (!transcript || isProcessingAgentTurn) return;
+      const low = transcript.toLowerCase();
+
+      if (!agentDialogOpen) {
+        const wake = extractWakePayload(transcript);
+        if (wake.triggered) {
+          openAiAgentPopover(true);
+          if (wake.remainder) {
+            if (matchesCloseCommand(wake.remainder.toLowerCase())) {
+              appendAgentBubble("ai", "Avec plaisir ! À tout de suite 👋");
+              setTimeout(() => closeAiAgentPopover(true), 900);
+            } else {
+              await runAiAgentCommand(wake.remainder);
+            }
+          } else {
+            appendAgentBubble("ai", "Je t'écoute 👋 Que veux-tu faire ?");
+          }
+        }
+        return;
+      }
+
+      if (matchesCloseCommand(low)) {
+        appendAgentBubble("user", transcript);
+        appendAgentBubble("ai", "C'est noté, je ferme la fenêtre. À tout à l'heure !");
+        setTimeout(() => closeAiAgentPopover(true), 950);
+        return;
+      }
+
+      const wake = extractWakePayload(transcript);
+      const cleanQuery = wake.triggered ? (wake.remainder || "") : transcript;
+      if (cleanQuery) {
+        await runAiAgentCommand(cleanQuery);
+      }
+    };
+
+    siriRecognition.onend = () => {
+      if (wakeWordEnabled) {
+        setTimeout(() => {
+          if (wakeWordEnabled) startContinuousSiriLoop();
+        }, 250);
+      }
+      updateWakeUi();
+    };
+
+    siriRecognition.onerror = () => {
+      if (wakeWordEnabled) {
+        setTimeout(() => {
+          if (wakeWordEnabled) startContinuousSiriLoop();
+        }, 800);
+      }
+    };
+
+    try {
+      siriRecognition.start();
+    } catch (e) {}
+    updateWakeUi();
+  }
+
+  function startManualAgentVoice() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert("Utilise le bouton micro du clavier Apple dans le champ texte.");
+      return;
+    }
+
+    if (wakeWordEnabled && siriRecognition) {
+      try { siriRecognition.stop(); } catch (e) {}
+    }
+
+    const micBtn = document.getElementById("agentMicBtn");
+    const rec = new SpeechRec();
+    rec.lang = "fr-FR";
+    rec.continuous = false;
+
+    rec.onstart = () => {
+      micBtn.classList.add("recording");
+      micBtn.textContent = "⏹️";
+    };
+
+    rec.onresult = async (e) => {
+      const transcript = (e.results[0][0].transcript || "").trim();
+      if (!transcript) return;
+      if (matchesCloseCommand(transcript.toLowerCase())) {
+        appendAgentBubble("user", transcript);
+        appendAgentBubble("ai", "Avec plaisir ! À tout de suite 👋");
+        setTimeout(() => closeAiAgentPopover(true), 900);
+        return;
+      }
+      await runAiAgentCommand(transcript);
+    };
+
+    rec.onend = () => {
+      micBtn.classList.remove("recording");
+      micBtn.textContent = "🎙️";
+      if (wakeWordEnabled) startContinuousSiriLoop();
+    };
+
+    rec.start();
+  }
+
+  async function runAiAgentCommand(forcedText = null) {
     const inputEl = document.getElementById("agentPromptInput");
-    const resBox = document.getElementById("agentResultBox");
-    const promptText = inputEl.value.trim();
+    const promptText = (typeof forcedText === "string" ? forcedText : inputEl.value).trim();
     if (!promptText) return;
 
-    resBox.innerHTML = `<div style="color:var(--accent);">⏳ L'Agent IA traite ta demande...</div>`;
-    const todayStr = getLocalIsoDate(new Date());
+    if (matchesCloseCommand(promptText.toLowerCase())) {
+      inputEl.value = "";
+      appendAgentBubble("user", promptText);
+      appendAgentBubble("ai", "Avec plaisir ! À tout de suite 👋");
+      setTimeout(() => closeAiAgentPopover(true), 800);
+      return;
+    }
 
+    inputEl.value = "";
+    appendAgentBubble("user", promptText);
+
+    isProcessingAgentTurn = true;
+    updateWakeUi();
+
+    const feed = document.getElementById("agentChatFeed");
+    const loadingBubble = document.createElement("div");
+    loadingBubble.className = "agent-bubble ai";
+    loadingBubble.innerHTML = "⏳ <em>Je m'en occupe...</em>";
+    feed.appendChild(loadingBubble);
+    feed.scrollTop = feed.scrollHeight;
+
+    const todayStr = getLocalIsoDate(new Date());
     const prompt = `Date d'aujourd'hui : ${todayStr}.
 Inventaire actuel (JSON) : ${JSON.stringify(state.inventaire)}
 Fond de placard actif : ${getActivePantryText()}
 Saison : ${getCurrentSeasonContext()}
 Demande de l'utilisateur : "${promptText}"
 
-Tu es un agent IA personnel intégré à KitchenOS.
+Tu es Kitchen Assistant, un agent vocal rapide et concis intégré à KitchenOS.
 Si la demande concerne le stock (renommer un produit, corriger son nom comme "Sauce tomate", modifier quantité/péremption/bibliothèque, ajouter ou retirer un aliment), renvoie des "stock_actions" précises.
-Si la demande est une question générale ou une demande de conseil/recette/idée, réponds dans "reponse_texte".
+Si la demande est une question générale ou une demande d'idée/recette/conseil, réponds brièvement dans "reponse_texte" (2 à 3 phrases max pour rester fluide à lire ou écouter).
 
 Renvoie UNIQUEMENT un JSON strict :
 {
-  "reponse_texte": "Réponse claire et directe",
+  "reponse_texte": "Réponse courte et naturelle",
   "stock_actions": [
     {
       "type": "update" | "delete" | "add",
@@ -1849,20 +2913,21 @@ Renvoie UNIQUEMENT un JSON strict :
             recordFrequentProduct(cleanNom, act.nouvelle_quantite || "1 unité", lib, 7, true);
           }
         });
-        if (state.weeklyPlan) markPlanOutOfSync(`Stock mis à jour par l'Agent IA : ${promptText}`);
+        if (state.weeklyPlan) markPlanOutOfSync(`Stock mis à jour : ${promptText}`);
         saveState();
       }
 
-      const actionsHtml = actions.length > 0
-        ? `<div style="margin-top:8px; padding:8px; background:var(--green-soft); border:1px solid var(--green); border-radius:9px; color:var(--green); font-size:12px;">
-             ✓ Stock mis à jour : ${actions.map(a => `${formatDisplayName(a.nom)} (${a.explication || a.type})`).join(" · ")}
-           </div>`
+      const badgeUpdate = actions.length > 0
+        ? `<div style="margin-top:4px; color:var(--green); font-size:11px; font-weight:700;">✓ ${actions.map(a => `${formatDisplayName(a.nom)} (${a.explication || a.type})`).join(" · ")}</div>`
         : "";
 
-      resBox.innerHTML = `<div class="msg ai">${String(parsed.reponse_texte || "").replace(/\n/g, "<br>")}</div>${actionsHtml}`;
-      inputEl.value = "";
+      loadingBubble.innerHTML = `${String(parsed.reponse_texte || "").replace(/\n/g, "<br>")}${badgeUpdate}`;
+      feed.scrollTop = feed.scrollHeight;
     } catch (err) {
-      resBox.innerHTML = `<div style="color:var(--red);">⚠️ ${err.message}</div>`;
+      loadingBubble.innerHTML = `<span style="color:var(--red);">⚠️ ${err.message}</span>`;
+    } finally {
+      isProcessingAgentTurn = false;
+      updateWakeUi();
     }
   }
 
@@ -2910,7 +3975,7 @@ Renvoie UNIQUEMENT un objet JSON strict :
   }
 
   // =========================================================
-  // CHEF IA (FOND DE TIROIR STRICT + 1 OU 2 PERS + FICHE INTERACTIVE)
+  // CHEF IA (BASES MAISON / WRAPS / FOND DE TIROIR + FICHE)
   // =========================================================
   function setRecipePeople(count) {
     if (!state.profile) state.profile = {};
@@ -2955,6 +4020,8 @@ Renvoie UNIQUEMENT un objet JSON strict :
     const box = document.getElementById("quickRecipeBox");
     const people = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
     const isFondDeTiroir = selectedMood.toLowerCase().includes("fond de tiroir");
+    const isBasesMaison = selectedMood.toLowerCase().includes("bases");
+
     box.innerHTML = `⏳ <em>${isFondDeTiroir ? "Vérification stricte de ton stock existant" : "Calcul des recettes"} pour ${people} personne${people > 1 ? "s" : ""}...</em>`;
 
     const seasonContext = getCurrentSeasonContext();
@@ -2962,9 +4029,12 @@ Renvoie UNIQUEMENT un objet JSON strict :
       ? `MODE STRICT "FOND DE TIROIR" :
 Tu dois composer les recettes UNIQUEMENT à partir des produits présents dans le STOCK ACTUEL et le FOND DE PLACARD PERMANENT ACTIF ci-dessous.
 INTERDICTION ABSOLUE d'inventer ou d'ajouter un ingrédient qui n'est pas dans ce stock ou ce fond de placard actif (sauf l'eau du robinet).
-Ne dépasse jamais les quantités disponibles et adapte les portions pour ${people} personne${people > 1 ? "s" : ""}.
-Si le stock ne permet pas une recette complète, dis-le clairement au lieu d'inventer un ingrédient.`
-      : `Saison actuelle : ${seasonContext}
+Ne dépasse jamais les quantités disponibles et adapte les portions pour ${people} personne${people > 1 ? "s" : ""}.`
+      : isBasesMaison
+        ? `MODE "PRÉPARATIONS & BASES MAISON" :
+Valorise les préparations maison réalisables à partir des produits de base et du placard (ex: pâte à crêpes avec farine/œufs/lait, wraps ou galettes maison, pâte à gâteau, sauce maison) combinés au stock actuel et à la saison (${seasonContext}).
+${INTERMARCHE_CONSTRAINT}`
+        : `Saison actuelle : ${seasonContext}
 ${INTERMARCHE_CONSTRAINT}`;
 
     const prompt = `${scopeConstraint}
@@ -3027,17 +4097,20 @@ Réponds en JSON strict :
       : String(recipe.ingredients_resume || "").split(",").filter(Boolean).map(s => ({ nom: s.trim(), quantite: "", source: "stock" }));
 
     activeRecipeSession = {
+      bookRecipeId: null,
       recipe,
       started: false,
       ingredients: fallbackList.map((ing, i) => ({
         idx: i,
         nom: ing.nom,
+        baseQuantite: ing.quantite || "",
         quantite: ing.quantite || "",
         source: ing.source || "stock",
         taken: false
       }))
     };
 
+    document.getElementById("editCurrentRecipeBtn").style.display = "none";
     renderRecipeModal();
     document.getElementById("recipeDetailModal").classList.add("open");
   }
@@ -3103,11 +4176,23 @@ Réponds en JSON strict :
 
   function renderRecipeModal() {
     if (!activeRecipeSession) return;
-    const { recipe, started, ingredients } = activeRecipeSession;
+    const { recipe, started, ingredients, bookRecipeId } = activeRecipeSession;
 
     document.getElementById("recipeModalTitle").textContent = recipe.titre;
-    document.getElementById("recipeModalMeta").textContent = `⏱️ ${recipe.temps} · 👥 ${recipe.people} personne${recipe.people > 1 ? "s" : ""}`;
+    document.getElementById("recipeModalMeta").textContent = `⏱️ ${recipe.temps} · 👥 ${recipe.people}`;
     document.getElementById("recipeModalSteps").innerHTML = String(recipe.etapes || "").replace(/\n/g, "<br>");
+
+    const bannerEl = document.getElementById("recipeFeasibilityBanner");
+    if (bookRecipeId) {
+      const bookRec = (state.recipes || []).find(r => r.id === bookRecipeId);
+      const ev = bookRec ? evaluateRecipeLocally(bookRec) : null;
+      bannerEl.style.display = "block";
+      bannerEl.innerHTML = ev
+        ? `<span class="badge ${ev.badgeClass}" style="margin-right:8px;">${ev.badgeText}</span><span>${ev.summary}</span>`
+        : "";
+    } else {
+      bannerEl.style.display = "none";
+    }
 
     const startBtn = document.getElementById("startCookingBtn");
     const hintEl = document.getElementById("cookingSessionHint");
@@ -3117,10 +4202,10 @@ Réponds en JSON strict :
       startBtn.style.opacity = "0.75";
       hintEl.textContent = "Retire chaque ingrédient au fur et à mesure que tu le prends dans ta cuisine.";
     } else {
-      startBtn.textContent = "👨‍🍳 Commencer la recette";
+      startBtn.textContent = "▶ Lancer la recette";
       startBtn.disabled = false;
       startBtn.style.opacity = "1";
-      hintEl.textContent = "Clique sur « Commencer la recette » pour déduire chaque aliment de ton stock au fur et à mesure.";
+      hintEl.textContent = "Clique sur « Lancer la recette » pour déduire chaque aliment de ton stock au fur et à mesure.";
     }
 
     const ingContainer = document.getElementById("recipeModalIngredients");
@@ -3511,7 +4596,8 @@ Renvoie un JSON strict :
         const exp = new Date(today);
         exp.setDate(today.getDate() + daysCons);
         mergeOrAddInventoryItem(art.bibliotheque, genericLabel, art.quantite, getLocalIsoDate(exp));
-        recordFrequentProduct(genericLabel, art.quantite, art.bibliotheque, daysCons);
+        const subName = formatDisplayName(ticketLabel) !== genericLabel ? formatDisplayName(ticketLabel) : null;
+        recordFrequentProduct(subName || genericLabel, art.quantite, art.bibliotheque, daysCons, !!subName, subName ? genericLabel : null);
         return {
           nom: ticketLabel,
           nom_generique: genericLabel,
@@ -3554,8 +4640,39 @@ Renvoie un JSON strict :
   }
 
   // =========================================================
-  // HISTORIQUE & ARCHIVES
+  // HISTORIQUE & CATALOGUE HABITUEL À SOUS-PRODUITS DÉPLIABLES
   // =========================================================
+  function toggleCatalogParent(parentName) {
+    if (expandedCatalogParents.has(parentName)) expandedCatalogParents.delete(parentName);
+    else expandedCatalogParents.add(parentName);
+    renderHistoryAndStats();
+  }
+
+  function openAddSubProductModal(parentName = "") {
+    document.getElementById("subParentName").value = parentName || "";
+    document.getElementById("subChildName").value = "";
+    document.getElementById("subChildQty").value = "500 g";
+    document.getElementById("subChildLib").value = "Placard";
+    document.getElementById("subProductModal").classList.add("open");
+  }
+
+  function closeSubProductModal() {
+    document.getElementById("subProductModal").classList.remove("open");
+  }
+
+  function confirmAddSubProduct() {
+    const parent = formatDisplayName(document.getElementById("subParentName").value);
+    const child = formatDisplayName(document.getElementById("subChildName").value);
+    const qty = document.getElementById("subChildQty").value.trim() || "1 unité";
+    const lib = document.getElementById("subChildLib").value;
+    if (!parent || !child) return;
+
+    recordFrequentProduct(child, qty, lib, 30, true, parent);
+    expandedCatalogParents.add(parent);
+    closeSubProductModal();
+    saveState();
+  }
+
   function renderHistoryAndStats() {
     let totalStock = 0;
     LIBRARIES.forEach(l => totalStock += (state.inventaire[l] || []).length);
@@ -3603,14 +4720,49 @@ Renvoie un JSON strict :
     const sortedFreq = [...state.produits_historique].sort((a, b) => (b.nombre_achats || 1) - (a.nombre_achats || 1));
     document.getElementById("frequentProductsList").innerHTML = sortedFreq.length === 0
       ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucun produit enregistré.</div>`
-      : sortedFreq.map((prod, idx) => `
-          <div class="item-row">
-            <div class="item-main">
-              <span class="item-name">${prod.nom}</span>
-              <span class="item-sub">${prod.quantite_habituelle} · ${prod.bibliotheque_defaut} (${prod.nombre_achats || 1}x)</span>
-            </div>
-            <button class="btn-primary" onclick="rebuyProduct(${idx})">+ Racheter</button>
-          </div>`).join("");
+      : sortedFreq.map((prod, idx) => {
+          const subs = prod.subProducts || [];
+          const isExpanded = expandedCatalogParents.has(prod.nom);
+          const stockMatch = findMatchingInventoryItem(prod.nom);
+          const globalStockText = stockMatch ? `Stock : ${stockMatch.item.quantite}` : `Habitude : ${prod.quantite_habituelle}`;
+
+          const subHtml = isExpanded ? `
+            <div class="sub-items-box">
+              ${subs.length === 0
+                ? `<div style="font-size:11px; color:var(--text-muted);">Aucun sous-produit détaillé pour l'instant.</div>`
+                : subs.map((sub, sIdx) => {
+                    const subStock = findMatchingInventoryItem(sub.nom);
+                    const subRemain = subStock ? subStock.item.quantite : (sub.quantite || "—");
+                    return `
+                      <div class="sub-item-row">
+                        <div>
+                          <strong>${sub.nom}</strong>
+                          <span style="color:var(--accent); margin-left:6px;">Reste : ${subRemain}</span>
+                        </div>
+                        <button class="btn-primary" style="padding:3px 7px; font-size:10.5px;" onclick="rebuySubProduct(${idx}, ${sIdx})">+1</button>
+                      </div>`;
+                  }).join("")}
+              <div style="margin-top:3px;">
+                <button class="btn-secondary" style="padding:3px 7px; font-size:10.5px;" onclick="openAddSubProductModal('${prod.nom.replace(/'/g, "\\'")}')">+ Ajouter type</button>
+              </div>
+            </div>` : "";
+
+          return `
+            <div>
+              <div class="item-row">
+                <div class="item-main">
+                  <div style="display:flex; align-items:center; gap:5px;">
+                    <button type="button" class="btn-icon" style="min-width:20px; height:20px; font-size:10px;" onclick="toggleCatalogParent('${prod.nom.replace(/'/g, "\\'")}')">${isExpanded ? "▾" : "▸"}</button>
+                    <span class="item-name" style="cursor:pointer;" onclick="toggleCatalogParent('${prod.nom.replace(/'/g, "\\'")}')">${prod.nom}</span>
+                    ${subs.length > 0 ? `<span class="pill-count">${subs.length} types</span>` : ""}
+                  </div>
+                  <span class="item-sub" style="margin-left:25px;">${globalStockText} · ${prod.bibliotheque_defaut}</span>
+                </div>
+                <button class="btn-primary" onclick="rebuyProduct(${idx})">+ Racheter</button>
+              </div>
+              ${subHtml}
+            </div>`;
+        }).join("");
 
     const tickets = state.tickets_historique || [];
     document.getElementById("ticketsCountBadge").textContent = `${tickets.length} ticket(s)`;
@@ -3640,6 +4792,19 @@ Renvoie un JSON strict :
     saveState();
   }
 
+  function rebuySubProduct(parentSortedIdx, subIdx) {
+    const sortedFreq = [...state.produits_historique].sort((a, b) => (b.nombre_achats || 1) - (a.nombre_achats || 1));
+    const prod = sortedFreq[parentSortedIdx];
+    if (!prod || !prod.subProducts || !prod.subProducts[subIdx]) return;
+    const sub = prod.subProducts[subIdx];
+    const expDate = new Date();
+    expDate.setDate(expDate.getDate() + 14);
+    mergeOrAddInventoryItem(sub.lib || prod.bibliotheque_defaut || "Placard", sub.nom, sub.quantite || "500 g", getLocalIsoDate(expDate), true);
+    sub.count = (sub.count || 1) + 1;
+    if (state.weeklyPlan) markPlanOutOfSync(`"${sub.nom}" ajouté au stock.`);
+    saveState();
+  }
+
   // =========================================================
   // MINUTEURS CUISSON (PRÉRÉGLAGES + TEXTE / DICTÉE INTELLIGENTE)
   // =========================================================
@@ -3665,119 +4830,114 @@ Renvoie un JSON strict :
     const secMatch = low.match(/(\d+(?:[.,]\d+)?)\s*(?:sec|seconde|secondes|s)\b/);
     if (minMatch) total += Math.round(parseFloat(minMatch[1].replace(",", ".")) * 60);
     if (secMatch) total += Math.round(parseFloat(secMatch[1].replace(",", ".")));
-    if (total > 0) return total;
-
-    const bareNum = low.trim().match(/^(\d{1,3})$/);
-    if (bareNum) return parseInt(bareNum[1], 10) * 60;
-    return 0;
+    return total > 0 ? total : null;
   }
 
-  async function runSmartTimerPrompt(forcedText = null) {
-    const inputEl = document.getElementById("timerPromptInput");
-    const statusEl = document.getElementById("timerPromptStatus");
-    const query = (typeof forcedText === "string" ? forcedText : inputEl.value).trim();
-    if (!query) return;
+  function updateTimerDisplayUI() {
+    const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+    const s = String(timerSeconds % 60).padStart(2, "0");
+    const formatted = `${m}:${s}`;
 
-    const explicitSec = parseExplicitDurationSeconds(query);
-    if (explicitSec > 0) {
-      startTimer(explicitSec, `⏱️ ${formatDisplayName(query)}`);
-      statusEl.textContent = `Lancé : ${formatDisplayName(query)}`;
-      inputEl.value = "";
-      return;
-    }
+    const dispEl = document.getElementById("timerDisplay");
+    if (dispEl) dispEl.textContent = formatted;
 
-    const low = query.toLowerCase();
-    const preset = LOCAL_COOKING_TIMERS.find(entry => entry.keys.some(k => low.includes(k)));
-    if (preset) {
-      startTimer(preset.sec, preset.label);
-      statusEl.textContent = `Lancé : ${preset.label} (${Math.round(preset.sec / 60)} min)`;
-      inputEl.value = "";
-      return;
-    }
+    const hintEl = document.getElementById("timerLabelHint");
+    if (hintEl) hintEl.textContent = timerSeconds > 0 && activeTimerLabel ? activeTimerLabel : "";
 
-    if (!config.apiKey.trim()) {
-      statusEl.textContent = "Essaie « œuf à la coque », « pâtes » ou « 5 minutes » (ou ajoute une clé API dans ⚙️).";
-      return;
-    }
-
-    statusEl.textContent = "⏳ Recherche de la durée...";
-    try {
-      const raw = await callGemini([{
-        text: `Donne uniquement la durée de cuisson en secondes (un entier positif) pour : "${query}". Réponds uniquement avec le nombre de secondes, rien d'autre.`
-      }], false);
-      const sec = parseInt(String(raw).replace(/[^\d]/g, ""), 10);
-      if (sec > 0 && sec <= 14400) {
-        startTimer(sec, `⏱️ ${formatDisplayName(query)}`);
-        statusEl.textContent = `Lancé : ${formatDisplayName(query)}`;
-        inputEl.value = "";
+    const pillEl = document.getElementById("headerTimerPill");
+    const pillText = document.getElementById("headerTimerText");
+    if (pillEl && pillText) {
+      if (timerSeconds > 0) {
+        pillEl.classList.add("active");
+        pillText.textContent = activeTimerLabel ? `${activeTimerLabel.split(" ").pop()} ${formatted}` : formatted;
       } else {
-        statusEl.textContent = "Durée non reconnue.";
+        pillEl.classList.remove("active");
       }
-    } catch (e) {
-      statusEl.textContent = `⚠️ ${e.message}`;
     }
   }
 
-  function playBeep() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.6);
-    } catch (e) {}
-  }
-
-  function startTimer(seconds, label = "") {
-    stopTimer();
-    timerSeconds = seconds;
+  function startTimer(seconds, label = "⏱️ Minuteur") {
+    clearInterval(timerInterval);
+    timerSeconds = Math.max(1, Math.round(seconds));
     activeTimerLabel = label;
-    updateTimerDisplay();
+    updateTimerDisplayUI();
+
     timerInterval = setInterval(() => {
       timerSeconds--;
-      updateTimerDisplay();
+      updateTimerDisplayUI();
       if (timerSeconds <= 0) {
-        const doneLabel = activeTimerLabel;
-        stopTimer();
-        playBeep();
-        alert(`⏰ Minuteur terminé${doneLabel ? ` (${doneLabel})` : ""} !`);
+        clearInterval(timerInterval);
+        activeTimerLabel = "";
+        updateTimerDisplayUI();
+        alert(`⏰ Temps écoulé (${label}) !`);
       }
     }, 1000);
   }
 
   function stopTimer() {
-    if (timerInterval) clearInterval(timerInterval);
-    timerInterval = null;
+    clearInterval(timerInterval);
     timerSeconds = 0;
     activeTimerLabel = "";
-    updateTimerDisplay();
+    updateTimerDisplayUI();
   }
 
-  function updateTimerDisplay() {
-    const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
-    const s = String(timerSeconds % 60).padStart(2, "0");
-    const formatted = `${m}:${s}`;
-    document.getElementById("timerDisplay").textContent = formatted;
+  async function runSmartTimerPrompt(forcedText = null) {
+    const inputEl = document.getElementById("timerPromptInput");
+    const statusEl = document.getElementById("timerPromptStatus");
+    const rawText = (typeof forcedText === "string" ? forcedText : inputEl.value).trim();
+    if (!rawText) return;
+    inputEl.value = "";
 
-    const hintEl = document.getElementById("timerLabelHint");
-    if (hintEl) hintEl.textContent = timerSeconds > 0 && activeTimerLabel ? activeTimerLabel : "";
+    const low = rawText.toLowerCase();
+    const explicitSec = parseExplicitDurationSeconds(low);
+    const localPreset = LOCAL_COOKING_TIMERS.find(p => p.keys.some(k => low.includes(k)));
 
-    const pill = document.getElementById("headerTimerPill");
-    const pillText = document.getElementById("headerTimerText");
-    if (pill && pillText) {
-      pillText.textContent = activeTimerLabel ? `${activeTimerLabel} · ${formatted}` : formatted;
-      pill.classList.toggle("active", timerSeconds > 0);
+    if (explicitSec) {
+      const cleanLabel = `⏱️ ${formatDisplayName(rawText.replace(/\d+\s*(?:min|minutes|m|sec|secondes|s)\b/gi, "").trim()) || "Cuisson"}`;
+      startTimer(explicitSec, cleanLabel);
+      if (statusEl) statusEl.textContent = `✓ Lancé : ${cleanLabel} (${Math.round(explicitSec / 60)} min)`;
+      return;
+    }
+
+    if (localPreset) {
+      startTimer(localPreset.sec, localPreset.label);
+      if (statusEl) statusEl.textContent = `✓ Lancé : ${localPreset.label} (${Math.round(localPreset.sec / 60)} min)`;
+      return;
+    }
+
+    if (!config.apiKey.trim()) {
+      if (statusEl) statusEl.textContent = "Indique une durée (ex: '6 min') ou utilise un préréglage.";
+      return;
+    }
+
+    if (statusEl) statusEl.textContent = "⏳ Estimation du temps de cuisson...";
+    const prompt = `L'utilisateur demande un minuteur de cuisine pour : "${rawText}".
+Donne une durée de cuisson standard et réaliste en secondes, et un titre court avec émoji.
+Réponds UNIQUEMENT en JSON strict :
+{
+  "seconds": 300,
+  "label": "🥚 Œuf mollet"
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      const sec = Math.max(5, Math.min(14400, parseInt(parsed.seconds, 10) || 300));
+      const lbl = parsed.label || `⏱️ ${formatDisplayName(rawText)}`;
+      startTimer(sec, lbl);
+      if (statusEl) statusEl.textContent = `✓ Lancé : ${lbl} (${Math.round(sec / 60)} min)`;
+    } catch (e) {
+      if (statusEl) statusEl.textContent = `⚠️ ${e.message}`;
     }
   }
 
   // =========================================================
-  // MODALE AJOUT & RÉGLAGES
+  // MODALE AJOUT PRODUIT
   // =========================================================
   function openAddModal() {
-    const d = new Date(Date.now() + 5 * 86400000);
-    document.getElementById("addDate").value = getLocalIsoDate(d);
+    const defDate = new Date();
+    defDate.setDate(defDate.getDate() + 5);
+    document.getElementById("addDate").value = getLocalIsoDate(defDate);
     document.getElementById("addName").value = "";
     document.getElementById("addQty").value = "";
     document.getElementById("addModal").classList.add("open");
@@ -3785,62 +4945,81 @@ Renvoie un JSON strict :
   function closeAddModal() { document.getElementById("addModal").classList.remove("open"); }
 
   function confirmAddProduct() {
-    const nom = document.getElementById("addName").value.trim();
+    const rawNom = document.getElementById("addName").value.trim();
     const quantite = document.getElementById("addQty").value.trim() || "1 unité";
     const lib = document.getElementById("addLib").value;
     const peremption = document.getElementById("addDate").value;
-    if (!nom || !peremption) return;
-    mergeOrAddInventoryItem(lib, nom, quantite, peremption, true);
-    const daysCons = Math.max(1, getDaysLeft(peremption));
-    recordFrequentProduct(nom, quantite, lib, daysCons, true);
-    if (state.weeklyPlan) markPlanOutOfSync(`"${formatDisplayName(nom)}" ajouté manuellement au stock.`);
+    if (!rawNom || !peremption) return;
+
+    const cleanNom = formatDisplayName(rawNom);
+    mergeOrAddInventoryItem(lib, cleanNom, quantite, peremption, true);
+    recordFrequentProduct(cleanNom, quantite, lib, Math.max(1, getDaysLeft(peremption)), true);
+
+    if (state.weeklyPlan) {
+      markPlanOutOfSync(`"${cleanNom}" ajouté manuellement au stock.`);
+    }
+
     closeAddModal();
     saveState();
   }
 
+  // =========================================================
+  // RÉGLAGES & SAUVEGARDE JSON
+  // =========================================================
   function saveSettings() {
     config.apiKey = document.getElementById("apiKeyInput").value.trim();
-    const sel = document.getElementById("modelSelect").value;
-    config.model = sel === "custom" ? document.getElementById("customModelInput").value.trim() : sel;
+    const selVal = document.getElementById("modelSelect").value;
+    config.model = selVal === "custom"
+      ? (document.getElementById("customModelInput").value.trim() || "gemini-2.5-flash-lite")
+      : selVal;
+
     localStorage.setItem(MASTER_CFG_KEY, JSON.stringify(config));
-    document.getElementById("apiTestResult").innerHTML = `<span style="color:var(--green);">Paramètres enregistrés (${config.model}).</span>`;
+    document.getElementById("apiTestResult").innerHTML = `<span style="color:var(--green);">✅ Paramètres enregistrés (${config.model}).</span>`;
   }
 
   async function testApiKey() {
     saveSettings();
     const resEl = document.getElementById("apiTestResult");
-    resEl.innerHTML = "⏳ Test de connexion...";
+    resEl.innerHTML = `<span style="color:var(--accent);">⏳ Test de connexion...</span>`;
     try {
-      const reply = await callGemini([{ text: "Réponds uniquement : Connexion OK" }], false);
-      resEl.innerHTML = `<strong style="color:var(--green);">✅ ${reply}</strong>`;
+      await callGemini([{ text: "Réponds simplement OK." }], false);
+      resEl.innerHTML = `<span style="color:var(--green);">✅ Connexion réussie avec ${config.model} !</span>`;
     } catch (err) {
-      resEl.innerHTML = `<strong style="color:var(--red);">❌ ${err.message}</strong>`;
+      resEl.innerHTML = `<span style="color:var(--red);">❌ ${err.message}</span>`;
     }
   }
 
   async function copyBackupToClipboard() {
+    const payload = JSON.stringify({ state, config }, null, 2);
     try {
-      await navigator.clipboard.writeText(JSON.stringify(state));
-      alert("✅ Données copiées !");
+      await navigator.clipboard.writeText(payload);
+      alert("✅ Sauvegarde JSON copiée !");
     } catch (e) {
-      alert("Utilise le bouton 'Télécharger fichier .json'.");
+      prompt("Copie ce texte JSON :", payload);
     }
   }
 
-  function pasteBackupFromClipboard() {
-    const raw = prompt("Colle ici le texte JSON sauvegardé :");
+  async function pasteBackupFromClipboard() {
+    let raw = "";
+    try { raw = await navigator.clipboard.readText(); } catch (e) {}
+    if (!raw) raw = prompt("Colle ici ton JSON de sauvegarde :");
     if (!raw) return;
     try {
-      state = JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      if (parsed.state) state = parsed.state;
+      if (parsed.config) {
+        config = parsed.config;
+        localStorage.setItem(MASTER_CFG_KEY, JSON.stringify(config));
+      }
       saveState();
-      alert("✅ Stock et historique restaurés !");
-    } catch (e) {
-      alert("❌ Texte JSON invalide.");
+      alert("✅ Données restaurées !");
+    } catch (err) {
+      alert("❌ JSON invalide.");
     }
   }
 
   function exportData() {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ state, config }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `kitchenos_backup_${getLocalIsoDate(new Date())}.json`;
@@ -3853,16 +5032,22 @@ Renvoie un JSON strict :
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
-        state = JSON.parse(e.target.result);
+        const parsed = JSON.parse(e.target.result);
+        if (parsed.state) state = parsed.state;
+        if (parsed.config) {
+          config = parsed.config;
+          localStorage.setItem(MASTER_CFG_KEY, JSON.stringify(config));
+        }
         saveState();
         alert("✅ Sauvegarde importée !");
       } catch (err) {
-        alert("Fichier invalide.");
+        alert("❌ Fichier JSON invalide.");
       }
     };
     reader.readAsText(file);
   }
 
+  // Initialisation
   initWidgetLongPressAndDrag();
   renderAll();
 </script>
