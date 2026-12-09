@@ -1,0 +1,3476 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>KitchenOS — Console Domotique & Coach</title>
+  <style>
+    :root {
+      --bg: #0b0d11;
+      --surface: #141820;
+      --surface-2: #1d222d;
+      --border: #282f3d;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --orange: #f59e0b;
+      --orange-soft: rgba(245, 158, 11, 0.18);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.16);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.15);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: var(--accent-soft); color: var(--accent);
+      display: grid; place-items: center; font-size: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; }
+    .live-clock { font-size: 12px; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    .header-timer-pill {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: var(--orange-soft);
+      border: 1px solid var(--orange);
+      color: #fde68a;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .header-timer-pill.active { display: inline-flex; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    nav {
+      display: flex; gap: 4px; background: var(--bg);
+      padding: 4px; border-radius: 11px; border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    nav button {
+      background: transparent; border: none; color: var(--text-muted);
+      padding: 7px 11px; border-radius: 8px; font-size: 12.5px;
+      font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+
+    nav button.active {
+      background: var(--surface-2); color: var(--text);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    main {
+      flex: 1; padding: 14px 18px; max-width: 1640px; width: 100%; margin: 0 auto;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .edit-banner {
+      display: none;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 11px;
+      padding: 9px 14px;
+      margin-bottom: 12px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    body.edit-mode .edit-banner { display: flex; }
+
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px;
+    }
+
+    .dashboard-3col {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-auto-flow: dense;
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .dashboard-3col > .fixed-widget {
+      height: 330px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .dashboard-3col > .inventory-full-widget {
+      grid-column: 1 / -1;
+      height: auto;
+      min-height: 240px;
+    }
+
+    .widget-scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 3px;
+      min-height: 0;
+    }
+    .widget-scroll-body::-webkit-scrollbar { width: 5px; }
+    .widget-scroll-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+    .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .libraries-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+
+    @media (max-width: 1120px) {
+      .dashboard-3col { grid-template-columns: 1fr 1fr; }
+      .libraries-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 820px) {
+      .dashboard-3col, .grid-2, .grid-equal { grid-template-columns: 1fr; }
+      .dashboard-3col > .fixed-widget { height: 310px; }
+      .dashboard-3col > .inventory-full-widget { height: auto; }
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .libraries-grid, .kpi-strip { grid-template-columns: 1fr; }
+    }
+
+    .card, .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+      position: relative;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .card { margin-bottom: 0; }
+
+    .kpi-card {
+      padding: 11px 14px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .kpi-card.alert-border {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: linear-gradient(180deg, rgba(239,68,68,0.06) 0%, var(--surface) 100%);
+    }
+
+    @keyframes jiggle {
+      0% { transform: rotate(-0.45deg); }
+      50% { transform: rotate(0.45deg); }
+      100% { transform: rotate(-0.45deg); }
+    }
+
+    body.edit-mode .draggable-widget {
+      animation: jiggle 0.32s infinite ease-in-out;
+      border-color: var(--accent);
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .draggable-widget.dragging {
+      opacity: 0.55;
+      transform: scale(1.02) !important;
+      animation: none !important;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      z-index: 40;
+    }
+
+    .draggable-widget.drag-over {
+      border: 2px dashed var(--green) !important;
+      background: var(--surface-2);
+    }
+
+    .widget-reorder-bar {
+      display: none;
+      position: absolute;
+      top: -10px;
+      right: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      border-radius: 20px;
+      padding: 2px 6px;
+      gap: 4px;
+      z-index: 20;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+
+    body.edit-mode .widget-reorder-bar { display: flex; }
+
+    .reorder-btn {
+      background: transparent; border: none; color: var(--text);
+      font-size: 12px; font-weight: 800; padding: 2px 6px; cursor: pointer;
+    }
+
+    .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.4px; }
+    .kpi-value { font-size: 20px; font-weight: 800; color: var(--text); }
+    .kpi-sub { font-size: 11.5px; color: var(--text-muted); }
+
+    .section-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 8px; gap: 8px; flex-wrap: wrap; flex-shrink: 0;
+    }
+    .section-header h2 {
+      margin: 0; font-size: 12.5px; text-transform: uppercase;
+      letter-spacing: 0.5px; color: var(--text-muted);
+    }
+
+    .gps-sync-banner {
+      background: var(--orange-soft);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 9px;
+      padding: 6px 9px;
+      margin-bottom: 7px;
+      font-size: 11px;
+      color: #fde68a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .apple-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      margin-bottom: 7px;
+    }
+    .apple-cal-cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 2px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.15s ease;
+    }
+    .apple-cal-cell.today {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .apple-cal-cell.selected {
+      background: var(--surface-2);
+      border-color: #fff;
+    }
+    .apple-cal-cell.shop-day {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.16) 0%, var(--bg) 100%);
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+    .cal-dow { font-size: 9px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+    .cal-num { font-size: 12.5px; font-weight: 800; color: var(--text); }
+    .cal-dots { display: flex; gap: 3px; justify-content: center; height: 6px; align-items: center; }
+    .cal-dot { width: 5px; height: 5px; border-radius: 50%; }
+    .dot-meal { background: var(--accent); }
+    .dot-shop { background: var(--orange); width: 6px; height: 6px; }
+    .dot-alert { background: var(--red); }
+
+    .cal-legend {
+      display: flex; gap: 10px; font-size: 10px; color: var(--text-muted);
+      margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
+
+    .cal-detail-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      line-height: 1.38;
+    }
+
+    .recipe-preview-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .recipe-preview-card:hover {
+      border-color: var(--accent);
+      background: var(--surface-2);
+    }
+
+    .recipe-ing-row {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 7px;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+    .recipe-ing-row.taken {
+      opacity: 0.52;
+      border-color: var(--green);
+    }
+    .recipe-ing-row.taken .ing-label {
+      text-decoration: line-through;
+    }
+
+    .btn-primary {
+      background: var(--accent); color: #081018; border: none;
+      padding: 6px 10px; border-radius: 9px; font-weight: 700;
+      font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-secondary {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 6px 9px; border-radius: 9px; font-weight: 600; font-size: 11.5px; cursor: pointer;
+    }
+    .btn-success {
+      background: var(--green); color: #051b0c; border: none;
+      padding: 6px 10px; border-radius: 9px; font-weight: 700;
+      font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-danger {
+      background: var(--red); color: #fff; border: none;
+      padding: 6px 10px; border-radius: 9px; font-weight: 700;
+      font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-purple {
+      background: var(--purple-soft); color: #e9d5ff; border: 1px solid rgba(168, 85, 247, 0.45);
+      padding: 6px 10px; border-radius: 9px; font-weight: 700;
+      font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-mic {
+      background: var(--red-soft); color: var(--red); border: 1px solid rgba(239, 68, 68, 0.4);
+      padding: 6px 10px; border-radius: 9px; font-weight: 700; font-size: 11.5px; cursor: pointer;
+    }
+    .btn-mic.recording { background: var(--red); color: #fff; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+    .people-toggle {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .people-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .people-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .novelty-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 600px) {
+      .novelty-grid { grid-template-columns: 1fr; }
+    }
+    .novelty-option {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .novelty-option.selected {
+      background: var(--purple-soft);
+      border-color: var(--purple);
+    }
+    .novelty-title { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+    .novelty-desc { font-size: 11px; color: var(--text-muted); line-height: 1.35; }
+
+    .combo-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-bottom: 12px;
+    }
+    .filter-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 8px;
+      user-select: none;
+    }
+    .filter-check input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .pantry-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 4px;
+    }
+    .pantry-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .pantry-pill.active {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .lib-title {
+      display: flex; justify-content: space-between; align-items: center;
+      font-weight: 700; font-size: 13px; margin-bottom: 7px;
+    }
+    .pill-count {
+      background: var(--surface-2); color: var(--text-muted);
+      font-size: 11px; padding: 2px 7px; border-radius: 20px;
+    }
+
+    .tickets-scroll-box {
+      max-height: 280px;
+      overflow-y: auto;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tickets-scroll-box::-webkit-scrollbar { width: 5px; }
+    .tickets-scroll-box::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
+
+    .item-row {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+      padding: 6px 9px; display: flex; justify-content: space-between;
+      align-items: center; gap: 6px; margin-bottom: 5px;
+    }
+    .tickets-scroll-box .item-row { margin-bottom: 0; flex-shrink: 0; }
+    .item-row:last-child { margin-bottom: 0; }
+    .item-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .item-name { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .item-sub { font-size: 10.5px; color: var(--text-muted); }
+    .item-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+    .badge { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
+    .badge.ok { background: var(--green-soft); color: var(--green); }
+    .badge.warn { background: var(--orange-soft); color: var(--orange); }
+    .badge.urgent { background: var(--red-soft); color: var(--red); }
+
+    .btn-icon {
+      min-width: 24px; height: 24px; padding: 0 5px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); font-weight: bold; font-size: 12px; color: var(--text);
+      cursor: pointer; display: inline-grid; place-items: center;
+    }
+    .btn-icon.minus { color: var(--orange); }
+    .btn-icon.eat { color: var(--green); }
+    .btn-icon.trash { color: var(--red); }
+
+    .chat-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; height: 340px; overflow-y: auto; display: flex;
+      flex-direction: column; gap: 10px; margin-bottom: 10px;
+    }
+    .msg { padding: 10px 13px; border-radius: 11px; font-size: 13px; line-height: 1.45; }
+    .msg.ai { background: var(--surface-2); border: 1px solid var(--border); }
+    .msg.user { background: var(--accent-soft); border: 1px solid rgba(56, 189, 248, 0.3); align-self: flex-end; max-width: 85%; }
+
+    .recap-box {
+      background: var(--surface-2); border: 1px solid var(--accent);
+      border-radius: 11px; padding: 10px; margin-top: 8px;
+    }
+    .recap-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 12px;
+    }
+    .recap-item:last-of-type { border-bottom: none; }
+
+    .metrics-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; margin-bottom: 12px; text-align: center;
+    }
+    @media (max-width: 520px) {
+      .metrics-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric-val { font-size: 15px; font-weight: 800; color: var(--accent); }
+    .metric-lbl { font-size: 10.5px; color: var(--text-muted); }
+
+    .timer-display {
+      font-size: 26px; font-weight: 800; color: var(--orange);
+      font-variant-numeric: tabular-nums; text-align: center;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px; margin-bottom: 8px;
+    }
+
+    .mood-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; flex-shrink: 0; }
+    .chip {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-muted);
+      padding: 4px 8px; border-radius: 18px; font-size: 10.5px; font-weight: 600; cursor: pointer;
+    }
+    .chip.selected { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    .calendar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .day-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+    .day-card.combo-done {
+      opacity: 0.55;
+      border-color: var(--green);
+    }
+    .day-title {
+      font-weight: 800; color: var(--accent); font-size: 14px; margin-bottom: 7px;
+      border-bottom: 1px solid var(--border); padding-bottom: 5px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .meal-slot { margin-bottom: 7px; font-size: 12px; line-height: 1.42; }
+    .meal-tag { font-size: 10.5px; font-weight: 800; text-transform: uppercase; color: var(--orange); }
+    .macro-line {
+      font-size: 11.5px; font-weight: 700; color: var(--green); background: var(--green-soft);
+      border: 1px solid rgba(34, 197, 94, 0.35); border-radius: 7px; padding: 5px 8px; margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 10px; border-radius: 9px; font-size: 12.5px; width: 100%;
+    }
+    label { font-size: 12px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+      display: none; place-items: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; width: 100%; max-width: 460px;
+      display: flex; flex-direction: column; gap: 12px; max-height: 92vh; overflow-y: auto;
+    }
+    .modal.wide { max-width: 820px; }
+
+    .stat-bar-row { margin-bottom: 10px; }
+    .stat-bar-label { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px; }
+    .stat-bar-track { background: var(--bg); height: 8px; border-radius: 6px; overflow: hidden; }
+    .stat-bar-fill { background: var(--accent); height: 100%; border-radius: 6px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">🧊</div>
+    <div>
+      <h1>KitchenOS</h1>
+      <div class="live-clock" id="headerClock">Mercredi 9 Décembre · 12:22</div>
+    </div>
+    <button id="headerTimerPill" class="header-timer-pill" title="Cliquer pour arrêter le minuteur" onclick="stopTimer()">
+      ⏱️ <span id="headerTimerText">00:00</span>
+    </button>
+  </div>
+
+  <div class="header-actions">
+    <button class="btn-success" onclick="openShoppingBriefModal()">🛒 Préparer & Envoyer mes courses</button>
+    <nav>
+      <button class="active" onclick="switchView('dashboard', this)">🏠 Dashboard</button>
+      <button onclick="switchView('assistant', this)">🎙️ Dictée Stock</button>
+      <button onclick="switchView('coach', this)">🏋️ Coach & Combos</button>
+      <button onclick="switchView('scanner', this)">📸 Ticket</button>
+      <button onclick="switchView('history', this)">📊 Historique</button>
+      <button onclick="switchView('settings', this)">⚙️</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ========================================================= -->
+  <!-- PAGE D'ENTRÉE : DASHBOARD DOMOTIQUE COMPACT & RÉORGANISABLE -->
+  <!-- ========================================================= -->
+  <section id="view-dashboard" class="view active">
+
+    <div class="edit-banner" id="editBanner">
+      <div style="font-size:12.5px;">
+        <strong>✨ Mode réorganisation actif :</strong> Glisse un widget ou utilise les flèches <code>◀ ▶</code>.
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-secondary" onclick="resetWidgetLayout()">↺ Réinitialiser</button>
+        <button class="btn-success" onclick="toggleEditMode(false)">✓ Terminer</button>
+      </div>
+    </div>
+
+    <div class="kpi-strip" id="kpiContainer">
+      <div class="kpi-card alert-border draggable-widget" data-group="kpi" data-id="kpi-urgent">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('kpi', 'kpi-urgent', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('kpi', 'kpi-urgent', 1)">▶</button>
+        </div>
+        <span class="kpi-label">⚠️ Produits fin de vie</span>
+        <span class="kpi-value" id="dashKpiUrgent" style="color:var(--red);">0</span>
+        <span class="kpi-sub" id="dashKpiUrgentSub">À consommer sous 3 jours</span>
+      </div>
+
+      <div class="kpi-card draggable-widget" data-group="kpi" data-id="kpi-total">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('kpi', 'kpi-total', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('kpi', 'kpi-total', 1)">▶</button>
+        </div>
+        <span class="kpi-label">📦 Autonomie Stock</span>
+        <span class="kpi-value" id="dashKpiTotal">0</span>
+        <span class="kpi-sub" id="dashKpiNextShopSub">Prochain plein : —</span>
+      </div>
+
+      <div class="kpi-card draggable-widget" data-group="kpi" data-id="kpi-budget">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('kpi', 'kpi-budget', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('kpi', 'kpi-budget', 1)">▶</button>
+        </div>
+        <span class="kpi-label">💰 Plafond Courses / Sem</span>
+        <span class="kpi-value" id="dashKpiBudget">45 € max</span>
+        <span class="kpi-sub" id="dashKpiTickets">0 ticket enregistré</span>
+      </div>
+
+      <div class="kpi-card draggable-widget" data-group="kpi" data-id="kpi-waste">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('kpi', 'kpi-waste', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('kpi', 'kpi-waste', 1)">▶</button>
+        </div>
+        <span class="kpi-label">♻️ Score Anti-Gaspi</span>
+        <span class="kpi-value" id="dashKpiAntiWaste" style="color:var(--green);">100 %</span>
+        <span class="kpi-sub" id="dashKpiWasteSub">0 mangé · 0 jeté</span>
+      </div>
+    </div>
+
+    <div class="dashboard-3col" id="mainWidgetsContainer">
+
+      <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-urgent" style="border-color: rgba(245, 158, 11, 0.35);">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-urgent', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-urgent', 1)">▶</button>
+        </div>
+        <div class="section-header">
+          <h2>⏳ Fin de vie & Périmés</h2>
+          <div style="display:flex; gap:5px;">
+            <button class="btn-secondary" title="Réorganiser les fenêtres" onclick="toggleEditMode()">⇅</button>
+            <button class="btn-primary" onclick="openAddModal()">+ Ajouter</button>
+          </div>
+        </div>
+        <div class="widget-scroll-body" id="urgentList"></div>
+      </div>
+
+      <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-apple-cal">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-apple-cal', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-apple-cal', 1)">▶</button>
+        </div>
+        <div class="section-header">
+          <h2>🧭 GPS Courses & Combos</h2>
+          <div style="display:flex; gap:5px;">
+            <button class="btn-purple" onclick="openShoppingBriefModal()">📤 Courses</button>
+            <button class="btn-secondary" onclick="switchView('coach', document.querySelectorAll('nav button')[2])">Coach</button>
+          </div>
+        </div>
+        <div class="widget-scroll-body">
+          <div id="gpsBannerSlot"></div>
+          <div class="cal-legend">
+            <span><i class="cal-dot dot-meal"></i> Combo dispo</span>
+            <span><i class="cal-dot dot-shop"></i> Prochain plein (1x/sem)</span>
+            <span><i class="cal-dot dot-alert"></i> Fin de vie</span>
+          </div>
+          <div class="apple-cal-grid" id="appleCalGrid"></div>
+          <div class="cal-detail-panel" id="appleCalDetail"></div>
+        </div>
+      </div>
+
+      <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-chef">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-chef', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-chef', 1)">▶</button>
+        </div>
+        <div class="section-header">
+          <h2>✨ Chef IA</h2>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <div class="people-toggle" id="recipePeopleToggle">
+              <button type="button" class="people-btn active" data-people="1" onclick="setRecipePeople(1)">1 pers.</button>
+              <button type="button" class="people-btn" data-people="2" onclick="setRecipePeople(2)">2 pers.</button>
+            </div>
+            <button class="btn-primary" onclick="generateQuickRecipes()">🔄 Proposer</button>
+          </div>
+        </div>
+        <div class="mood-chips" id="moodChips">
+          <button class="chip selected" data-mood="Équilibré et sain (protéines, légumes de saison, féculents)">🥗 Équilibré</button>
+          <button class="chip" data-mood="Fond de tiroir strict : uniquement avec ce qui est déjà en stock et dans le fond de placard actif, sans inventer d'ingrédient">🧹 Fond de tiroir</button>
+          <button class="chip" data-mood="Repas express prêt en moins de 15 minutes">⚡ Express &lt; 15m</button>
+          <button class="chip" data-mood="Riche en protéines pour le sport">💪 Sport</button>
+        </div>
+        <div class="widget-scroll-body" id="quickRecipeBox" style="font-size:12px; color:var(--text-muted); line-height:1.38;">
+          Sélectionne ton mode et <strong>1 pers.</strong> ou <strong>2 pers.</strong> puis appuie sur <strong>🔄 Proposer</strong>. Clique sur une recette pour l'ouvrir en grand et retirer les aliments au fur et à mesure.
+        </div>
+      </div>
+
+      <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-voice">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-voice', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-voice', 1)">▶</button>
+        </div>
+        <div class="section-header">
+          <h2>🎙️ Dictée Repas & Stock</h2>
+          <button class="btn-secondary" onclick="switchView('assistant', document.querySelectorAll('nav button')[1])">Plein écran</button>
+        </div>
+        <div class="widget-scroll-body">
+          <div style="display:flex; gap:6px; margin-bottom:7px;">
+            <button id="dashMicBtn" class="btn-mic" onclick="toggleVoiceDictation('dashVoiceInput', 'dashMicBtn')">🎙️ Dicter</button>
+            <button class="btn-primary" onclick="analyzeStockCommand('dashVoiceInput', 'dashRecapContainer')">Analyser</button>
+          </div>
+          <textarea id="dashVoiceInput" rows="2" placeholder="Ex: J'ai mangé 2 tranches de jambon sur 6, il reste 4 tranches..."></textarea>
+          <div id="dashRecapContainer"></div>
+        </div>
+      </div>
+
+      <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-timer">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-timer', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-timer', 1)">▶</button>
+        </div>
+        <div class="section-header">
+          <h2>⏱️ Minuteurs Cuisine</h2>
+        </div>
+        <div class="widget-scroll-body">
+          <div class="timer-display" id="timerDisplay">00:00</div>
+          <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px;">
+            <button class="btn-secondary" onclick="startTimer(180)">🥚 3m</button>
+            <button class="btn-secondary" onclick="startTimer(480)">🍝 8m</button>
+            <button class="btn-secondary" onclick="startTimer(900)">🔥 15m</button>
+            <button class="btn-mic" onclick="stopTimer()">Stop</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card fixed-widget draggable-widget" data-group="main" data-id="w-rebuy">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-rebuy', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-rebuy', 1)">▶</button>
+        </div>
+        <div class="section-header">
+          <h2>🔄 Rachat Rapide (Top 3)</h2>
+          <button class="btn-secondary" onclick="switchView('history', document.querySelectorAll('nav button')[4])">Tout voir</button>
+        </div>
+        <div class="widget-scroll-body" id="dashQuickRebuy"></div>
+      </div>
+
+      <div class="card inventory-full-widget draggable-widget" data-group="main" data-id="w-libraries">
+        <div class="widget-reorder-bar">
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-libraries', -1)">◀</button>
+          <button class="reorder-btn" onclick="moveWidget('main', 'w-libraries', 1)">▶</button>
+        </div>
+        <div class="section-header">
+          <h2>🧊 Inventaire par Bibliothèque</h2>
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="inventorySearchInput" placeholder="🔍 Filtrer l'inventaire..." oninput="renderDashboard()" style="width:175px; padding:5px 9px; font-size:11.5px;" />
+            <button class="btn-primary" onclick="openAddModal()">+ Ajouter un produit</button>
+          </div>
+        </div>
+        <div class="libraries-grid" id="librariesContainer"></div>
+
+        <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+            <span style="font-size:11.5px; font-weight:700; color:var(--text-muted);">🧂 Fond de placard permanent</span>
+            <div style="display:flex; gap:4px;">
+              <input type="text" id="newPantryInput" placeholder="Ex: Curry..." style="width:120px; padding:4px 8px; font-size:11.5px;" onkeydown="if(event.key==='Enter') addPantryStaple()" />
+              <button class="btn-secondary" style="padding:4px 8px; font-size:11.5px;" onclick="addPantryStaple()">+ Ajouter</button>
+            </div>
+          </div>
+          <div class="pantry-chips" id="pantryStaplesContainer"></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 2 : ASSISTANT VOCAL (REPAS & STOCK)                  -->
+  <!-- ========================================================= -->
+  <section id="view-assistant" class="view">
+    <div class="grid-equal">
+      <div class="card">
+        <div class="section-header">
+          <h2>🎙️ Déclarer un Repas ou corriger le Stock</h2>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); margin-top:0; line-height:1.5;">
+          Dicte ce que tu as mangé ou ce qu'il reste dans ton stock : l'IA déduit exactement les quantités consommées en conservant des noms génériques clairs dans l'inventaire.
+        </p>
+        <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <button id="micBtn" class="btn-mic" onclick="toggleVoiceDictation('voiceCommandInput', 'micBtn')">🎙️ Démarrer la dictée</button>
+          <button class="btn-primary" onclick="analyzeStockCommand('voiceCommandInput', 'recapContainer')">✨ Générer le récapitulatif</button>
+        </div>
+        <textarea id="voiceCommandInput" rows="4" placeholder="Ex: J'ai mangé 2 tranches de jambon et 150g de pâtes. Il reste 4 tranches de jambon..."></textarea>
+        <div id="recapContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <h2>💬 Discussion libre avec le Chef IA</h2>
+          <button class="btn-secondary" onclick="clearChat()">Effacer</button>
+        </div>
+        <div class="chat-box" id="chatBox"></div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="chatInput" placeholder="Pose ta question culinaire ou sur tes repas..." onkeydown="if(event.key==='Enter') sendFreeChat()" />
+          <button class="btn-primary" onclick="sendFreeChat()">Envoyer</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 3 : COACH IA, PROFIL & COMBOS INTERCHANGEABLES     -->
+  <!-- ========================================================= -->
+  <section id="view-coach" class="view">
+    <div class="grid-2">
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-header">
+            <h2>👤 1. Bâtir mon Profil & Besoins Nutritionnels</h2>
+            <button class="btn-secondary" onclick="saveProfile(true)">💾 Enregistrer</button>
+          </div>
+
+          <div class="metrics-strip">
+            <div>
+              <div class="metric-val" id="calcCalories">— kcal</div>
+              <div class="metric-lbl">Cible / jour</div>
+            </div>
+            <div>
+              <div class="metric-val" id="calcProtein" style="color:var(--green);">— g P</div>
+              <div class="metric-lbl">Protéines / j</div>
+            </div>
+            <div>
+              <div class="metric-val" id="calcBmi" style="color:var(--orange);">—</div>
+              <div class="metric-lbl">IMC / Écart</div>
+            </div>
+            <div>
+              <div class="metric-val" id="calcBudgetDisp" style="color:var(--accent);">45 €</div>
+              <div class="metric-lbl">Budget / sem</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; margin-bottom:10px;">
+            <div>
+              <label>Sexe</label>
+              <select id="profGender" onchange="updateProfileMetrics()">
+                <option value="homme">Homme</option>
+                <option value="femme">Femme</option>
+              </select>
+            </div>
+            <div><label>Âge (ans)</label><input type="number" id="profAge" placeholder="22" oninput="updateProfileMetrics()" /></div>
+            <div><label>Taille (cm)</label><input type="number" id="profHeight" placeholder="180" oninput="updateProfileMetrics()" /></div>
+            <div><label>Poids actuel (kg)</label><input type="number" id="profWeight" placeholder="75" oninput="updateProfileMetrics()" /></div>
+            <div><label>Poids cible (kg)</label><input type="number" id="profTargetWeight" placeholder="76" oninput="updateProfileMetrics()" /></div>
+            <div><label>Budget Max / sem (€)</label><input type="number" id="profBudget" value="45" placeholder="45" oninput="updateProfileMetrics()" /></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:10px;">
+            <div>
+              <label>Activité & Sport</label>
+              <select id="profActivity" onchange="updateProfileMetrics()">
+                <option value="Sédentaire (études / bureau)">Sédentaire (études / bureau)</option>
+                <option value="Modérément actif (sport 1-2x/sem)">Modéré (sport 1-2x/sem)</option>
+                <option value="Très actif (sport 3-5x/sem)">Très actif (sport 3-5x/sem)</option>
+                <option value="Athlète (entraînement quotidien)">Athlète (quotidien)</option>
+              </select>
+            </div>
+            <div>
+              <label>Objectif principal</label>
+              <select id="profGoalType" onchange="updateProfileMetrics()">
+                <option value="Maintien & Équilibre santé">Maintien & Équilibre santé</option>
+                <option value="Prise de muscle / Performance sportive">Prise de muscle / Performance</option>
+                <option value="Perte de masse grasse / Sèche">Perte de masse grasse / Sèche</option>
+                <option value="Énergie & Budget étudiant">Énergie & Budget étudiant</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-bottom:10px;">
+            <label>Allergies, intolérances ou aliments exclus</label>
+            <input type="text" id="profAllergies" placeholder="Ex: Aucune, sans lactose..." />
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label>Rythme de vie & préférences</label>
+            <textarea id="profNotes" rows="2" placeholder="Ex: Sport mardi/jeudi soir, plats simples de saison..."></textarea>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn-primary" style="flex:1; justify-content:center;" onclick="generateWeeklyPlan(false)">
+              ⚖️ 2. Générer 7 Combos (Saison & Intermarché)
+            </button>
+            <button class="btn-success" onclick="openShoppingBriefModal()">
+              📤 Courses
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h2>🎙️ Parler avec mon Coach IA</h2>
+            <button class="btn-secondary" onclick="clearCoachChat()">Effacer</button>
+          </div>
+          <div class="chat-box" id="coachChatBox" style="height:240px;"></div>
+          <div style="display:flex; gap:6px;">
+            <button id="coachMicBtn" class="btn-mic" onclick="toggleVoiceDictation('coachChatInput', 'coachMicBtn')">🎙️</button>
+            <input type="text" id="coachChatInput" placeholder="Dicte ou écris au Coach (ex: Ajuste les quantités)..." onkeydown="if(event.key==='Enter') sendCoachChat()" />
+            <button class="btn-primary" onclick="sendCoachChat()">Envoyer</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="section-header">
+            <h2>🍱 Combos Repas de Saison (Intermarché)</h2>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-secondary" onclick="copyCombosOnly()">📋 Copier combos</button>
+              <button class="btn-purple" onclick="openShoppingBriefModal()">📤 Courses</button>
+            </div>
+          </div>
+
+          <div class="combo-filter-bar" id="comboFilterBar">
+            <label class="filter-check">
+              <input type="checkbox" id="fltLunch" checked onchange="onComboFilterChange()" />
+              ☀️ Déjeuner
+            </label>
+            <label class="filter-check">
+              <input type="checkbox" id="fltDinner" checked onchange="onComboFilterChange()" />
+              🌙 Dîner
+            </label>
+            <label class="filter-check">
+              <input type="checkbox" id="fltBreakfast" onchange="onComboFilterChange()" />
+              🌅 Petit-Déj
+            </label>
+            <label class="filter-check">
+              <input type="checkbox" id="fltMacros" onchange="onComboFilterChange()" />
+              📊 kcal & g P
+            </label>
+            <label class="filter-check">
+              <input type="checkbox" id="fltBatch" onchange="onComboFilterChange()" />
+              🍱 Restes / Batch
+            </label>
+          </div>
+
+          <div id="coachGpsBannerSlot"></div>
+          <div id="coachAnalysisBox" style="font-size:13px; color:var(--accent); margin-bottom:12px; line-height:1.45;"></div>
+          <div id="weeklyCalendarContainer" class="calendar-grid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 4 : SCANNER UN TICKET                              -->
+  <!-- ========================================================= -->
+  <section id="view-scanner" class="view">
+    <div class="card" style="max-width:650px; margin:0 auto; text-align:center; padding:30px 20px;">
+      <div style="font-size:40px; margin-bottom:8px;">🧾</div>
+      <h2 style="margin:0 0 8px 0;">Importer un ticket de caisse</h2>
+      <p style="color:var(--text-muted); font-size:13.5px; margin-bottom:18px;">
+        Le ticket garde le détail et la marque (ex. <em>Jambon supérieur Fleury Michon</em>), tandis que l'inventaire regroupe sous un nom simple (ex. <em>Jambon</em>) et décale les prochaines courses à <strong>+7 jours</strong>.
+      </p>
+      <input type="file" id="ticketInput" accept="image/*" style="display:none;" onchange="handleTicketUpload(event)" />
+      <button class="btn-primary" style="font-size:14.5px; padding:12px 20px;" onclick="document.getElementById('ticketInput').click()">
+        📷 Choisir ou photographier un ticket
+      </button>
+      <div id="scanStatus" style="margin-top:16px; font-size:14px;"></div>
+      <div id="scanResultPreview" style="margin-top:14px; text-align:left;"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 5 : HISTORIQUE & ARCHIVES                          -->
+  <!-- ========================================================= -->
+  <section id="view-history" class="view">
+    <div class="grid-equal">
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-header">
+            <h2>📊 Répartition du stock par bibliothèque</h2>
+          </div>
+          <div id="libraryStatsBars"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-header">
+            <h2>♻️ Journal Anti-Gaspi (Mangés & Jetés)</h2>
+          </div>
+          <div id="consumptionHistoryList"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h2>🗣️ Journal des dictées (Repas & Stock)</h2>
+          </div>
+          <div id="voiceHistoryList"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card" style="margin-bottom:16px;">
+          <div class="section-header">
+            <h2>🛒 Catalogue Habituel (Rachat 1 clic)</h2>
+          </div>
+          <div id="frequentProductsList"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">
+            <h2>🧾 Archives des tickets scannés</h2>
+            <span class="pill-count" id="ticketsCountBadge">0 ticket</span>
+          </div>
+          <div class="tickets-scroll-box" id="ticketsArchiveList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- ONGLET 6 : CLÉ API & SAUVEGARDE PERMANENTE                -->
+  <!-- ========================================================= -->
+  <section id="view-settings" class="view">
+    <div class="card" style="max-width:600px; margin:0 auto; display:flex; flex-direction:column; gap:12px;">
+      <div class="lib-title"><span>⚙️ Configuration de l'IA (Google AI Studio)</span></div>
+      <label>Clé API Gemini</label>
+      <input type="password" id="apiKeyInput" placeholder="Colle ta clé API ici (AIza... ou AQ....)" />
+
+      <label>Modèle IA</label>
+      <select id="modelSelect" onchange="if(this.value==='custom') document.getElementById('customModelBox').style.display='block'; else document.getElementById('customModelBox').style.display='none';">
+        <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Recommandé — Rapide & Stable)</option>
+        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+        <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+        <option value="custom">Autre modèle (Saisir le nom exact)...</option>
+      </select>
+      <div id="customModelBox" style="display:none;">
+        <input type="text" id="customModelInput" placeholder="Ex: gemini-3.8-flash" />
+      </div>
+
+      <div style="display:flex; gap:10px;">
+        <button class="btn-primary" onclick="saveSettings()">Enregistrer</button>
+        <button class="btn-secondary" onclick="testApiKey()">🔌 Tester la connexion IA</button>
+      </div>
+      <div id="apiTestResult" style="font-size:13.5px;"></div>
+
+      <hr style="border:none; border-top:1px solid var(--border); width:100%;" />
+      <div class="lib-title"><span>💾 Sauvegarde & Transfert de ton stock</span></div>
+      <p style="font-size:12.5px; color:var(--text-muted); margin:0; line-height:1.5;">
+        Utilise ces boutons pour sauvegarder ou transférer ton stock complet entre tes appareils.
+      </p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-primary" onclick="copyBackupToClipboard()">📋 Copier mes données (JSON)</button>
+        <button class="btn-secondary" onclick="pasteBackupFromClipboard()">📥 Coller une sauvegarde</button>
+        <button class="btn-secondary" onclick="exportData()">⬇️ Télécharger fichier .json</button>
+        <button class="btn-secondary" onclick="document.getElementById('importJsonInput').click()">📂 Importer .json</button>
+        <input type="file" id="importJsonInput" accept=".json" style="display:none;" onchange="importData(event)" />
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODALE FICHE RECETTE INTERACTIVE & DÉDUCTION AU FUR ET À MESURE -->
+<div class="modal-backdrop" id="recipeDetailModal">
+  <div class="modal wide">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+      <div>
+        <h3 id="recipeModalTitle" style="margin:0 0 4px 0; font-size:18px; color:var(--accent);">Recette</h3>
+        <div id="recipeModalMeta" style="font-size:12.5px; color:var(--orange); font-weight:700;"></div>
+      </div>
+      <button class="btn-secondary" onclick="closeRecipeModal()">✕</button>
+    </div>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <button id="startCookingBtn" class="btn-success" style="font-size:13px; padding:8px 14px;" onclick="startRecipeSession()">
+        👨‍🍳 Commencer la recette
+      </button>
+      <span id="cookingSessionHint" style="font-size:12px; color:var(--text-muted);">
+        Clique sur « Commencer la recette » pour déduire chaque aliment de ton stock au fur et à mesure.
+      </span>
+    </div>
+
+    <div>
+      <div style="font-size:12.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px;">
+        🥗 Aliments & Stock disponible
+      </div>
+      <div id="recipeModalIngredients"></div>
+    </div>
+
+    <div style="background:var(--bg); border:1px solid var(--border); border-radius:11px; padding:12px;">
+      <div style="font-size:12.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
+        📝 Préparation détaillée
+      </div>
+      <div id="recipeModalSteps" style="font-size:13.5px; line-height:1.55; color:var(--text);"></div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn-secondary" onclick="closeRecipeModal()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE CONSOMMATION PARTIELLE (-) -->
+<div class="modal-backdrop" id="partialConsumeModal">
+  <div class="modal" style="max-width:400px;">
+    <h3 id="partialConsumeTitle" style="margin:0;">Consommer une partie</h3>
+    <div id="partialConsumeStockInfo" style="font-size:12.5px; color:var(--accent); font-weight:700;"></div>
+    <div>
+      <label id="partialConsumeLabel">Quantité mangée (ex: 2 tranches, 150 g)</label>
+      <input type="text" id="partialConsumeInput" placeholder="Ex: 2 tranches" onkeydown="if(event.key==='Enter') submitPartialConsume()" />
+    </div>
+    <div id="partialQuickChips" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+      <button class="btn-secondary" onclick="closePartialConsumeModal()">Annuler</button>
+      <button class="btn-primary" onclick="submitPartialConsume()">Valider</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE CONFIRMATION MANGER / JETER -->
+<div class="modal-backdrop" id="confirmConsumeModal">
+  <div class="modal" style="max-width:380px;">
+    <h3 id="confirmConsumeTitle" style="margin:0;">Confirmer l'action</h3>
+    <p id="confirmConsumeMsg" style="margin:0; font-size:13px; color:var(--text-muted); line-height:1.45;"></p>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+      <button class="btn-secondary" onclick="closeConsumeModal()">Annuler</button>
+      <button id="confirmConsumeBtn" class="btn-success" onclick="confirmConsumeAction()">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE AJOUT MANUEL -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <h3 style="margin:0;">Ajouter un produit</h3>
+    <input type="text" id="addName" placeholder="Nom générique en stock (ex: Jambon)" />
+    <input type="text" id="addQty" placeholder="Quantité (ex: 6 tranches, 500 g)" />
+    <select id="addLib">
+      <option value="Frigo">Frigo</option>
+      <option value="Fruits & Légumes">Fruits & Légumes</option>
+      <option value="Congélateur">Congélateur</option>
+      <option value="Placard">Placard</option>
+    </select>
+    <label>Date de péremption :</label>
+    <input type="date" id="addDate" />
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn-secondary" onclick="closeAddModal()">Annuler</button>
+      <button class="btn-primary" onclick="confirmAddProduct()">Ajouter</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE INTELLIGENTE : NOUVEAUTÉS, BUDGET & ENVOI -->
+<div class="modal-backdrop" id="shoppingModal">
+  <div class="modal wide">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">🛒 Planificateur Saison & Intermarché (1x / Semaine)</h3>
+      <button class="btn-secondary" onclick="closeShoppingModal()">✕</button>
+    </div>
+
+    <div style="background:var(--bg); border:1px solid var(--border); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:12px;">
+      <div>
+        <label style="color:var(--text); font-size:12.5px; margin-bottom:6px;">
+          ✨ Découverte de produits nouveaux (dispos en Intermarché de proximité) :
+        </label>
+        <div class="novelty-grid" id="noveltyOptions">
+          <div class="novelty-option" data-novelty="Classique & Valeurs sûres (uniquement les produits les plus basiques et habituels d'un petit Intermarché)" onclick="selectNoveltyOption(this)">
+            <div class="novelty-title">🛡️ Classique & Sûr</div>
+            <div class="novelty-desc">Produits habituels et recettes connues, zéro surprise.</div>
+          </div>
+          <div class="novelty-option selected" data-novelty="Équilibré avec 1 ou 2 produits de saison un peu originaux mais faciles à trouver dans un petit Intermarché (ex: patate douce, courge butternut, lentilles corail, pois chiches, feta, bacon fumé, moutarde à l'ancienne)" onclick="selectNoveltyOption(this)">
+            <div class="novelty-title">✨ 1 à 2 Nouveautés</div>
+            <div class="novelty-desc">Ta base habituelle + 1 ou 2 produits de saison faciles à trouver.</div>
+          </div>
+          <div class="novelty-option" data-novelty="Curieux & Varié (associations originales, épices courantes comme curry/paprika/cumin, lait de coco, gnocchis, patate douce, lentilles, mais toujours trouvables dans un petit Intermarché)" onclick="selectNoveltyOption(this)">
+            <div class="novelty-title">🚀 Mode Varié</div>
+            <div class="novelty-desc">Associations originales et épices accessibles en petit magasin.</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.2fr 0.9fr 1.1fr; gap:10px; align-items:end;">
+        <div>
+          <label>Profil à appliquer</label>
+          <select id="shopProfileSelect">
+            <option value="Maintien & Équilibre santé">🥗 Maintien & Équilibre</option>
+            <option value="Prise de muscle / Performance sportive">💪 Prise de muscle / Sport</option>
+            <option value="Perte de masse grasse / Sèche">🔥 Sèche / Léger</option>
+            <option value="Énergie & Budget étudiant">🎓 Étudiant / Efficace</option>
+          </select>
+        </div>
+        <div>
+          <label>Budget Max / sem (€)</label>
+          <div style="display:flex; gap:4px;">
+            <input type="number" id="shopBudgetInput" value="45" min="10" max="300" />
+            <button class="btn-secondary" style="padding:6px 8px;" onclick="document.getElementById('shopBudgetInput').value=40">40€</button>
+            <button class="btn-secondary" style="padding:6px 8px;" onclick="document.getElementById('shopBudgetInput').value=50">50€</button>
+          </div>
+        </div>
+        <div>
+          <label>Envies ou contraintes de la semaine</label>
+          <input type="text" id="shopCravingsInput" placeholder="Ex: Poulet curry, pâtes..." />
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <button class="btn-primary" onclick="generateShoppingBrief()">✨ Générer Combos & Panier</button>
+      <button class="btn-success" onclick="shareShoppingBrief()">📤 Envoyer / Partager</button>
+      <button class="btn-secondary" onclick="copyShoppingBrief()">📋 Copier texte</button>
+    </div>
+
+    <textarea id="shoppingBriefText" rows="13" style="font-family:monospace; font-size:12.5px; line-height:1.45;" placeholder="Choisis tes préférences ci-dessus puis clique sur '✨ Générer Combos & Panier'..."></textarea>
+  </div>
+</div>
+
+<script>
+  const MASTER_DB_KEY = "KITCHEN_OS_MASTER_DB";
+  const MASTER_CFG_KEY = "KITCHEN_OS_MASTER_CFG";
+  const LIBRARIES = ["Frigo", "Fruits & Légumes", "Congélateur", "Placard"];
+  const DEFAULT_PANTRY_STAPLES = [
+    "Huile d'olive", "Sel", "Poivre", "Ail", "Oignons",
+    "Herbes de Provence", "Moutarde", "Vinaigre", "Paprika", "Curry"
+  ];
+
+  const DEFAULT_LAYOUT = {
+    kpi: ["kpi-urgent", "kpi-total", "kpi-budget", "kpi-waste"],
+    main: ["w-urgent", "w-apple-cal", "w-chef", "w-voice", "w-timer", "w-rebuy", "w-libraries"]
+  };
+
+  function getCurrentSeasonContext() {
+    const now = new Date();
+    const month = now.getMonth() + 1;
+    const monthName = now.toLocaleDateString("fr-FR", { month: "long" });
+
+    if (month === 12 || month <= 2) {
+      return `Hiver (mois de ${monthName}) — Privilégie impérativement les fruits et légumes d'hiver en France : carottes, poireaux, pommes de terre, courges/potimarron, choux, brocolis, endives, oignons, champignons, épinards surgelés ou frais, pommes, poires, bananes, clémentines, oranges. INTERDIS les légumes/fruits d'été hors saison (pas de tomates fraîches d'été, courgettes fraîches, aubergines, fraises, pêches).`;
+    } else if (month >= 3 && month <= 5) {
+      return `Printemps (mois de ${monthName}) — Privilégie les produits de printemps en France : carottes nouvelles, poireaux, épinards, radis, petits pois, asperges, salades, pommes, fraises de saison.`;
+    } else if (month >= 6 && month <= 8) {
+      return `Été (mois de ${monthName}) — Privilégie les produits d'été en France : tomates, courgettes, poivrons, aubergines, concombres, haricots verts, salades, melons, pêches, abricots.`;
+    } else {
+      return `Automne (mois de ${monthName}) — Privilégie les produits d'automne en France : courges, champignons, poireaux, carottes, pommes de terre, brocolis, choux, pommes, poires, raisin, clémentines.`;
+    }
+  }
+
+  const INTERMARCHE_CONSTRAINT = `CONTRAINTE MAGASIN IMPÉRATIVE (INTERMARCHÉ DE PROXIMITÉ / FORMAT MOYEN) :
+Tous les ingrédients proposés doivent être courants et facilement trouvables dans un Intermarché de taille moyenne / proximité (Intermarché Express, Contact ou Super moyen).
+Utilise des références standards de supermarché français : blancs de poulet, steak haché, œufs, thon en boîte, sardines, jambon, lardons, saumon/colin surgelé, pâtes, riz, semoule, flocons d'avoine, pommes de terre, lentilles/pois chiches en conserve, légumes frais de saison standards, légumes surgelés (haricots verts, brocolis, poêlée), fromage blanc, skyr, yaourts nature, emmental râpé, feta, crème liquide, sauce tomate/coulis, moutarde, épices basiques (curry, paprika, herbes de Provence).
+INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.`;
+
+  function loadInitialState() {
+    const saved = localStorage.getItem(MASTER_DB_KEY)
+      || localStorage.getItem("kitchen_os_pro_v1")
+      || localStorage.getItem("kitchen_os_data_v2");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (!parsed.voice_history) parsed.voice_history = [];
+      if (!parsed.chat_history) parsed.chat_history = [];
+      if (!parsed.coach_chat_history) parsed.coach_chat_history = [];
+      if (!parsed.consumption_history) parsed.consumption_history = [];
+      if (!parsed.stats) parsed.stats = { eaten: 0, wasted: 0 };
+      if (!parsed.layout) parsed.layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+      if (!parsed.layout.main.includes("w-libraries")) parsed.layout.main.push("w-libraries");
+      if (!parsed.pantryStaples) {
+        parsed.pantryStaples = DEFAULT_PANTRY_STAPLES.map(name => ({ name, active: true }));
+      }
+      if (!parsed.comboFilters) {
+        parsed.comboFilters = {
+          lunch: true,
+          dinner: true,
+          breakfast: false,
+          macros: false,
+          batch: false
+        };
+      }
+      if (!parsed.profile) parsed.profile = {};
+      if (!parsed.profile.budget) parsed.profile.budget = 45;
+      if (!parsed.profile.recipePeople) parsed.profile.recipePeople = 1;
+      if (!parsed.profile.novelty) {
+        parsed.profile.novelty = "Équilibré avec 1 ou 2 produits de saison un peu originaux mais faciles à trouver dans un petit Intermarché (ex: patate douce, courge butternut, lentilles corail, pois chiches, feta, bacon fumé, moutarde à l'ancienne)";
+      }
+      if (typeof parsed.planNeedsRecalc === "undefined") parsed.planNeedsRecalc = false;
+      if (!parsed.planRecalcReason) parsed.planRecalcReason = "";
+      return parsed;
+    }
+    return {
+      inventaire: { "Frigo": [], "Fruits & Légumes": [], "Congélateur": [], "Placard": [] },
+      pantryStaples: DEFAULT_PANTRY_STAPLES.map(name => ({ name, active: true })),
+      comboFilters: { lunch: true, dinner: true, breakfast: false, macros: false, batch: false },
+      tickets_historique: [],
+      produits_historique: [],
+      voice_history: [],
+      consumption_history: [],
+      chat_history: [],
+      coach_chat_history: [],
+      stats: { eaten: 0, wasted: 0 },
+      profile: {
+        gender: "homme", age: "", height: "", weight: "", targetWeight: "", budget: 45, recipePeople: 1,
+        novelty: "Équilibré avec 1 ou 2 produits de saison un peu originaux mais faciles à trouver dans un petit Intermarché (ex: patate douce, courge butternut, lentilles corail, pois chiches, feta, bacon fumé, moutarde à l'ancienne)",
+        activity: "Modérément actif (sport 1-2x/sem)", goalType: "Maintien & Équilibre santé",
+        allergies: "", notes: ""
+      },
+      weeklyPlan: null,
+      planNeedsRecalc: false,
+      planRecalcReason: "",
+      lastShoppingBrief: "",
+      layout: JSON.parse(JSON.stringify(DEFAULT_LAYOUT))
+    };
+  }
+
+  let state = loadInitialState();
+
+  let config = JSON.parse(localStorage.getItem(MASTER_CFG_KEY) || localStorage.getItem("kitchen_os_pro_cfg_v1")) || {
+    apiKey: "",
+    model: "gemini-2.5-flash-lite"
+  };
+
+  let selectedMood = "Équilibré et sain (protéines, légumes de saison, féculents)";
+  let pendingActions = [];
+  let pendingSummary = "";
+  let pendingRawText = "";
+  let selectedCalendarDateStr = getLocalIsoDate(new Date());
+  let pendingConsume = null;
+  let pendingPartial = null;
+  let generatedQuickRecipes = [];
+  let activeRecipeSession = null;
+
+  function getLocalIsoDate(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const d = String(dateObj.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function parseLocalIsoDate(dateStr) {
+    const parts = String(dateStr || "").split("-").map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return new Date();
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+
+  function saveState() {
+    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+    renderAll();
+  }
+
+  function markPlanOutOfSync(reasonText) {
+    state.planNeedsRecalc = true;
+    state.planRecalcReason = reasonText;
+  }
+
+  function logConsumptionEvent(nom, quantite, lib, type) {
+    if (!state.consumption_history) state.consumption_history = [];
+    state.consumption_history.unshift({
+      date: new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+      nom,
+      quantite,
+      lib,
+      type
+    });
+    if (state.consumption_history.length > 40) state.consumption_history.length = 40;
+  }
+
+  function recordFrequentProduct(rawNom, quantite, lib, daysConservation = 7) {
+    const cleanNom = normalizeInventoryName(rawNom);
+    if (!state.produits_historique) state.produits_historique = [];
+    const existing = state.produits_historique.find(p => p.nom.toLowerCase() === cleanNom.toLowerCase());
+    if (existing) {
+      existing.nombre_achats = (existing.nombre_achats || 1) + 1;
+      existing.quantite_habituelle = quantite || existing.quantite_habituelle;
+      existing.bibliotheque_defaut = lib || existing.bibliotheque_defaut;
+    } else {
+      state.produits_historique.push({
+        nom: cleanNom,
+        quantite_habituelle: quantite || "1 unité",
+        bibliotheque_defaut: lib || "Frigo",
+        duree_conservation_jours: daysConservation,
+        nombre_achats: 1
+      });
+    }
+  }
+
+  // =========================================================
+  // RÉORGANISATION TACTILE DES WIDGETS
+  // =========================================================
+  let isEditMode = false;
+  let longPressTimer = null;
+  let draggedWidget = null;
+
+  function toggleEditMode(forceState) {
+    isEditMode = typeof forceState === "boolean" ? forceState : !isEditMode;
+    document.body.classList.toggle("edit-mode", isEditMode);
+  }
+
+  function applySavedLayout() {
+    const layout = state.layout || DEFAULT_LAYOUT;
+    const kpiContainer = document.getElementById("kpiContainer");
+    (layout.kpi || DEFAULT_LAYOUT.kpi).forEach(id => {
+      const el = kpiContainer.querySelector(`[data-id="${id}"]`);
+      if (el) kpiContainer.appendChild(el);
+    });
+
+    const mainContainer = document.getElementById("mainWidgetsContainer");
+    (layout.main || DEFAULT_LAYOUT.main).forEach(id => {
+      const el = mainContainer.querySelector(`[data-id="${id}"]`);
+      if (el) mainContainer.appendChild(el);
+    });
+  }
+
+  function persistCurrentLayout() {
+    const kpiIds = [...document.querySelectorAll("#kpiContainer .draggable-widget")].map(el => el.dataset.id);
+    const mainIds = [...document.querySelectorAll("#mainWidgetsContainer .draggable-widget")].map(el => el.dataset.id);
+    state.layout = { kpi: kpiIds, main: mainIds };
+    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+  }
+
+  function moveWidget(group, id, direction) {
+    const container = group === "kpi"
+      ? document.getElementById("kpiContainer")
+      : document.getElementById("mainWidgetsContainer");
+    const items = [...container.querySelectorAll(".draggable-widget")];
+    const index = items.findIndex(el => el.dataset.id === id);
+    const targetIndex = index + direction;
+
+    if (index < 0 || targetIndex < 0 || targetIndex >= items.length) return;
+    if (direction === -1) container.insertBefore(items[index], items[targetIndex]);
+    else container.insertBefore(items[targetIndex], items[index]);
+    persistCurrentLayout();
+  }
+
+  function resetWidgetLayout() {
+    state.layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+    applySavedLayout();
+    persistCurrentLayout();
+  }
+
+  function initWidgetLongPressAndDrag() {
+    document.querySelectorAll(".draggable-widget").forEach(widget => {
+      widget.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button, input, textarea, select, .apple-cal-cell, .pantry-pill, .recipe-preview-card")) return;
+        if (isEditMode) { startTouchDrag(widget, e); return; }
+
+        longPressTimer = setTimeout(() => {
+          toggleEditMode(true);
+          if (navigator.vibrate) navigator.vibrate(40);
+          startTouchDrag(widget, e);
+        }, 500);
+      });
+
+      const cancelPress = () => { if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; } };
+      widget.addEventListener("pointerup", cancelPress);
+      widget.addEventListener("pointercancel", cancelPress);
+      widget.addEventListener("pointermove", () => { if (!isEditMode && longPressTimer) cancelPress(); });
+    });
+  }
+
+  function startTouchDrag(widget) {
+    if (!isEditMode) return;
+    draggedWidget = widget;
+    widget.classList.add("dragging");
+    const group = widget.dataset.group;
+    let currentTarget = null;
+
+    const onPointerMove = (moveEvent) => {
+      if (!draggedWidget) return;
+      const elemBelow = document.elementFromPoint(moveEvent.clientX, moveEvent.clientY);
+      const targetWidget = elemBelow ? elemBelow.closest(`.draggable-widget[data-group="${group}"]`) : null;
+      document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+      if (targetWidget && targetWidget !== draggedWidget) {
+        targetWidget.classList.add("drag-over");
+        currentTarget = targetWidget;
+      } else {
+        currentTarget = null;
+      }
+    };
+
+    const onPointerUp = () => {
+      document.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerup", onPointerUp);
+      if (draggedWidget) draggedWidget.classList.remove("dragging");
+      document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+
+      if (draggedWidget && currentTarget && draggedWidget !== currentTarget) {
+        const parent = draggedWidget.parentNode;
+        const all = [...parent.children];
+        if (all.indexOf(draggedWidget) < all.indexOf(currentTarget)) parent.insertBefore(draggedWidget, currentTarget.nextSibling);
+        else parent.insertBefore(draggedWidget, currentTarget);
+        persistCurrentLayout();
+      }
+      draggedWidget = null;
+    };
+
+    document.addEventListener("pointermove", onPointerMove);
+    document.addEventListener("pointerup", onPointerUp);
+  }
+
+  // =========================================================
+  // NAVIGATION & HELPERS
+  // =========================================================
+  function switchView(viewName, btn) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.getElementById(`view-${viewName}`).classList.add("active");
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+  }
+
+  function getDaysLeft(dateStr) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const exp = parseLocalIsoDate(dateStr);
+    exp.setHours(0, 0, 0, 0);
+    return Math.round((exp - today) / (1000 * 60 * 60 * 24));
+  }
+
+  function formatBadge(days) {
+    if (days < 0) return { cls: "urgent", text: `Périmé (${Math.abs(days)}j)` };
+    if (days === 0) return { cls: "urgent", text: "Aujourd'hui" };
+    if (days <= 3) return { cls: "warn", text: `${days} j` };
+    return { cls: "ok", text: `${days} j` };
+  }
+
+  function normalizeInventoryName(rawName) {
+    const s = String(rawName || "").trim();
+    const low = s.toLowerCase();
+    if (low.includes("jambon")) return "Jambon";
+    if (low.includes("poulet")) return "Poulet";
+    if (low.includes("steak") || low.includes("boeuf") || low.includes("bœuf")) return "Bœuf";
+    if (low.includes("lardon")) return "Lardons";
+    if (low.includes("saumon")) return "Saumon";
+    if (low.includes("thon")) return "Thon";
+    if (low.includes("oeuf") || low.includes("œuf")) return "Œufs";
+    if (low.includes("lait")) return "Lait";
+    if (low.includes("emmental") || low.includes("râpé") || low.includes("rape")) return "Emmental râpé";
+    if (low.includes("yaourt") || low.includes("skyr") || low.includes("fromage blanc")) return "Produits laitiers frais";
+    if (low.includes("carotte")) return "Carottes";
+    if (low.includes("poireau")) return "Poireaux";
+    if (low.includes("pomme de terre") || low.includes("patate")) return "Pommes de terre";
+    if (low.includes("courge") || low.includes("butternut") || low.includes("potimarron")) return "Courge";
+    if (low.includes("tomate")) return "Tomates";
+    if (low.includes("courgette")) return "Courgettes";
+    if (low.includes("banane")) return "Bananes";
+    if (low.includes("pomme") && !low.includes("terre")) return "Pommes";
+    if (low.includes("pâte") || low.includes("pate") || low.includes("spaghetti") || low.includes("penne")) return "Pâtes";
+    if (low.includes("riz")) return "Riz";
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  function parseQtyNumberAndUnit(qtyStr) {
+    const parts = String(qtyStr || "").split("+").map(p => p.trim());
+    let totalVal = 0;
+    let commonUnit = null;
+    for (const part of parts) {
+      const m = part.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
+      if (!m) return null;
+      const val = parseFloat(m[1].replace(",", "."));
+      const unit = (m[2] || "").trim().toLowerCase();
+      if (commonUnit === null) commonUnit = unit;
+      else if (commonUnit !== unit) return null;
+      totalVal += val;
+    }
+    return commonUnit !== null ? { value: +totalVal.toFixed(2), unit: commonUnit } : null;
+  }
+
+  function mergeOrAddInventoryItem(lib, rawNom, quantite, datePeremptionStr) {
+    const validLib = LIBRARIES.includes(lib) ? lib : "Frigo";
+    const cleanNom = normalizeInventoryName(rawNom);
+    const list = state.inventaire[validLib] || [];
+
+    const existing = list.find(i => i.nom.toLowerCase() === cleanNom.toLowerCase());
+    if (existing) {
+      const p1 = parseQtyNumberAndUnit(existing.quantite);
+      const p2 = parseQtyNumberAndUnit(quantite);
+      if (p1 && p2 && p1.unit === p2.unit) {
+        const sum = +(p1.value + p2.value).toFixed(2);
+        existing.quantite = p1.unit ? `${sum} ${p1.unit}` : `${sum}`;
+      } else {
+        existing.quantite = `${existing.quantite} + ${quantite}`;
+      }
+      if (datePeremptionStr && datePeremptionStr < existing.peremption) {
+        existing.peremption = datePeremptionStr;
+      }
+      return existing;
+    }
+
+    const created = {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      nom: cleanNom,
+      quantite,
+      peremption: datePeremptionStr
+    };
+    list.push(created);
+    return created;
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const datePart = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    const timePart = now.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    document.getElementById("headerClock").textContent = `${datePart.charAt(0).toUpperCase() + datePart.slice(1)} · ${timePart}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function renderAll() {
+    applySavedLayout();
+    renderDashboard();
+    renderPantryStaples();
+    renderAppleCalendarWidget();
+    renderHistoryAndStats();
+    renderProfileAndCoach();
+    renderChatHistory();
+    renderCoachChatHistory();
+
+    document.getElementById("apiKeyInput").value = config.apiKey || "";
+    const selectEl = document.getElementById("modelSelect");
+    const optionExists = [...selectEl.options].some(o => o.value === config.model);
+    if (optionExists) {
+      selectEl.value = config.model;
+      document.getElementById("customModelBox").style.display = "none";
+    } else {
+      selectEl.value = "custom";
+      document.getElementById("customModelBox").style.display = "block";
+      document.getElementById("customModelInput").value = config.model;
+    }
+  }
+
+  // =========================================================
+  // BOUTON '-' (QUANTITÉ CONSOMMÉE) + CONFIRMATION MANGER / JETER
+  // =========================================================
+  function openPartialConsumeModal(lib, id, defaultSuggestedQty = "") {
+    const item = (state.inventaire[lib] || []).find(i => i.id === id);
+    if (!item) return;
+
+    pendingPartial = { lib, id };
+    const parsed = parseQtyNumberAndUnit(item.quantite);
+    const unit = parsed ? parsed.unit : "";
+
+    document.getElementById("partialConsumeTitle").textContent = `Consommer — ${item.nom}`;
+    document.getElementById("partialConsumeStockInfo").textContent = `En stock : ${item.quantite} (${lib})`;
+    document.getElementById("partialConsumeLabel").textContent = unit
+      ? `Quantité mangée ou utilisée (ex: 1 ${unit}, 2 ${unit}...) :`
+      : "Quantité mangée ou utilisée (ex: 2 tranches, 150 g) :";
+
+    const input = document.getElementById("partialConsumeInput");
+    input.value = defaultSuggestedQty || (parsed && parsed.value > 1 ? `1${unit ? " " + unit : ""}` : "");
+
+    const chipsBox = document.getElementById("partialQuickChips");
+    if (parsed && parsed.value > 1) {
+      const quickVals = [1, 2, 3].filter(v => v < parsed.value);
+      chipsBox.innerHTML = quickVals.map(v => {
+        const label = `${v}${unit ? " " + unit : ""}`;
+        return `<button type="button" class="chip" onclick="document.getElementById('partialConsumeInput').value='${label}'">-${label}</button>`;
+      }).join("");
+    } else {
+      chipsBox.innerHTML = "";
+    }
+
+    document.getElementById("partialConsumeModal").classList.add("open");
+    setTimeout(() => input.focus(), 50);
+  }
+
+  function closePartialConsumeModal() {
+    pendingPartial = null;
+    document.getElementById("partialConsumeModal").classList.remove("open");
+  }
+
+  function submitPartialConsume() {
+    if (!pendingPartial) return;
+    const { lib, id } = pendingPartial;
+    const list = state.inventaire[lib] || [];
+    const item = list.find(i => i.id === id);
+    if (!item) { closePartialConsumeModal(); return; }
+
+    const rawVal = document.getElementById("partialConsumeInput").value.trim();
+    if (!rawVal) return;
+
+    const currentParsed = parseQtyNumberAndUnit(item.quantite);
+    const eatenParsed = parseQtyNumberAndUnit(rawVal);
+
+    closePartialConsumeModal();
+
+    if (currentParsed && eatenParsed) {
+      const remaining = +(currentParsed.value - eatenParsed.value).toFixed(2);
+      if (remaining <= 0) {
+        consumeItem(lib, id, true);
+        if (activeRecipeSession) renderRecipeModal();
+        return;
+      }
+      const u = eatenParsed.unit || currentParsed.unit;
+      item.quantite = u ? `${remaining} ${u}` : `${remaining}`;
+      logConsumptionEvent(item.nom, rawVal, lib, "partiel");
+      if (state.weeklyPlan) {
+        markPlanOutOfSync(`Consommé ${rawVal} de "${item.nom}" (reste ${item.quantite}).`);
+      }
+      saveState();
+      if (activeRecipeSession) renderRecipeModal();
+      return;
+    }
+
+    pendingConsume = { lib, id, wasEaten: true };
+    document.getElementById("confirmConsumeTitle").textContent = `✓ ${item.nom} (${rawVal} utilisé)`;
+    document.getElementById("confirmConsumeMsg").innerHTML = `Stock actuel : <strong>${item.quantite}</strong>. Retirer le produit du stock comme consommé ?`;
+    const btnEl = document.getElementById("confirmConsumeBtn");
+    btnEl.className = "btn-success";
+    btnEl.textContent = "✓ Valider";
+    document.getElementById("confirmConsumeModal").classList.add("open");
+  }
+
+  function requestConsumeItem(lib, id, wasEaten = true) {
+    const item = (state.inventaire[lib] || []).find(i => i.id === id);
+    if (!item) return;
+
+    pendingConsume = { lib, id, wasEaten };
+    const titleEl = document.getElementById("confirmConsumeTitle");
+    const msgEl = document.getElementById("confirmConsumeMsg");
+    const btnEl = document.getElementById("confirmConsumeBtn");
+
+    if (wasEaten) {
+      titleEl.textContent = "✓ Marquer comme mangé ?";
+      msgEl.innerHTML = `Confirmer la consommation complète de <strong>${item.nom}</strong> (${item.quantite} · ${lib}) ?`;
+      btnEl.className = "btn-success";
+      btnEl.textContent = "✓ Oui, mangé";
+    } else {
+      titleEl.textContent = "✕ Jeter ce produit ?";
+      msgEl.innerHTML = `Confirmer la mise au rebut de <strong>${item.nom}</strong> (${item.quantite} · ${lib}) ? Cela comptera dans le score anti-gaspi.`;
+      btnEl.className = "btn-danger";
+      btnEl.textContent = "✕ Oui, jeter";
+    }
+
+    document.getElementById("confirmConsumeModal").classList.add("open");
+  }
+
+  function closeConsumeModal() {
+    pendingConsume = null;
+    document.getElementById("confirmConsumeModal").classList.remove("open");
+  }
+
+  function confirmConsumeAction() {
+    if (!pendingConsume) return;
+    const { lib, id, wasEaten } = pendingConsume;
+    closeConsumeModal();
+    consumeItem(lib, id, wasEaten);
+    if (activeRecipeSession) renderRecipeModal();
+  }
+
+  function renderPantryStaples() {
+    const box = document.getElementById("pantryStaplesContainer");
+    if (!box) return;
+    const staples = state.pantryStaples || [];
+    box.innerHTML = staples.map((st, i) => `
+      <span class="pantry-pill ${st.active ? "active" : ""}" onclick="togglePantryStaple(${i})">
+        <span>${st.active ? "✓" : "+"}</span>
+        <span>${st.name}</span>
+      </span>`).join("");
+  }
+
+  function togglePantryStaple(index) {
+    if (!state.pantryStaples || !state.pantryStaples[index]) return;
+    state.pantryStaples[index].active = !state.pantryStaples[index].active;
+    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+    renderPantryStaples();
+  }
+
+  function addPantryStaple() {
+    const input = document.getElementById("newPantryInput");
+    const name = input.value.trim();
+    if (!name) return;
+    if (!state.pantryStaples) state.pantryStaples = [];
+    if (!state.pantryStaples.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+      state.pantryStaples.push({ name, active: true });
+    }
+    input.value = "";
+    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+    renderPantryStaples();
+  }
+
+  function getActivePantryText() {
+    const active = (state.pantryStaples || []).filter(s => s.active).map(s => s.name);
+    return active.length > 0 ? active.join(", ") : "Aucun basique coché";
+  }
+
+  function renderDashboard() {
+    let allItems = [];
+    LIBRARIES.forEach(lib => {
+      (state.inventaire[lib] || []).forEach(item => {
+        allItems.push({ ...item, lib, days: getDaysLeft(item.peremption) });
+      });
+    });
+    allItems.sort((a, b) => a.days - b.days);
+
+    const urgentItems = allItems.filter(i => i.days <= 3);
+    document.getElementById("dashKpiUrgent").textContent = urgentItems.length;
+    document.getElementById("dashKpiUrgentSub").textContent = urgentItems.length > 0
+      ? `Plus proche : ${urgentItems[0].nom} (${urgentItems[0].days < 0 ? "périmé" : urgentItems[0].days === 0 ? "aujourd'hui" : urgentItems[0].days + "j"})`
+      : "Aucune alerte immédiate";
+
+    document.getElementById("dashKpiTotal").textContent = `${allItems.length} art.`;
+    const recommendedShopDate = computeRecommendedShoppingDate(allItems);
+    document.getElementById("dashKpiNextShopSub").textContent = `Prochain plein : ${recommendedShopDate.label}`;
+
+    const tickets = state.tickets_historique || [];
+    const budgetCap = (state.profile && state.profile.budget) ? parseFloat(state.profile.budget) : 45;
+    document.getElementById("dashKpiBudget").textContent = `${budgetCap.toFixed(0)} € max`;
+    document.getElementById("dashKpiTickets").textContent = `${tickets.length} ticket(s) archivé(s)`;
+
+    const eaten = (state.stats && state.stats.eaten) || 0;
+    const wasted = (state.stats && state.stats.wasted) || 0;
+    const rate = (eaten + wasted) > 0 ? Math.round((eaten / (eaten + wasted)) * 100) : 100;
+    document.getElementById("dashKpiAntiWaste").textContent = `${rate} %`;
+    document.getElementById("dashKpiWasteSub").textContent = `${eaten} mangé(s) · ${wasted} jeté(s)`;
+
+    const urgentContainer = document.getElementById("urgentList");
+    urgentContainer.innerHTML = urgentItems.length === 0
+      ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucun produit en fin de vie ou périmé.</div>`
+      : urgentItems.map(item => {
+          const b = formatBadge(item.days);
+          return `
+            <div class="item-row">
+              <div class="item-main">
+                <span class="item-name">${item.nom}</span>
+                <span class="item-sub">${item.quantite} · ${item.lib} · ${item.peremption}</span>
+              </div>
+              <div class="item-right">
+                <span class="badge ${b.cls}">${b.text}</span>
+                <button class="btn-icon minus" title="Consommer une quantité" onclick="openPartialConsumeModal('${item.lib}', '${item.id}')">-</button>
+                <button class="btn-icon eat" title="Mangé" onclick="requestConsumeItem('${item.lib}', '${item.id}', true)">✓</button>
+                <button class="btn-icon trash" title="Jeté" onclick="requestConsumeItem('${item.lib}', '${item.id}', false)">✕</button>
+              </div>
+            </div>`;
+        }).join("");
+
+    const filterQuery = (document.getElementById("inventorySearchInput")?.value || "").trim().toLowerCase();
+    const libsContainer = document.getElementById("librariesContainer");
+    libsContainer.innerHTML = LIBRARIES.map(lib => {
+      const items = (state.inventaire[lib] || [])
+        .filter(it => !filterQuery || it.nom.toLowerCase().includes(filterQuery) || it.quantite.toLowerCase().includes(filterQuery))
+        .map(it => ({ ...it, days: getDaysLeft(it.peremption) }))
+        .sort((a, b) => a.days - b.days);
+
+      const listHTML = items.length === 0
+        ? `<div style="color:var(--text-muted); font-size:11.5px; font-style:italic;">${filterQuery ? "Aucun résultat" : "Vide"}</div>`
+        : items.map(it => {
+            const b = formatBadge(it.days);
+            return `
+              <div class="item-row">
+                <div class="item-main">
+                  <span class="item-name">${it.nom}</span>
+                  <span class="item-sub">${it.quantite} · ${it.peremption}</span>
+                </div>
+                <div class="item-right">
+                  <span class="badge ${b.cls}">${b.text}</span>
+                  <button class="btn-icon minus" title="Indiquer quantité mangée" onclick="openPartialConsumeModal('${lib}', '${it.id}')">-</button>
+                  <button class="btn-icon eat" title="Mangé" onclick="requestConsumeItem('${lib}', '${it.id}', true)">✓</button>
+                  <button class="btn-icon trash" title="Jeté" onclick="requestConsumeItem('${lib}', '${it.id}', false)">✕</button>
+                </div>
+              </div>`;
+          }).join("");
+
+      return `
+        <div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:9px;">
+          <div class="lib-title"><span>${lib}</span><span class="pill-count">${items.length}</span></div>
+          ${listHTML}
+        </div>`;
+    }).join("");
+
+    const sortedFreq = [...state.produits_historique].sort((a, b) => (b.nombre_achats || 1) - (a.nombre_achats || 1)).slice(0, 3);
+    document.getElementById("dashQuickRebuy").innerHTML = sortedFreq.length === 0
+      ? `<span style="color:var(--text-muted); font-size:12px;">Tes produits réguliers apparaîtront ici.</span>`
+      : sortedFreq.map((prod, idx) => `
+          <div class="item-row">
+            <div class="item-main">
+              <span class="item-name">${prod.nom}</span>
+              <span class="item-sub">${prod.quantite_habituelle} · ${prod.bibliotheque_defaut}</span>
+            </div>
+            <button class="btn-primary" onclick="rebuyProduct(${idx})">+1</button>
+          </div>`).join("");
+
+    const people = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
+    document.querySelectorAll("#recipePeopleToggle .people-btn").forEach(btn => {
+      btn.classList.toggle("active", parseInt(btn.dataset.people, 10) === people);
+    });
+  }
+
+  // =========================================================
+  // CALENDRIER GPS (DASHBOARD) & COMBOS (COACH)
+  // =========================================================
+  function getDaysSinceLastTicket() {
+    const tickets = state.tickets_historique || [];
+    if (tickets.length === 0) return 999;
+    const latestDate = tickets[0].date_achat;
+    if (!latestDate) return 999;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const last = parseLocalIsoDate(latestDate);
+    last.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.round((today - last) / (1000 * 60 * 60 * 24)));
+  }
+
+  function computeRecommendedShoppingDate(allItems) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const daysSinceLast = getDaysSinceLastTicket();
+    const minOffsetFromLast = daysSinceLast < 6 ? (7 - daysSinceLast) : 0;
+
+    if (state.weeklyPlan && state.weeklyPlan.date_courses_iso && !state.planNeedsRecalc) {
+      const plannedDate = parseLocalIsoDate(state.weeklyPlan.date_courses_iso);
+      plannedDate.setHours(0, 0, 0, 0);
+      const diffFromToday = Math.round((plannedDate - today) / (1000 * 60 * 60 * 24));
+      if (diffFromToday >= minOffsetFromLast && diffFromToday >= 0 && diffFromToday <= 6) {
+        return {
+          dateStr: state.weeklyPlan.date_courses_iso,
+          label: plannedDate.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }),
+          reason: state.weeklyPlan.raison_courses || "Plein unique hebdomadaire calibré sur ton stock."
+        };
+      }
+    }
+
+    const freshItems = allItems.filter(i => i.lib === "Frigo" || i.lib === "Fruits & Légumes");
+    let naturalOffset = 3;
+    if (freshItems.length <= 2) {
+      naturalOffset = 0;
+    } else {
+      const maxFreshDays = Math.max(...freshItems.map(i => Math.max(0, i.days)));
+      naturalOffset = Math.min(5, Math.max(2, maxFreshDays));
+    }
+
+    const finalOffset = Math.min(6, Math.max(minOffsetFromLast, naturalOffset));
+    const target = new Date(today);
+    target.setDate(today.getDate() + finalOffset);
+    const iso = getLocalIsoDate(target);
+    const shortLabel = target.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" });
+
+    const reason = daysSinceLast < 6
+      ? `Courses faites il y a ${daysSinceLast}j : prochain plein décalé automatiquement à dans ${finalOffset}j.`
+      : `Plein unique hebdomadaire conseillé à J+${finalOffset} pour couvrir 7 jours complets.`;
+
+    return { dateStr: iso, label: shortLabel, reason };
+  }
+
+  function selectCalendarDay(isoStr) {
+    selectedCalendarDateStr = isoStr;
+    renderAppleCalendarWidget();
+  }
+
+  function onComboFilterChange() {
+    state.comboFilters = {
+      lunch: document.getElementById("fltLunch").checked,
+      dinner: document.getElementById("fltDinner").checked,
+      breakfast: document.getElementById("fltBreakfast").checked,
+      macros: document.getElementById("fltMacros").checked,
+      batch: document.getElementById("fltBatch").checked
+    };
+    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+    renderProfileAndCoach();
+  }
+
+  async function toggleComboDone(comboIndex) {
+    if (!state.weeklyPlan || !state.weeklyPlan.combos) return;
+    const combo = state.weeklyPlan.combos[comboIndex];
+    if (!combo) return;
+
+    const wasDone = !!combo.done;
+    combo.done = !wasDone;
+
+    if (!wasDone && config.apiKey.trim()) {
+      const parts = [
+        combo.petit_dej ? `Petit-déj : ${combo.petit_dej}` : "",
+        combo.midi ? `Déjeuner : ${combo.midi}` : "",
+        combo.soir ? `Dîner : ${combo.soir}` : ""
+      ].filter(Boolean).join(" | ");
+
+      const prompt = `Inventaire actuel (JSON) : ${JSON.stringify(state.inventaire)}
+L'utilisateur vient de valider ce combo repas : "${combo.titre}" (${parts}).
+
+Indique les modifications d'inventaire (uniquement sur les produits réellement présents dans l'inventaire actuel, en ignorant le fond de placard permanent).
+Réponds en JSON strict :
+{
+  "actions": [
+    {
+      "type": "update" | "delete",
+      "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
+      "id_existant": "ID exact si update/delete",
+      "nom": "Nom générique de l'article",
+      "nouvelle_quantite": "Quantité restante"
+    }
+  ]
+}`;
+
+      try {
+        const raw = await callGemini([{ text: prompt }], true);
+        const res = JSON.parse(raw.replace(/```json|```/g, "").trim());
+        (res.actions || []).forEach(act => {
+          const lib = LIBRARIES.includes(act.bibliotheque) ? act.bibliotheque : "Frigo";
+          if (act.type === "delete" && act.id_existant) {
+            const target = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
+            if (target) logConsumptionEvent(target.nom, target.quantite, lib, "mangé");
+            state.inventaire[lib] = (state.inventaire[lib] || []).filter(i => i.id !== act.id_existant);
+            state.stats.eaten = (state.stats.eaten || 0) + 1;
+          } else if (act.type === "update" && act.id_existant) {
+            const it = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
+            if (it && act.nouvelle_quantite) {
+              logConsumptionEvent(it.nom, `reste ${act.nouvelle_quantite}`, lib, "partiel");
+              it.quantite = act.nouvelle_quantite;
+            }
+          }
+        });
+      } catch (e) {}
+    }
+
+    saveState();
+  }
+
+  function renderGpsSyncBannerHTML() {
+    if (!state.planNeedsRecalc || !state.weeklyPlan) return "";
+    return `
+      <div class="gps-sync-banner">
+        <div>
+          <strong>🧭 Stock modifié :</strong> ${state.planRecalcReason || "Ton stock réel a changé."}
+        </div>
+        <button class="btn-primary" style="padding:4px 9px; font-size:11px;" onclick="generateWeeklyPlan(true)">
+          🔄 Recalculer
+        </button>
+      </div>`;
+  }
+
+  function renderAppleCalendarWidget() {
+    const grid = document.getElementById("appleCalGrid");
+    const detailPanel = document.getElementById("appleCalDetail");
+    const bannerSlot = document.getElementById("gpsBannerSlot");
+    if (!grid || !detailPanel) return;
+
+    if (bannerSlot) bannerSlot.innerHTML = renderGpsSyncBannerHTML();
+
+    let allItems = [];
+    LIBRARIES.forEach(lib => {
+      (state.inventaire[lib] || []).forEach(it => allItems.push({ ...it, lib, days: getDaysLeft(it.peremption) }));
+    });
+
+    const shopInfo = computeRecommendedShoppingDate(allItems);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayIso = getLocalIsoDate(today);
+
+    const availableCombos = (state.weeklyPlan && state.weeklyPlan.combos)
+      ? state.weeklyPlan.combos.filter(c => !c.done)
+      : [];
+
+    let cellsHTML = "";
+    let selectedDayData = null;
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today);
+      d.setDate(today.getDate() + i);
+      const iso = getLocalIsoDate(d);
+      const dow = d.toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "");
+      const dayNum = d.getDate();
+
+      const isShopDay = (shopInfo.dateStr === iso);
+      const expiringItems = allItems.filter(it => it.peremption === iso);
+      const suggestedCombo = availableCombos[i % Math.max(1, availableCombos.length)] || null;
+
+      const isToday = iso === todayIso;
+      const isSelected = iso === selectedCalendarDateStr;
+
+      if (isSelected) {
+        selectedDayData = { d, iso, isShopDay, shopInfo, expiringItems, suggestedCombo };
+      }
+
+      cellsHTML += `
+        <div class="apple-cal-cell ${isToday ? "today" : ""} ${isSelected ? "selected" : ""} ${isShopDay ? "shop-day" : ""}"
+             onclick="selectCalendarDay('${iso}')">
+          <span class="cal-dow">${dow}</span>
+          <span class="cal-num">${dayNum}</span>
+          <div class="cal-dots">
+            ${suggestedCombo ? `<span class="cal-dot dot-meal" title="Combo interchangeable disponible"></span>` : ""}
+            ${isShopDay ? `<span class="cal-dot dot-shop" title="Prochain plein courses (1x/sem)"></span>` : ""}
+            ${expiringItems.length > 0 ? `<span class="cal-dot dot-alert" title="Produit expire"></span>` : ""}
+          </div>
+        </div>`;
+    }
+
+    grid.innerHTML = cellsHTML;
+
+    if (!selectedDayData) {
+      selectedCalendarDateStr = todayIso;
+      renderAppleCalendarWidget();
+      return;
+    }
+
+    const titleDate = selectedDayData.d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+    let html = `<div style="font-weight:700; color:var(--text); margin-bottom:4px; text-transform:capitalize;">📅 ${titleDate}</div>`;
+
+    if (selectedDayData.isShopDay) {
+      html += `
+        <div style="background:var(--orange-soft); border:1px solid rgba(245,158,11,0.45); border-radius:7px; padding:5px 7px; margin-bottom:5px; color:#fde68a; font-size:11px;">
+          <strong>🛒 Prochain plein :</strong> ${selectedDayData.shopInfo.reason}
+        </div>`;
+    } else {
+      html += `<div style="font-size:11px; color:var(--text-muted); margin-bottom:4px;">🛒 Prochain plein : <strong>${shopInfo.label}</strong></div>`;
+    }
+
+    if (selectedDayData.suggestedCombo) {
+      const c = selectedDayData.suggestedCombo;
+      const realIdx = state.weeklyPlan.combos.indexOf(c);
+      html += `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+          <span style="font-size:11px; color:var(--accent); font-weight:700;">💡 ${c.titre}</span>
+          <button class="btn-secondary" style="padding:2px 6px; font-size:10px;" onclick="toggleComboDone(${realIdx})">✓ Fait</button>
+        </div>
+        ${c.midi ? `<div style="font-size:11px;">☀️ ${c.midi}</div>` : ""}
+        ${c.soir ? `<div style="font-size:11px;">🌙 ${c.soir}</div>` : ""}`;
+    } else {
+      html += `<div style="color:var(--text-muted); font-size:11px;">Combos libres gérés dans l'onglet <strong>Coach</strong>.</div>`;
+    }
+
+    if (selectedDayData.expiringItems.length > 0) {
+      html += `<div style="color:var(--red); font-size:11px; margin-top:3px;">⚠️ Expire : ${selectedDayData.expiringItems.map(e => e.nom).join(", ")}</div>`;
+    }
+
+    detailPanel.innerHTML = html;
+  }
+
+  function consumeItem(lib, id, wasEaten = true) {
+    const targetItem = (state.inventaire[lib] || []).find(item => item.id === id);
+    state.inventaire[lib] = (state.inventaire[lib] || []).filter(item => item.id !== id);
+    if (!state.stats) state.stats = { eaten: 0, wasted: 0 };
+    if (wasEaten) {
+      state.stats.eaten++;
+      if (targetItem) logConsumptionEvent(targetItem.nom, targetItem.quantite, lib, "mangé");
+    } else {
+      state.stats.wasted++;
+      if (targetItem) logConsumptionEvent(targetItem.nom, targetItem.quantite, lib, "jeté");
+    }
+
+    if (state.weeklyPlan) {
+      markPlanOutOfSync(targetItem ? `"${targetItem.nom}" retiré du stock.` : "Produit retiré du stock.");
+    }
+    saveState();
+  }
+
+  // =========================================================
+  // APPEL API GEMINI
+  // =========================================================
+  async function callGemini(parts, jsonMode = false) {
+    const key = config.apiKey.trim();
+    if (!key) throw new Error("Clé API manquante. Renseigne-la dans l'onglet ⚙️.");
+
+    const modelsToTry = [...new Set([config.model, "gemini-2.5-flash-lite", "gemini-3.5-flash-lite", "gemini-2.5-flash"])];
+    let lastError = "";
+
+    for (const modelName of modelsToTry) {
+      if (!modelName) continue;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(key)}`;
+      const body = { contents: [{ parts }] };
+      if (jsonMode) body.generationConfig = { responseMimeType: "application/json" };
+
+      try {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json();
+        if (response.ok && !data.error) {
+          return data.candidates[0].content.parts[0].text;
+        }
+        lastError = data.error ? `${data.error.message} (${data.error.code})` : `HTTP ${response.status}`;
+      } catch (e) {
+        lastError = "Connexion bloquée. Ouvre cette page dans Safari.";
+      }
+    }
+    throw new Error(lastError);
+  }
+
+  // =========================================================
+  // PLANIFICATEUR COURSES (NOUVEAUTÉS, BUDGET & PARTAGE)
+  // =========================================================
+  function selectNoveltyOption(el) {
+    document.querySelectorAll("#noveltyOptions .novelty-option").forEach(opt => opt.classList.remove("selected"));
+    el.classList.add("selected");
+    if (!state.profile) state.profile = {};
+    state.profile.novelty = el.dataset.novelty;
+    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+  }
+
+  function getSelectedNovelty() {
+    const sel = document.querySelector("#noveltyOptions .novelty-option.selected");
+    return sel ? sel.dataset.novelty : (state.profile && state.profile.novelty) || "Équilibré avec 1 ou 2 produits de saison faciles à trouver en Intermarché";
+  }
+
+  function buildLocalStockText() {
+    let out = [];
+    LIBRARIES.forEach(lib => {
+      const items = state.inventaire[lib] || [];
+      if (items.length === 0) {
+        out.push(`• ${lib} : (Vide)`);
+      } else {
+        const list = items.map(i => `${i.nom} (${i.quantite}, exp. ${i.peremption})`).join(", ");
+        out.push(`• ${lib} : ${list}`);
+      }
+    });
+    out.push(`• Fond de placard permanent : ${getActivePantryText()}`);
+    return out.join("\n");
+  }
+
+  function openShoppingBriefModal() {
+    const p = state.profile || {};
+    if (p.goalType) {
+      const sel = document.getElementById("shopProfileSelect");
+      if ([...sel.options].some(o => o.value === p.goalType)) sel.value = p.goalType;
+    }
+    document.getElementById("shopBudgetInput").value = p.budget || 45;
+
+    if (p.novelty) {
+      document.querySelectorAll("#noveltyOptions .novelty-option").forEach(opt => {
+        opt.classList.toggle("selected", opt.dataset.novelty === p.novelty);
+      });
+    }
+
+    document.getElementById("shoppingModal").classList.add("open");
+    if (state.lastShoppingBrief) {
+      document.getElementById("shoppingBriefText").value = state.lastShoppingBrief;
+    }
+  }
+
+  function closeShoppingModal() {
+    document.getElementById("shoppingModal").classList.remove("open");
+  }
+
+  async function generateShoppingBrief() {
+    const textarea = document.getElementById("shoppingBriefText");
+    const selectedGoal = document.getElementById("shopProfileSelect").value;
+    const budgetMax = parseFloat(document.getElementById("shopBudgetInput").value) || 45;
+    const cravings = document.getElementById("shopCravingsInput").value.trim();
+    const noveltyPref = getSelectedNovelty();
+    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
+
+    if (!state.profile) state.profile = {};
+    state.profile.budget = budgetMax;
+    state.profile.goalType = selectedGoal;
+    state.profile.novelty = noveltyPref;
+    saveState();
+
+    const stockSummary = buildLocalStockText();
+    const todayStr = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const seasonContext = getCurrentSeasonContext();
+    const cals = document.getElementById("calcCalories").textContent;
+    const prots = document.getElementById("calcProtein").textContent;
+    const lastTicketDate = (state.tickets_historique && state.tickets_historique[0]) ? state.tickets_historique[0].date_achat : "Aucun ticket récent";
+
+    if (!config.apiKey.trim()) {
+      textarea.value = `🧊 MON STOCK ACTUEL (KitchenOS)\n\n${stockSummary}\n\n(Renseigne ta clé API dans ⚙️ pour activer le calcul intelligent.)`;
+      return;
+    }
+
+    textarea.value = `⏳ L'IA génère tes combos de saison et ton panier Intermarché de proximité sous ${budgetMax} €...`;
+
+    const mealsRequested = [
+      flt.lunch ? "Déjeuner" : "",
+      flt.dinner ? "Dîner" : "",
+      flt.breakfast ? "Petit-déjeuner" : ""
+    ].filter(Boolean).join(" + ") || "Déjeuner + Dîner";
+
+    const prompt = `Date d'aujourd'hui : ${todayStr}.
+Saison actuelle : ${seasonContext}
+Dernier passage en caisse : ${lastTicketDate}.
+Tu es un gestionnaire de stock alimentaire et nutritionniste sportif.
+
+${INTERMARCHE_CONSTRAINT}
+
+PHILOSOPHIE DE L'UTILISATEUR :
+1. L'utilisateur ne suit PAS un calendrier rigide jour par jour : il pioche librement parmi ses combos repas selon son envie du jour.
+2. Il fait ses courses UNE SEULE FOIS PAR SEMAINE dans un Intermarché pas très grand (espacé d'au moins 6 à 7 jours du dernier ticket "${lastTicketDate}").
+3. Repas demandés dans chaque combo : ${mealsRequested}.
+4. Valeurs nutritionnelles : ${flt.macros ? "INCLURE UNIQUEMENT les calories (kcal) et grammes de protéines (g P), ex: ~1850 kcal · 130g P" : "NE PAS inclure de calories ni de protéines"}.
+5. Batch cooking / restes : ${flt.batch ? "PRÉVOIR des portions doubles pour réutiliser les restes" : "Portions standard par repas"}.
+
+Paramètres :
+- Profil : ${JSON.stringify(state.profile)}
+- Objectif : ${selectedGoal}
+- Cible indicative : ${cals} · ${prots}
+- Budget max semaine : ${budgetMax} € grand max
+- Nouveautés : ${noveltyPref}
+- Envies : ${cravings || "Aucune contrainte particulière"}
+- Stock & fond de placard :
+${stockSummary}
+
+Rédige une fiche claire en texte brut (avec émojis, sans ** ou ##) :
+
+1. 🧭 PROCHAIN PLEIN INTERMARCHÉ :
+Date idéale (espacée d'au moins 7j de "${lastTicketDate}") et priorité des produits frais.
+
+2. 🧊 STOCK ACTUEL :
+Résumé rapide.
+
+3. 🍱 7 COMBOS REPAS DE SAISON (${mealsRequested}) :
+"Combo 1" à "Combo 7" avec grammages précis et produits Intermarché de saison.
+
+4. 🛒 PANIER UNIQUE INTERMARCHÉ (Total ≤ ${budgetMax} €) :
+Liste avec puces "- " par catégorie (Frais/Protéines, Fruits & Légumes de saison, Épicerie, Surgelés) avec quantité et prix estimé, puis TOTAL ESTIMÉ (≤ ${budgetMax} €).`;
+
+    try {
+      const reply = await callGemini([{ text: prompt }], false);
+      state.lastShoppingBrief = reply.trim();
+      textarea.value = state.lastShoppingBrief;
+      saveState();
+    } catch (err) {
+      textarea.value = `🧊 MON STOCK ACTUEL :\n${stockSummary}\n\n⚠️ Erreur IA : ${err.message}`;
+    }
+  }
+
+  async function shareShoppingBrief() {
+    const text = document.getElementById("shoppingBriefText").value;
+    if (!text.trim()) {
+      alert("Génère d'abord le récapitulatif !");
+      return;
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Mes Courses & Combos KitchenOS", text });
+        return;
+      } catch (e) {}
+    }
+    copyShoppingBrief();
+  }
+
+  async function copyShoppingBrief() {
+    const text = document.getElementById("shoppingBriefText").value;
+    try {
+      await navigator.clipboard.writeText(text);
+      alert("✅ Récapitulatif copié !");
+    } catch (e) {
+      document.getElementById("shoppingBriefText").select();
+      document.execCommand("copy");
+      alert("✅ Texte copié !");
+    }
+  }
+
+  async function copyCombosOnly() {
+    if (!state.weeklyPlan || !state.weeklyPlan.combos || state.weeklyPlan.combos.length === 0) {
+      alert("Génère d'abord tes 7 combos !");
+      return;
+    }
+    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false };
+    const text = state.weeklyPlan.combos.map((c, idx) => {
+      const lines = [`🍱 ${c.titre || `Combo #${idx + 1}`}`];
+      if (flt.breakfast && c.petit_dej) lines.push(`  🌅 Petit-Déj : ${c.petit_dej}`);
+      if (flt.lunch && c.midi) lines.push(`  ☀️ Déjeuner : ${c.midi}`);
+      if (flt.dinner && c.soir) lines.push(`  🌙 Dîner : ${c.soir}`);
+      if (flt.macros && c.valeurs_nutri) lines.push(`  📊 ${c.valeurs_nutri}`);
+      return lines.join("\n");
+    }).join("\n\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+      alert("✅ Les 7 combos ont été copiés !");
+    } catch (e) {
+      alert("❌ Impossible de copier automatiquement.");
+    }
+  }
+
+  // =========================================================
+  // DICTÉE VOCALE UNIVERSELLE (PRÉCISION QUANTITÉS + NOMS GÉNÉRIQUES)
+  // =========================================================
+  let recognition = null;
+  let isRecording = false;
+
+  function toggleVoiceDictation(targetInputId, targetBtnId) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      alert("Utilise directement le bouton micro du clavier Apple dans le champ texte.");
+      return;
+    }
+
+    if (isRecording && recognition) {
+      recognition.stop();
+      return;
+    }
+
+    const btn = document.getElementById(targetBtnId);
+    const inputEl = document.getElementById(targetInputId);
+    const originalLabel = btn.textContent;
+
+    recognition = new SpeechRec();
+    recognition.lang = "fr-FR";
+    recognition.continuous = true;
+    recognition.onstart = () => {
+      isRecording = true;
+      btn.classList.add("recording");
+      btn.textContent = "⏹️";
+    };
+    recognition.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) {
+          inputEl.value += (inputEl.value ? " " : "") + e.results[i][0].transcript;
+        }
+      }
+    };
+    recognition.onend = () => {
+      isRecording = false;
+      btn.classList.remove("recording");
+      btn.textContent = originalLabel;
+    };
+    recognition.start();
+  }
+
+  async function analyzeStockCommand(inputId, recapContainerId) {
+    const text = document.getElementById(inputId).value.trim();
+    const recapBox = document.getElementById(recapContainerId);
+    if (!text) return;
+
+    recapBox.innerHTML = `<div style="margin-top:6px; color:var(--accent); font-size:12px;">⏳ Analyse des quantités et du stock...</div>`;
+
+    const todayStr = getLocalIsoDate(new Date());
+    const prompt = `Date d'aujourd'hui : ${todayStr}.
+Inventaire actuel (JSON) : ${JSON.stringify(state.inventaire)}
+Message prononcé ou écrit par l'utilisateur : "${text}"
+
+RÈGLES STRICTES DE PRÉCISION :
+1. Respecte EXACTEMENT les quantités et unités annoncées par l'utilisateur (ex: "2 tranches" mangées sur "6 tranches" -> reste "4 tranches"; "150 g" mangés sur "500 g" -> reste "350 g"). Ne devine pas une autre quantité si elle est explicitement dite ou déductible.
+2. Utilise un nom d'aliment GÉNÉRIQUE et simple pour l'inventaire (ex: "Jambon", jamais une marque).
+3. Si l'utilisateur corrige une date de péremption, mets à jour la date au format YYYY-MM-DD.
+4. Si l'utilisateur ajoute un aliment acheté, utilise type="add".
+
+Renvoie UNIQUEMENT un objet JSON strict :
+{
+  "resume_comprehension": "Résumé clair en 1 phrase avec les quantités exactes",
+  "actions": [
+    {
+      "type": "update" | "delete" | "add",
+      "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
+      "id_existant": "ID exact dans l'inventaire si update/delete, sinon null",
+      "nom": "Nom générique de l'article",
+      "nouvelle_quantite": "Quantité restante exacte (ex: 4 tranches)",
+      "nouvelle_peremption": "YYYY-MM-DD",
+      "explication": "Explication courte avec quantité exacte"
+    }
+  ]
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const result = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      pendingActions = result.actions || [];
+      pendingSummary = result.resume_comprehension || text;
+      pendingRawText = text;
+
+      if (pendingActions.length === 0) {
+        recapBox.innerHTML = `<div class="recap-box" style="font-size:12px;">Aucune modification de stock détectée.</div>`;
+        return;
+      }
+
+      recapBox.innerHTML = `
+        <div class="recap-box">
+          <div style="font-weight:700; color:var(--accent); font-size:12.5px; margin-bottom:4px;">📋 Récapitulatif à valider :</div>
+          <div style="font-size:12px; margin-bottom:6px;">${pendingSummary}</div>
+          ${pendingActions.map(act => `
+            <div class="recap-item">
+              <span><strong>${normalizeInventoryName(act.nom)}</strong> (${act.bibliotheque})</span>
+              <span style="color:var(--green); font-size:11px;">${act.explication}</span>
+            </div>
+          `).join("")}
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button class="btn-success" onclick="applyPendingActions('${inputId}', '${recapContainerId}')">✅ Appliquer</button>
+            <button class="btn-secondary" onclick="document.getElementById('${recapContainerId}').innerHTML=''">Annuler</button>
+          </div>
+        </div>`;
+    } catch (err) {
+      recapBox.innerHTML = `<div style="margin-top:6px; color:var(--red); font-size:12px;">❌ ${err.message}</div>`;
+    }
+  }
+
+  function applyPendingActions(inputId, recapContainerId) {
+    pendingActions.forEach(act => {
+      const lib = LIBRARIES.includes(act.bibliotheque) ? act.bibliotheque : "Frigo";
+      const cleanNom = normalizeInventoryName(act.nom);
+      if (act.type === "delete" && act.id_existant) {
+        const target = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
+        if (target) logConsumptionEvent(target.nom, target.quantite, lib, "mangé");
+        state.inventaire[lib] = (state.inventaire[lib] || []).filter(item => item.id !== act.id_existant);
+        if (!state.stats) state.stats = { eaten: 0, wasted: 0 };
+        state.stats.eaten++;
+      } else if (act.type === "update" && act.id_existant) {
+        const item = (state.inventaire[lib] || []).find(i => i.id === act.id_existant);
+        if (item) {
+          item.nom = cleanNom;
+          if (act.nouvelle_quantite) {
+            logConsumptionEvent(cleanNom, `reste ${act.nouvelle_quantite}`, lib, "partiel");
+            item.quantite = act.nouvelle_quantite;
+          }
+          if (act.nouvelle_peremption) item.peremption = act.nouvelle_peremption;
+        }
+      } else if (act.type === "add") {
+        const exp = act.nouvelle_peremption || getLocalIsoDate(new Date(Date.now() + 7 * 86400000));
+        mergeOrAddInventoryItem(lib, cleanNom, act.nouvelle_quantite || "1 unité", exp);
+        recordFrequentProduct(cleanNom, act.nouvelle_quantite || "1 unité", lib, 7);
+      }
+    });
+
+    if (!state.voice_history) state.voice_history = [];
+    state.voice_history.unshift({
+      date: new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
+      texte_dicte: pendingRawText,
+      resume: pendingSummary,
+      details: pendingActions.map(a => `${normalizeInventoryName(a.nom)} : ${a.explication}`)
+    });
+
+    if (state.weeklyPlan) {
+      markPlanOutOfSync(`Stock mis à jour par dictée (${pendingSummary}).`);
+    }
+
+    pendingActions = [];
+    document.getElementById(inputId).value = "";
+    document.getElementById(recapContainerId).innerHTML = `<div style="margin-top:6px; color:var(--green); font-size:12px; font-weight:600;">✅ Stock mis à jour !</div>`;
+    saveState();
+  }
+
+  // =========================================================
+  // CHEF IA (FOND DE TIROIR STRICT + 1 OU 2 PERS + FICHE INTERACTIVE)
+  // =========================================================
+  function setRecipePeople(count) {
+    if (!state.profile) state.profile = {};
+    state.profile.recipePeople = count === 2 ? 2 : 1;
+    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+    document.querySelectorAll("#recipePeopleToggle .people-btn").forEach(btn => {
+      btn.classList.toggle("active", parseInt(btn.dataset.people, 10) === state.profile.recipePeople);
+    });
+  }
+
+  document.querySelectorAll("#moodChips .chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll("#moodChips .chip").forEach(c => c.classList.remove("selected"));
+      chip.classList.add("selected");
+      selectedMood = chip.dataset.mood;
+    });
+  });
+
+  function getStockSummaryText() {
+    let lines = [];
+    LIBRARIES.forEach(lib => {
+      (state.inventaire[lib] || []).forEach(it => {
+        lines.push(`- ${it.nom} (${it.quantite}) [${lib}, expire dans ${getDaysLeft(it.peremption)}j]`);
+      });
+    });
+    lines.push(`- Fond de placard permanent actif : ${getActivePantryText()}`);
+    return lines.length > 0 ? lines.join("\n") : "Stock vide.";
+  }
+
+  function findMatchingInventoryItem(ingredientName) {
+    const cleanTarget = normalizeInventoryName(ingredientName).toLowerCase();
+    const rawLower = String(ingredientName || "").toLowerCase();
+    for (const lib of LIBRARIES) {
+      const list = state.inventaire[lib] || [];
+      const exact = list.find(it => it.nom.toLowerCase() === cleanTarget || rawLower.includes(it.nom.toLowerCase()) || it.nom.toLowerCase().includes(cleanTarget));
+      if (exact) return { lib, item: exact };
+    }
+    return null;
+  }
+
+  async function generateQuickRecipes() {
+    const box = document.getElementById("quickRecipeBox");
+    const people = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
+    const isFondDeTiroir = selectedMood.toLowerCase().includes("fond de tiroir");
+    box.innerHTML = `⏳ <em>${isFondDeTiroir ? "Vérification stricte de ton stock existant" : "Calcul des recettes"} pour ${people} personne${people > 1 ? "s" : ""}...</em>`;
+
+    const seasonContext = getCurrentSeasonContext();
+    const scopeConstraint = isFondDeTiroir
+      ? `MODE STRICT "FOND DE TIROIR" :
+Tu dois composer les recettes UNIQUEMENT à partir des produits présents dans le STOCK ACTUEL et le FOND DE PLACARD PERMANENT ACTIF ci-dessous.
+INTERDICTION ABSOLUE d'inventer ou d'ajouter un ingrédient qui n'est pas dans ce stock ou ce fond de placard actif (sauf l'eau du robinet).
+Ne dépasse jamais les quantités disponibles et adapte les portions pour ${people} personne${people > 1 ? "s" : ""}.
+Si le stock ne permet pas une recette complète, dis-le clairement au lieu d'inventer un ingrédient.`
+      : `Saison actuelle : ${seasonContext}
+${INTERMARCHE_CONSTRAINT}`;
+
+    const prompt = `${scopeConstraint}
+
+Nombre de personnes : ${people} personne${people > 1 ? "s" : ""}.
+ADAPTE IMPÉRATIVEMENT les grammages et quantités pour ${people} personne${people > 1 ? "s" : ""}.
+
+Stock & fond de placard :
+${getStockSummaryText()}
+Profil : ${JSON.stringify(state.profile)}.
+Style souhaité : ${selectedMood}.
+
+Propose 2 idées de recettes concrètes pour ${people} personne${people > 1 ? "s" : ""} en privilégiant ce qui périme bientôt.
+Réponds en JSON strict :
+{
+  "recettes": [
+    {
+      "titre": "Nom",
+      "temps": "15 min",
+      "ingredients_resume": "Résumé court des ingrédients pour ${people} pers.",
+      "ingredients_liste": [
+        { "nom": "Nom générique de l'ingrédient", "quantite": "Quantité pour ${people} pers. (ex: 2 tranches, 150 g)", "source": "stock | placard" }
+      ],
+      "etapes": "Étapes détaillées de préparation en 3 à 4 phrases claires."
+    }
+  ]
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const data = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      generatedQuickRecipes = (data.recettes || []).map(r => ({ ...r, people }));
+
+      const stockNames = [];
+      LIBRARIES.forEach(l => (state.inventaire[l] || []).forEach(i => stockNames.push(i.nom)));
+      const headerNote = isFondDeTiroir
+        ? `<div style="font-size:10.5px; color:var(--green); margin-bottom:6px;">✓ Basé uniquement sur : ${stockNames.length ? stockNames.join(", ") : "ton fond de placard actif"}</div>`
+        : "";
+
+      box.innerHTML = headerNote + generatedQuickRecipes.map((r, idx) => `
+        <div class="recipe-preview-card" onclick="openRecipeModal(${idx})">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <div style="font-weight:700; color:var(--accent); font-size:12px;">${r.titre} <span style="color:var(--orange); font-size:10.5px;">(${r.temps} · ${r.people}p)</span></div>
+            <span style="font-size:10.5px; color:var(--accent); font-weight:700;">Ouvrir ↗</span>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted); margin:2px 0;">⚖️ ${r.ingredients_resume || (r.ingredients_liste || []).map(i => `${i.nom} (${i.quantite})`).join(", ")}</div>
+          <div style="font-size:11.5px; color:var(--text);">${r.etapes}</div>
+        </div>`).join("");
+    } catch (err) {
+      box.innerHTML = `<span style="color:var(--red);">⚠️ ${err.message}</span>`;
+    }
+  }
+
+  function openRecipeModal(recipeIndex) {
+    const recipe = generatedQuickRecipes[recipeIndex];
+    if (!recipe) return;
+
+    const fallbackList = (recipe.ingredients_liste && recipe.ingredients_liste.length > 0)
+      ? recipe.ingredients_liste
+      : String(recipe.ingredients_resume || "").split(",").filter(Boolean).map(s => ({ nom: s.trim(), quantite: "", source: "stock" }));
+
+    activeRecipeSession = {
+      recipe,
+      started: false,
+      ingredients: fallbackList.map((ing, i) => ({
+        idx: i,
+        nom: ing.nom,
+        quantite: ing.quantite || "",
+        source: ing.source || "stock",
+        taken: false
+      }))
+    };
+
+    renderRecipeModal();
+    document.getElementById("recipeDetailModal").classList.add("open");
+  }
+
+  function closeRecipeModal() {
+    activeRecipeSession = null;
+    document.getElementById("recipeDetailModal").classList.remove("open");
+  }
+
+  function startRecipeSession() {
+    if (!activeRecipeSession) return;
+    activeRecipeSession.started = true;
+    renderRecipeModal();
+  }
+
+  function togglePantryIngTaken(ingIdx) {
+    if (!activeRecipeSession) return;
+    const ing = activeRecipeSession.ingredients[ingIdx];
+    if (!ing) return;
+    ing.taken = !ing.taken;
+    renderRecipeModal();
+  }
+
+  function deductRecipeIngredient(ingIdx, deductAll = false) {
+    if (!activeRecipeSession) return;
+    const ing = activeRecipeSession.ingredients[ingIdx];
+    if (!ing) return;
+
+    const match = findMatchingInventoryItem(ing.nom);
+    if (!match) {
+      ing.taken = true;
+      renderRecipeModal();
+      return;
+    }
+
+    const { lib, item } = match;
+    if (deductAll) {
+      ing.taken = true;
+      requestConsumeItem(lib, item.id, true);
+      return;
+    }
+
+    const currentParsed = parseQtyNumberAndUnit(item.quantite);
+    const recipeParsed = parseQtyNumberAndUnit(ing.quantite);
+
+    if (currentParsed && recipeParsed && currentParsed.unit === recipeParsed.unit) {
+      const remaining = +(currentParsed.value - recipeParsed.value).toFixed(2);
+      ing.taken = true;
+      if (remaining <= 0) {
+        consumeItem(lib, item.id, true);
+      } else {
+        item.quantite = currentParsed.unit ? `${remaining} ${currentParsed.unit}` : `${remaining}`;
+        logConsumptionEvent(item.nom, ing.quantite, lib, "partiel");
+        if (state.weeklyPlan) markPlanOutOfSync(`Utilisé ${ing.quantite} de "${item.nom}" en cuisine.`);
+        saveState();
+      }
+      renderRecipeModal();
+    } else {
+      ing.taken = true;
+      openPartialConsumeModal(lib, item.id, ing.quantite);
+    }
+  }
+
+  function renderRecipeModal() {
+    if (!activeRecipeSession) return;
+    const { recipe, started, ingredients } = activeRecipeSession;
+
+    document.getElementById("recipeModalTitle").textContent = recipe.titre;
+    document.getElementById("recipeModalMeta").textContent = `⏱️ ${recipe.temps} · 👥 ${recipe.people} personne${recipe.people > 1 ? "s" : ""}`;
+    document.getElementById("recipeModalSteps").innerHTML = String(recipe.etapes || "").replace(/\n/g, "<br>");
+
+    const startBtn = document.getElementById("startCookingBtn");
+    const hintEl = document.getElementById("cookingSessionHint");
+    if (started) {
+      startBtn.textContent = "🔥 Recette en cours";
+      startBtn.disabled = true;
+      startBtn.style.opacity = "0.75";
+      hintEl.textContent = "Retire chaque ingrédient au fur et à mesure que tu le prends dans ta cuisine.";
+    } else {
+      startBtn.textContent = "👨‍🍳 Commencer la recette";
+      startBtn.disabled = false;
+      startBtn.style.opacity = "1";
+      hintEl.textContent = "Clique sur « Commencer la recette » pour déduire chaque aliment de ton stock au fur et à mesure.";
+    }
+
+    const ingContainer = document.getElementById("recipeModalIngredients");
+    ingContainer.innerHTML = ingredients.map(ing => {
+      const match = findMatchingInventoryItem(ing.nom);
+      const stockInfo = match
+        ? `<span style="color:var(--green); font-size:11.5px;">📦 En stock (${match.lib}) : <strong>${match.item.quantite}</strong></span>`
+        : `<span style="color:var(--text-muted); font-size:11.5px;">🧂 Fond de placard / non suivi en stock</span>`;
+
+      let actionHTML = "";
+      if (started) {
+        if (ing.taken) {
+          actionHTML = `<span class="badge ok">✓ Pris</span>`;
+        } else if (match) {
+          actionHTML = `
+            <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+              <button class="btn-primary" onclick="deductRecipeIngredient(${ing.idx}, false)">- Retirer ${ing.quantite || "dose"}</button>
+              <button class="btn-success" onclick="deductRecipeIngredient(${ing.idx}, true)">✓ Tout fini</button>
+            </div>`;
+        } else {
+          actionHTML = `<button class="btn-secondary" onclick="togglePantryIngTaken(${ing.idx})">✓ Pris</button>`;
+        }
+      }
+
+      return `
+        <div class="recipe-ing-row ${ing.taken ? "taken" : ""}">
+          <div style="display:flex; flex-direction:column; gap:2px;">
+            <span class="ing-label" style="font-weight:700; font-size:13px;">${ing.nom} ${ing.quantite ? `<span style="color:var(--accent);">(${ing.quantite})</span>` : ""}</span>
+            ${stockInfo}
+          </div>
+          ${actionHTML}
+        </div>`;
+    }).join("");
+  }
+
+  function renderChatHistory() {
+    const chatBox = document.getElementById("chatBox");
+    const history = state.chat_history || [];
+    if (history.length === 0) {
+      chatBox.innerHTML = `<div class="msg ai">Je connais ton stock actuel, ton fond de placard, la saison en cours et les produits disponibles en Intermarché de proximité. Pose-moi une question ou demande une idée de repas !</div>`;
+      return;
+    }
+    chatBox.innerHTML = history.map(m => `<div class="msg ${m.sender}">${m.html}</div>`).join("");
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  async function sendFreeChat() {
+    const input = document.getElementById("chatInput");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+
+    if (!state.chat_history) state.chat_history = [];
+    state.chat_history.push({ sender: "user", html: text });
+    renderChatHistory();
+
+    const chatBox = document.getElementById("chatBox");
+    const loadingDiv = document.createElement("div");
+    loadingDiv.className = "msg ai";
+    loadingDiv.innerHTML = "⏳ <em>Réflexion...</em>";
+    chatBox.appendChild(loadingDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    const people = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
+    const prompt = `Tu es un chef cuisinier et nutritionniste personnel.
+Saison actuelle : ${getCurrentSeasonContext()}
+${INTERMARCHE_CONSTRAINT}
+Portions par défaut : ${people} personne${people > 1 ? "s" : ""} (sauf si l'utilisateur précise un autre nombre dans sa question).
+Profil : ${JSON.stringify(state.profile)}
+Stock & fond de placard : ${getStockSummaryText()}
+Question : "${text}"
+Réponds directement en français en respectant la saison, l'assortiment Intermarché de proximité et les grammages adaptés (utilise <br> pour les retours à la ligne).`;
+
+    try {
+      const reply = await callGemini([{ text: prompt }], false);
+      state.chat_history.push({ sender: "ai", html: reply.replace(/\n/g, "<br>") });
+      saveState();
+    } catch (err) {
+      loadingDiv.innerHTML = `<span style="color:var(--red);">⚠️ ${err.message}</span>`;
+    }
+  }
+
+  function clearChat() {
+    state.chat_history = [];
+    saveState();
+  }
+
+  // =========================================================
+  // PROFIL ATHLÈTE & COMBOS (VALEURS NUTRI : UNIQUEMENT KCAL & G P)
+  // =========================================================
+  function updateProfileMetrics() {
+    const gender = document.getElementById("profGender").value;
+    const age = parseFloat(document.getElementById("profAge").value);
+    const height = parseFloat(document.getElementById("profHeight").value);
+    const weight = parseFloat(document.getElementById("profWeight").value);
+    const targetWeight = parseFloat(document.getElementById("profTargetWeight").value);
+    const budget = parseFloat(document.getElementById("profBudget").value) || 45;
+    const activity = document.getElementById("profActivity").value;
+    const goal = document.getElementById("profGoalType").value;
+
+    document.getElementById("calcBudgetDisp").textContent = `${budget.toFixed(0)} €`;
+
+    if (!age || !height || !weight) {
+      document.getElementById("calcCalories").textContent = "— kcal";
+      document.getElementById("calcProtein").textContent = "— g P";
+      document.getElementById("calcBmi").textContent = "—";
+      return;
+    }
+
+    let bmr = (10 * weight) + (6.25 * height) - (5 * age) + (gender === "femme" ? -161 : 5);
+    let factor = 1.375;
+    if (activity.includes("Sédentaire")) factor = 1.2;
+    else if (activity.includes("Très actif")) factor = 1.65;
+    else if (activity.includes("Athlète")) factor = 1.85;
+
+    let tdee = Math.round(bmr * factor);
+    if (goal.includes("Prise de muscle")) tdee += 250;
+    else if (goal.includes("Sèche")) tdee -= 350;
+
+    let protFactor = activity.includes("Très actif") || activity.includes("Athlète") ? 1.8 : 1.4;
+    if (goal.includes("Prise de muscle")) protFactor = 2.0;
+    const proteins = Math.round(weight * protFactor);
+
+    const bmi = (weight / Math.pow(height / 100, 2)).toFixed(1);
+    const diffText = targetWeight ? ` (${targetWeight - weight > 0 ? "+" : ""}${(targetWeight - weight).toFixed(1)} kg)` : "";
+
+    document.getElementById("calcCalories").textContent = `${tdee} kcal`;
+    document.getElementById("calcProtein").textContent = `${proteins} g P`;
+    document.getElementById("calcBmi").textContent = `${bmi}${diffText}`;
+  }
+
+  function saveProfile(showToast = false) {
+    state.profile = {
+      ...state.profile,
+      gender: document.getElementById("profGender").value,
+      age: document.getElementById("profAge").value,
+      height: document.getElementById("profHeight").value,
+      weight: document.getElementById("profWeight").value,
+      targetWeight: document.getElementById("profTargetWeight").value,
+      budget: parseFloat(document.getElementById("profBudget").value) || 45,
+      activity: document.getElementById("profActivity").value,
+      goalType: document.getElementById("profGoalType").value,
+      allergies: document.getElementById("profAllergies").value,
+      notes: document.getElementById("profNotes").value
+    };
+    saveState();
+    if (showToast) alert("✅ Profil nutritionnel et objectifs sauvegardés !");
+  }
+
+  function renderProfileAndCoach() {
+    const p = state.profile || {};
+    if (p.gender) document.getElementById("profGender").value = p.gender;
+    document.getElementById("profAge").value = p.age || "";
+    document.getElementById("profHeight").value = p.height || "";
+    document.getElementById("profWeight").value = p.weight || "";
+    document.getElementById("profTargetWeight").value = p.targetWeight || "";
+    document.getElementById("profBudget").value = p.budget || 45;
+    if (p.activity) document.getElementById("profActivity").value = p.activity;
+    if (p.goalType) document.getElementById("profGoalType").value = p.goalType;
+    document.getElementById("profAllergies").value = p.allergies || "";
+    document.getElementById("profNotes").value = p.notes || "";
+    updateProfileMetrics();
+
+    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
+    document.getElementById("fltLunch").checked = !!flt.lunch;
+    document.getElementById("fltDinner").checked = !!flt.dinner;
+    document.getElementById("fltBreakfast").checked = !!flt.breakfast;
+    document.getElementById("fltMacros").checked = !!flt.macros;
+    document.getElementById("fltBatch").checked = !!flt.batch;
+
+    const coachBanner = document.getElementById("coachGpsBannerSlot");
+    if (coachBanner) coachBanner.innerHTML = renderGpsSyncBannerHTML();
+
+    if (state.weeklyPlan) {
+      const combos = state.weeklyPlan.combos || [];
+      const remainingCount = combos.filter(c => !c.done).length;
+      document.getElementById("coachAnalysisBox").innerHTML = `
+        <div>${state.weeklyPlan.analyse_coach || ""}</div>
+        <div style="margin-top:6px; color:var(--green); font-weight:700;">
+          🍱 ${remainingCount} combo(s) restant(s) sur ${combos.length} — « ✓ Fait » déduit les ingrédients du stock.
+        </div>
+      `;
+
+      document.getElementById("weeklyCalendarContainer").innerHTML = combos.map((c, idx) => `
+        <div class="day-card ${c.done ? "combo-done" : ""}">
+          <div class="day-title">
+            <span>${c.titre || `Combo #${idx + 1}`}</span>
+            <button class="${c.done ? "btn-success" : "btn-secondary"}" style="padding:3px 8px; font-size:11px;" onclick="toggleComboDone(${idx})">
+              ✓ Fait
+            </button>
+          </div>
+          ${flt.breakfast && c.petit_dej ? `<div class="meal-slot"><span class="meal-tag" style="color:var(--green);">🌅 Petit-Déj :</span> ${c.petit_dej}</div>` : ""}
+          ${flt.lunch && c.midi ? `<div class="meal-slot"><span class="meal-tag">☀️ Déjeuner :</span> ${c.midi}</div>` : ""}
+          ${flt.dinner && c.soir ? `<div class="meal-slot"><span class="meal-tag" style="color:var(--purple);">🌙 Dîner :</span> ${c.soir}</div>` : ""}
+          ${flt.macros && c.valeurs_nutri ? `<div class="macro-line">📊 ${c.valeurs_nutri}</div>` : ""}
+          <div style="font-size:11px; color:var(--green); margin-top:5px;">📦 Stock : ${c.stock_utilise || "Aucun"}</div>
+        </div>`).join("");
+    }
+  }
+
+  async function generateWeeklyPlan(keepCompleted = false) {
+    saveProfile(false);
+    const container = document.getElementById("weeklyCalendarContainer");
+    container.innerHTML = `<div style="color:var(--accent);">⏳ Calcul des combos de saison (Intermarché de proximité) selon tes filtres...</div>`;
+
+    const existingDone = (keepCompleted && state.weeklyPlan && state.weeklyPlan.combos)
+      ? state.weeklyPlan.combos.filter(c => c.done)
+      : [];
+    const countToGenerate = Math.max(2, 7 - existingDone.length);
+
+    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
+    const todayStr = getLocalIsoDate(new Date());
+    const seasonContext = getCurrentSeasonContext();
+    const lastTicketDate = (state.tickets_historique && state.tickets_historique[0]) ? state.tickets_historique[0].date_achat : "Aucun ticket récent";
+
+    const prompt = `Date d'aujourd'hui : ${todayStr}.
+Saison actuelle : ${seasonContext}
+${INTERMARCHE_CONSTRAINT}
+Dernières courses enregistrées : ${lastTicketDate}.
+
+Profil détaillé : ${JSON.stringify(state.profile)}
+Filtres actifs :
+- Déjeuner : ${flt.lunch ? "OUI" : "NON"}
+- Dîner : ${flt.dinner ? "OUI" : "NON"}
+- Petit-déjeuner : ${flt.breakfast ? "OUI" : "NON"}
+- Valeurs nutritionnelles : ${flt.macros ? "OUI — UNIQUEMENT les calories (kcal) et grammes de protéines (g P), ex: ~1250 kcal · 95g P" : "NON"}
+- Batch cooking / restes : ${flt.batch ? "OUI (prévoir double portion / reste)" : "NON"}
+
+Stock & fond de placard :
+${getStockSummaryText()}
+
+Crée ${countToGenerate} COMBOS REPAS DE SAISON INTERCHANGEABLES (sans jours de semaine imposés) composés exclusivement d'ingrédients de saison trouvables dans un Intermarché de proximité pas très grand.
+Pour chaque repas coché (Déjeuner, Dîner, et Petit-déj uniquement si coché), indique les grammages précis.
+
+Réponds UNIQUEMENT en JSON strict :
+{
+  "analyse_coach": "Résumé des combos en 1 à 2 phrases",
+  "date_courses_iso": "YYYY-MM-DD (espacé d'au moins 6-7j du dernier ticket ${lastTicketDate})",
+  "raison_courses": "Explication courte",
+  "combos": [
+    {
+      "titre": "Combo #1 — Titre court",
+      "petit_dej": "Texte si petit-déj coché, sinon null",
+      "midi": "Déjeuner avec grammages précis",
+      "soir": "Dîner avec grammages précis",
+      "valeurs_nutri": "Ex: ~1250 kcal · 95g P (uniquement kcal et g P)",
+      "stock_utilise": "Produits du stock utilisés"
+    }
+  ]
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      const newCombos = (parsed.combos || []).map(c => ({ ...c, done: false }));
+      state.weeklyPlan = {
+        analyse_coach: parsed.analyse_coach,
+        date_courses_iso: parsed.date_courses_iso,
+        raison_courses: parsed.raison_courses,
+        combos: [...existingDone, ...newCombos]
+      };
+      state.planNeedsRecalc = false;
+      state.planRecalcReason = "";
+      state.lastShoppingBrief = "";
+      saveState();
+    } catch (err) {
+      container.innerHTML = `<span style="color:var(--red);">❌ ${err.message}</span>`;
+    }
+  }
+
+  function renderCoachChatHistory() {
+    const box = document.getElementById("coachChatBox");
+    const history = state.coach_chat_history || [];
+    if (history.length === 0) {
+      box.innerHTML = `<div class="msg ai">Utilise les cases à cocher au-dessus pour filtrer ce que tu veux voir dans tes combos (Déjeuner, Dîner, Petit-Déj, kcal & g P, Restes), puis génère ou ajuste ici.</div>`;
+      return;
+    }
+    box.innerHTML = history.map(m => `<div class="msg ${m.sender}">${m.html}</div>`).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendCoachChat() {
+    const input = document.getElementById("coachChatInput");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+
+    if (!state.coach_chat_history) state.coach_chat_history = [];
+    state.coach_chat_history.push({ sender: "user", html: text });
+    renderCoachChatHistory();
+
+    const chatBox = document.getElementById("coachChatBox");
+    const loadingDiv = document.createElement("div");
+    loadingDiv.className = "msg ai";
+    loadingDiv.innerHTML = "⏳ <em>Recalcul...</em>";
+    chatBox.appendChild(loadingDiv);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    const prompt = `Tu es un coach nutritionniste personnel.
+Saison actuelle : ${getCurrentSeasonContext()}
+${INTERMARCHE_CONSTRAINT}
+Filtres actifs : ${JSON.stringify(state.comboFilters)} (pour les valeurs nutritionnelles, n'indique que kcal et g P).
+Profil : ${JSON.stringify(state.profile)}
+Stock & fond de placard : ${getStockSummaryText()}
+Combos actuels : ${JSON.stringify(state.weeklyPlan)}
+Message : "${text}"
+Réponds directement en français en respectant la saison, l'assortiment Intermarché et les filtres (utilise <br> pour les retours à la ligne).`;
+
+    try {
+      const reply = await callGemini([{ text: prompt }], false);
+      state.coach_chat_history.push({ sender: "ai", html: reply.replace(/\n/g, "<br>") });
+      saveState();
+    } catch (err) {
+      loadingDiv.innerHTML = `<span style="color:var(--red);">⚠️ ${err.message}</span>`;
+    }
+  }
+
+  function clearCoachChat() {
+    state.coach_chat_history = [];
+    saveState();
+  }
+
+  // =========================================================
+  // SCANNER TICKET (DÉTAILS/MARQUE SUR TICKET, NOM GÉNÉRIQUE EN STOCK)
+  // =========================================================
+  async function prepareImageBase64(file) {
+    if (file.size < 1500000) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ mime: file.type || "image/jpeg", data: reader.result.split(",")[1] });
+        reader.onerror = () => reject(new Error("Erreur lecture photo."));
+        reader.readAsDataURL(file);
+      });
+    }
+    const bitmap = await createImageBitmap(file);
+    const ratio = Math.min(1, 1000 / bitmap.width);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * ratio);
+    canvas.height = Math.round(bitmap.height * ratio);
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return { mime: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.65).split(",")[1] };
+  }
+
+  async function handleTicketUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const statusEl = document.getElementById("scanStatus");
+    const previewEl = document.getElementById("scanResultPreview");
+    statusEl.innerHTML = `<span style="color:var(--accent);">⏳ Lecture du ticket...</span>`;
+    previewEl.innerHTML = "";
+
+    try {
+      const imgPayload = await prepareImageBase64(file);
+      const prompt = `Analyse ce ticket de caisse. Extrais UNIQUEMENT les produits alimentaires et le montant total payé.
+Pour chaque article :
+- "nom_ticket" : libellé complet avec marque si visible sur le ticket (ex: "Jambon supérieur Fleury Michon").
+- "nom_generique" : nom simple et générique pour l'inventaire (ex: "Jambon").
+- "quantite" : quantité précise (ex: "6 tranches", "500 g").
+
+Renvoie un JSON strict :
+{
+  "magasin": "Nom du magasin ou 'Courses'",
+  "total_euros": 24.50,
+  "articles": [
+    {
+      "nom_ticket": "Libellé ticket avec marque",
+      "nom_generique": "Nom générique simple",
+      "quantite": "Quantité précise",
+      "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
+      "jours_conservation": 5
+    }
+  ]
+}`;
+
+      const raw = await callGemini([
+        { text: prompt },
+        { inline_data: { mime_type: imgPayload.mime, data: imgPayload.data } }
+      ], true);
+
+      const res = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      const today = new Date();
+      const todayStr = getLocalIsoDate(today);
+
+      const normalizedArticles = (res.articles || []).map(art => {
+        const ticketLabel = art.nom_ticket || art.nom || "Produit";
+        const genericLabel = normalizeInventoryName(art.nom_generique || ticketLabel);
+        const daysCons = art.jours_conservation || 7;
+        const exp = new Date(today);
+        exp.setDate(today.getDate() + daysCons);
+        mergeOrAddInventoryItem(art.bibliotheque, genericLabel, art.quantite, getLocalIsoDate(exp));
+        recordFrequentProduct(genericLabel, art.quantite, art.bibliotheque, daysCons);
+        return {
+          nom: ticketLabel,
+          nom_generique: genericLabel,
+          quantite: art.quantite,
+          bibliotheque: art.bibliotheque,
+          jours_conservation: daysCons
+        };
+      });
+
+      state.tickets_historique.unshift({
+        date_achat: todayStr,
+        magasin: res.magasin || "Courses",
+        total_euros: parseFloat(res.total_euros) || 0,
+        articles: normalizedArticles
+      });
+
+      const nextShop = new Date(today);
+      nextShop.setDate(today.getDate() + 7);
+      if (state.weeklyPlan) {
+        state.weeklyPlan.date_courses_iso = getLocalIsoDate(nextShop);
+        state.weeklyPlan.raison_courses = `Ticket ${res.magasin || "Courses"} scanné aujourd'hui : prochain plein décalé à +7 jours.`;
+        markPlanOutOfSync(`Nouveaux achats (${res.magasin || "Courses"}) ajoutés au stock.`);
+      }
+
+      saveState();
+      statusEl.innerHTML = `<span style="color:var(--green);">✅ Ticket ${res.magasin} (${(res.total_euros || 0).toFixed(2)} €) ajouté ! Prochaines courses décalées à +7 jours.</span>`;
+      previewEl.innerHTML = normalizedArticles.map(a =>
+        `<div class="item-row">
+          <div class="item-main">
+            <span class="item-name">${a.nom_generique} <span style="color:var(--text-muted); font-weight:400;">(Ticket : ${a.nom})</span></span>
+            <span class="item-sub">${a.quantite}</span>
+          </div>
+          <span class="pill-count">${a.bibliotheque}</span>
+        </div>`
+      ).join("");
+    } catch (err) {
+      statusEl.innerHTML = `<span style="color:var(--red);">❌ ${err.message}</span>`;
+    }
+    event.target.value = "";
+  }
+
+  // =========================================================
+  // HISTORIQUE & ARCHIVES
+  // =========================================================
+  function renderHistoryAndStats() {
+    let totalStock = 0;
+    LIBRARIES.forEach(l => totalStock += (state.inventaire[l] || []).length);
+    document.getElementById("libraryStatsBars").innerHTML = LIBRARIES.map(lib => {
+      const count = (state.inventaire[lib] || []).length;
+      const pct = totalStock > 0 ? Math.round((count / totalStock) * 100) : 0;
+      return `
+        <div class="stat-bar-row">
+          <div class="stat-bar-label"><span>${lib}</span><span>${count} art. (${pct}%)</span></div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+    }).join("");
+
+    const consList = state.consumption_history || [];
+    const consContainer = document.getElementById("consumptionHistoryList");
+    if (consContainer) {
+      consContainer.innerHTML = consList.length === 0
+        ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucun mouvement enregistré.</div>`
+        : consList.slice(0, 12).map(c => {
+            const badgeCls = c.type === "jeté" ? "urgent" : c.type === "partiel" ? "warn" : "ok";
+            const label = c.type === "jeté" ? "Jeté" : c.type === "partiel" ? "Utilisé" : "Mangé";
+            return `
+              <div class="item-row">
+                <div class="item-main">
+                  <span class="item-name">${c.nom} <span style="color:var(--text-muted); font-weight:400;">(${c.quantite})</span></span>
+                  <span class="item-sub">${c.lib} · ${c.date}</span>
+                </div>
+                <span class="badge ${badgeCls}">${label}</span>
+              </div>`;
+          }).join("");
+    }
+
+    const voiceList = state.voice_history || [];
+    document.getElementById("voiceHistoryList").innerHTML = voiceList.length === 0
+      ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucune commande vocale enregistrée.</div>`
+      : voiceList.map(v => `
+          <div class="item-row" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--accent); font-weight:700;">
+              <span>🎙️ ${v.resume}</span>
+              <span style="color:var(--text-muted);">${v.date}</span>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">${(v.details || []).join(" · ")}</div>
+          </div>`).join("");
+
+    const sortedFreq = [...state.produits_historique].sort((a, b) => (b.nombre_achats || 1) - (a.nombre_achats || 1));
+    document.getElementById("frequentProductsList").innerHTML = sortedFreq.length === 0
+      ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucun produit enregistré.</div>`
+      : sortedFreq.map((prod, idx) => `
+          <div class="item-row">
+            <div class="item-main">
+              <span class="item-name">${prod.nom}</span>
+              <span class="item-sub">${prod.quantite_habituelle} · ${prod.bibliotheque_defaut} (${prod.nombre_achats || 1}x)</span>
+            </div>
+            <button class="btn-primary" onclick="rebuyProduct(${idx})">+ Racheter</button>
+          </div>`).join("");
+
+    const tickets = state.tickets_historique || [];
+    document.getElementById("ticketsCountBadge").textContent = `${tickets.length} ticket(s)`;
+    document.getElementById("ticketsArchiveList").innerHTML = tickets.length === 0
+      ? `<div style="color:var(--text-muted); font-size:12.5px;">Aucun ticket scanné.</div>`
+      : tickets.map(t => `
+          <div class="item-row" style="flex-direction:column; align-items:stretch;">
+            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:13px;">
+              <span>🏪 ${t.magasin}</span>
+              <span style="color:var(--green);">${(t.total_euros || 0).toFixed(2)} € · <span style="color:var(--text-muted); font-weight:400;">${t.date_achat}</span></span>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">
+              ${(t.articles || []).map(a => `${a.nom} (${a.quantite})`).join(" · ")}
+            </div>
+          </div>`).join("");
+  }
+
+  function rebuyProduct(idx) {
+    const sortedFreq = [...state.produits_historique].sort((a, b) => (b.nombre_achats || 1) - (a.nombre_achats || 1));
+    const prod = sortedFreq[idx];
+    if (!prod) return;
+    const expDate = new Date();
+    expDate.setDate(expDate.getDate() + (prod.duree_conservation_jours || 7));
+    mergeOrAddInventoryItem(prod.bibliotheque_defaut, prod.nom, prod.quantite_habituelle, getLocalIsoDate(expDate));
+    recordFrequentProduct(prod.nom, prod.quantite_habituelle, prod.bibliotheque_defaut, prod.duree_conservation_jours || 7);
+    if (state.weeklyPlan) markPlanOutOfSync(`"${prod.nom}" ajouté via rachat rapide.`);
+    saveState();
+  }
+
+  // =========================================================
+  // MINUTEURS CUISSON (AVEC INDICATEUR PERSISTANT EN EN-TÊTE)
+  // =========================================================
+  let timerInterval = null;
+  let timerSeconds = 0;
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.6);
+    } catch (e) {}
+  }
+
+  function startTimer(seconds) {
+    stopTimer();
+    timerSeconds = seconds;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      timerSeconds--;
+      updateTimerDisplay();
+      if (timerSeconds <= 0) {
+        stopTimer();
+        playBeep();
+        alert("⏰ Minuteur terminé !");
+      }
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+    timerSeconds = 0;
+    updateTimerDisplay();
+  }
+
+  function updateTimerDisplay() {
+    const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+    const s = String(timerSeconds % 60).padStart(2, "0");
+    const formatted = `${m}:${s}`;
+    document.getElementById("timerDisplay").textContent = formatted;
+
+    const pill = document.getElementById("headerTimerPill");
+    const pillText = document.getElementById("headerTimerText");
+    if (pill && pillText) {
+      pillText.textContent = formatted;
+      pill.classList.toggle("active", timerSeconds > 0);
+    }
+  }
+
+  // =========================================================
+  // MODALE AJOUT & RÉGLAGES
+  // =========================================================
+  function openAddModal() {
+    const d = new Date(Date.now() + 5 * 86400000);
+    document.getElementById("addDate").value = getLocalIsoDate(d);
+    document.getElementById("addName").value = "";
+    document.getElementById("addQty").value = "";
+    document.getElementById("addModal").classList.add("open");
+  }
+  function closeAddModal() { document.getElementById("addModal").classList.remove("open"); }
+
+  function confirmAddProduct() {
+    const nom = document.getElementById("addName").value.trim();
+    const quantite = document.getElementById("addQty").value.trim() || "1 unité";
+    const lib = document.getElementById("addLib").value;
+    const peremption = document.getElementById("addDate").value;
+    if (!nom || !peremption) return;
+    mergeOrAddInventoryItem(lib, nom, quantite, peremption);
+    const daysCons = Math.max(1, getDaysLeft(peremption));
+    recordFrequentProduct(nom, quantite, lib, daysCons);
+    if (state.weeklyPlan) markPlanOutOfSync(`"${normalizeInventoryName(nom)}" ajouté manuellement au stock.`);
+    closeAddModal();
+    saveState();
+  }
+
+  function saveSettings() {
+    config.apiKey = document.getElementById("apiKeyInput").value.trim();
+    const sel = document.getElementById("modelSelect").value;
+    config.model = sel === "custom" ? document.getElementById("customModelInput").value.trim() : sel;
+    localStorage.setItem(MASTER_CFG_KEY, JSON.stringify(config));
+    document.getElementById("apiTestResult").innerHTML = `<span style="color:var(--green);">Paramètres enregistrés (${config.model}).</span>`;
+  }
+
+  async function testApiKey() {
+    saveSettings();
+    const resEl = document.getElementById("apiTestResult");
+    resEl.innerHTML = "⏳ Test de connexion...";
+    try {
+      const reply = await callGemini([{ text: "Réponds uniquement : Connexion OK" }], false);
+      resEl.innerHTML = `<strong style="color:var(--green);">✅ ${reply}</strong>`;
+    } catch (err) {
+      resEl.innerHTML = `<strong style="color:var(--red);">❌ ${err.message}</strong>`;
+    }
+  }
+
+  async function copyBackupToClipboard() {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(state));
+      alert("✅ Données copiées !");
+    } catch (e) {
+      alert("Utilise le bouton 'Télécharger fichier .json'.");
+    }
+  }
+
+  function pasteBackupFromClipboard() {
+    const raw = prompt("Colle ici le texte JSON sauvegardé :");
+    if (!raw) return;
+    try {
+      state = JSON.parse(raw);
+      saveState();
+      alert("✅ Stock et historique restaurés !");
+    } catch (e) {
+      alert("❌ Texte JSON invalide.");
+    }
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `kitchenos_backup_${getLocalIsoDate(new Date())}.json`;
+    a.click();
+  }
+
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        state = JSON.parse(e.target.result);
+        saveState();
+        alert("✅ Sauvegarde importée !");
+      } catch (err) {
+        alert("Fichier invalide.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  initWidgetLongPressAndDrag();
+  renderAll();
+</script>
+</body>
+</html>
