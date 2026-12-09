@@ -182,7 +182,7 @@
     .widget-scroll-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; }
 
     .catalog-scroll-box {
-      max-height: 410px;
+      max-height: 460px;
       overflow-y: auto;
       padding-right: 4px;
     }
@@ -443,6 +443,11 @@
       gap: 6px;
       font-size: 11.5px;
       flex-wrap: wrap;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .sub-item-row:hover {
+      border-color: var(--accent);
+      background: var(--surface-2);
     }
     .lots-box {
       margin: 4px 0 6px 12px;
@@ -464,6 +469,26 @@
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
+    }
+
+    .inline-edit-drawer {
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin: 4px 0 7px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .clickable-row {
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .clickable-row:hover {
+      border-color: var(--accent);
+      background: var(--surface-2);
     }
 
     .pending-shop-box {
@@ -1311,23 +1336,9 @@
   </section>
 
   <!-- ========================================================= -->
-  <!-- ONGLET 6 : HISTORIQUE & ÉDITION DU STOCK                  -->
+  <!-- ONGLET 6 : HISTORIQUE & ÉDITION DU STOCK (2-EN-1 ÉPURÉ)   -->
   <!-- ========================================================= -->
   <section id="view-history" class="view">
-    <div class="card" style="margin-bottom:16px; max-width:920px;">
-      <div class="section-header">
-        <h2>✏️ Édition & Renommage Rapide du Stock</h2>
-        <span style="font-size:11px; color:var(--text-muted);">Défilement direct · recherche IA</span>
-      </div>
-      <div style="display:flex; gap:6px; margin-bottom:8px; align-items:center;">
-        <input type="text" id="stockEditorSearchInput" placeholder="🔍 Rechercher un produit (même avec faute de frappe, ex: sos tomat)..." oninput="onStockSearchType()" onkeydown="if(event.key==='Enter') runAiStockSearch()" style="padding:6px 10px; font-size:12px;" />
-        <button class="btn-purple" style="padding:6px 10px; white-space:nowrap;" onclick="runAiStockSearch()">✨ IA</button>
-        <button class="btn-secondary" style="padding:6px 8px;" onclick="clearStockSearch()">✕</button>
-      </div>
-      <div id="stockAiSearchBanner" style="font-size:11.5px; color:var(--accent); margin-bottom:6px;"></div>
-      <div class="widget-scroll-body" style="max-height:175px; border:1px solid var(--border); border-radius:10px; padding:7px; background:var(--bg);" id="stockEditorList"></div>
-    </div>
-
     <div class="history-columns">
       <div>
         <div class="card" style="margin-bottom:16px;">
@@ -1340,6 +1351,7 @@
         <div class="card" style="margin-bottom:16px;">
           <div class="section-header">
             <h2>♻️ Journal Anti-Gaspi (Mangés & Jetés)</h2>
+            <span style="font-size:11px; color:var(--text-muted);">Cliquer pour modifier</span>
           </div>
           <div class="short-scroll-box" id="consumptionHistoryList"></div>
         </div>
@@ -1358,6 +1370,11 @@
             <h2>🛒 Catalogue Habituel & Sous-produits (Stock Global)</h2>
             <button class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="openAddSubProductModal()">+ Sous-produit</button>
           </div>
+          <div style="display:flex; gap:6px; margin-bottom:8px; align-items:center;">
+            <input type="text" id="stockEditorSearchInput" placeholder="🔍 Rechercher et modifier un produit (tolère les fautes, ex: sos tomat)..." oninput="onStockSearchType()" style="padding:6px 10px; font-size:12px;" />
+            <button class="btn-secondary" style="padding:6px 8px;" onclick="clearStockSearch()">✕</button>
+          </div>
+          <div id="stockAiSearchBanner" style="font-size:11.5px; color:var(--accent); margin-bottom:6px;"></div>
           <div class="catalog-scroll-box" id="frequentProductsList"></div>
         </div>
 
@@ -1479,10 +1496,13 @@
   </div>
 </div>
 
-<!-- MODALE MODIFICATION D'UNE ENTRÉE DU JOURNAL ANTI-GASPI -->
+<!-- MODALE MODIFICATION / SUPPRESSION D'UNE ENTRÉE DU JOURNAL ANTI-GASPI -->
 <div class="modal-backdrop" id="editConsumptionModal">
   <div class="modal" style="max-width:420px;">
-    <h3 style="margin:0;">✏️ Modifier l'entrée anti-gaspi</h3>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">♻️ Détail de l'entrée anti-gaspi</h3>
+      <button class="btn-secondary" onclick="closeEditConsumptionModal()">✕</button>
+    </div>
     <input type="hidden" id="editConsIdx" />
     <div>
       <label>Produit</label>
@@ -1509,9 +1529,36 @@
         <option value="partiel">Partiel</option>
       </select>
     </div>
-    <div style="display:flex; justify-content:flex-end; gap:8px;">
-      <button class="btn-secondary" onclick="closeEditConsumptionModal()">Annuler</button>
-      <button class="btn-primary" onclick="saveEditedConsumption()">Enregistrer</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px;">
+      <div style="display:flex; gap:6px;">
+        <button class="btn-danger" onclick="deleteCurrentConsumptionModalEntry()">🗑️ Supprimer</button>
+        <button class="btn-secondary" onclick="restoreCurrentConsumptionModalEntry()">↩ Remettre en stock</button>
+      </div>
+      <button class="btn-primary" onclick="saveEditedConsumption()">💾 Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE DÉTAIL D'UN TICKET ARCHIVÉ (RÉCAPITULATIF OU PHOTO) -->
+<div class="modal-backdrop" id="ticketDetailModal">
+  <div class="modal wide">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div>
+        <h3 id="ticketModalTitle" style="margin:0; color:var(--accent);">🧾 Détail du ticket</h3>
+        <div id="ticketModalSubtitle" style="font-size:12px; color:var(--text-muted); margin-top:2px;"></div>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button id="ticketModeSummaryBtn" class="btn-primary" onclick="switchTicketModalMode('summary')">📝 Paragraphe récapitulatif</button>
+        <button id="ticketModePhotoBtn" class="btn-secondary" onclick="switchTicketModalMode('photo')">📷 Photo du ticket</button>
+        <button class="btn-secondary" onclick="closeTicketDetailModal()">✕</button>
+      </div>
+    </div>
+
+    <div id="ticketModalBody" style="background:var(--bg); border:1px solid var(--border); border-radius:11px; padding:14px; font-size:13px; line-height:1.55;"></div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <button class="btn-danger" onclick="deleteCurrentArchiveTicket()">🗑️ Supprimer ce ticket</button>
+      <button class="btn-secondary" onclick="closeTicketDetailModal()">Fermer</button>
     </div>
   </div>
 </div>
@@ -1687,22 +1734,32 @@
   </div>
 </div>
 
-<!-- MODALE AJOUT SOUS-PRODUIT DANS LE CATALOGUE HABITUEL -->
+<!-- MODALE AJOUT SOUS-PRODUIT (PRODUIT -> TYPE SOUS-PRODUIT -> NOMBRE DE PAQUETS/LOTS) -->
 <div class="modal-backdrop" id="subProductModal">
-  <div class="modal" style="max-width:420px;">
+  <div class="modal" style="max-width:440px;">
     <h3 style="margin:0;">+ Ajouter un sous-produit</h3>
+    <div style="font-size:11.5px; color:var(--text-muted); line-height:1.4;">
+      Hiérarchie : <strong>Produit</strong> (ex: Pâtes) → <strong>Type / Sous-produit</strong> (ex: Spaghettis) → <strong>Nombre de paquets / lots</strong> (ex: 2 paquets de 500 g + 323 g).
+    </div>
     <div>
-      <label>Produit parent (ex: Pâtes, Farine, Riz)</label>
+      <label>1. Produit parent (ex: Pâtes, Farine, Riz)</label>
       <input type="text" id="subParentName" placeholder="Ex: Pâtes" />
     </div>
     <div>
-      <label>Sous-produit / variété (ex: Spaghettis, Penne)</label>
+      <label>2. Type de sous-produit (ex: Spaghettis, Penne, Coquillettes)</label>
       <input type="text" id="subChildName" placeholder="Ex: Spaghettis" />
     </div>
-    <div>
-      <label>Quantité / lots (ex: 500 g ou 500 g + 323 g ou 2 x 500 g)</label>
-      <input type="text" id="subChildQty" placeholder="Ex: 500 g + 323 g" />
+    <div style="display:grid; grid-template-columns: 0.8fr 1.2fr; gap:8px;">
+      <div>
+        <label>3. Nombre de paquets / lots</label>
+        <input type="number" id="subPackCount" value="2" min="1" max="50" oninput="updateSubPackPreview()" />
+      </div>
+      <div>
+        <label>Quantité par paquet ou détail (ex: 500 g ou 500 g + 323 g)</label>
+        <input type="text" id="subChildQty" placeholder="Ex: 500 g + 323 g" oninput="updateSubPackPreview()" />
+      </div>
     </div>
+    <div id="subPackPreviewText" style="font-size:11.5px; color:var(--accent); font-weight:600;"></div>
     <div>
       <label>Bibliothèque</label>
       <select id="subChildLib">
@@ -1997,7 +2054,11 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   let editingRecipeId = null;
   let expandedCatalogParents = new Set(["Pâtes"]);
   let expandedInventoryKeys = new Set();
+  let activeCatalogEditKey = null;
   let aiMatchedIds = null;
+  let aiSearchDebounceTimer = null;
+  let activeTicketModalIdx = null;
+  let activeTicketModalMode = "summary";
 
   function getLocalIsoDate(dateObj) {
     const y = dateObj.getFullYear();
@@ -2013,7 +2074,20 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   }
 
   function saveState() {
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+    try {
+      localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+    } catch (e) {
+      // Si la taille des images dépasse le quota localStorage, retire la photo du plus ancien ticket et réessaie
+      if (state.tickets_historique && state.tickets_historique.length > 0) {
+        for (let i = state.tickets_historique.length - 1; i >= 0; i--) {
+          if (state.tickets_historique[i].photo_data_url) {
+            delete state.tickets_historique[i].photo_data_url;
+            break;
+          }
+        }
+        try { localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state)); } catch (err2) {}
+      }
+    }
     renderAll();
   }
 
@@ -2325,7 +2399,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     if (!lot) return;
 
     const currentStr = `${lot.amount}${lot.unit ? " " + lot.unit : ""}`;
-    const nextVal = prompt(`Modifier le lot #${lotIdx + 1} de « ${sub.nom} » (ex: 500 g, 323 g) :`, currentStr);
+    const nextVal = prompt(`Modifier le paquet #${lotIdx + 1} de « ${sub.nom} » (ex: 500 g, 323 g) :`, currentStr);
     if (nextVal === null || !nextVal.trim()) return;
 
     const parsed = parseQtyNumberAndUnit(nextVal.trim());
@@ -2346,7 +2420,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     if (!Array.isArray(sub.lots) || sub.lots.length === 0) {
       sub.lots = parseLotsFromQtyString(sub.quantite, "");
     }
-    const nextVal = prompt(`Ajouter un lot à « ${sub.nom} » (ex: 323 g) :`, "323 g");
+    const nextVal = prompt(`Ajouter un paquet à « ${sub.nom} » (ex: 323 g) :`, "323 g");
     if (nextVal === null || !nextVal.trim()) return;
 
     const added = parseLotsFromQtyString(nextVal.trim(), "");
@@ -2451,7 +2525,7 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
   }
 
   // =========================================================
-  // JOURNAL ANTI-GASPI : MODIFIER, REMETTRE EN STOCK & SUPPRIMER
+  // JOURNAL ANTI-GASPI : CLIC DIRECT POUR MODIFIER / SUPPRIMER
   // =========================================================
   function openEditConsumptionModal(idx) {
     const ev = (state.consumption_history || [])[idx];
@@ -2488,6 +2562,22 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     saveState();
   }
 
+  function restoreCurrentConsumptionModalEntry() {
+    const idx = parseInt(document.getElementById("editConsIdx").value, 10);
+    closeEditConsumptionModal();
+    restoreConsumptionToStock(idx);
+  }
+
+  function deleteCurrentConsumptionModalEntry() {
+    const idx = parseInt(document.getElementById("editConsIdx").value, 10);
+    const list = state.consumption_history || [];
+    const ev = list[idx];
+    if (!ev) { closeEditConsumptionModal(); return; }
+    closeEditConsumptionModal();
+    list.splice(idx, 1);
+    saveState();
+  }
+
   function restoreConsumptionToStock(idx) {
     const list = state.consumption_history || [];
     const ev = list[idx];
@@ -2507,12 +2597,90 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     saveState();
   }
 
-  function deleteConsumptionEntry(idx) {
-    const list = state.consumption_history || [];
-    const ev = list[idx];
-    if (!ev) return;
-    if (!confirm(`Supprimer cette entrée (« ${ev.nom} ») du journal anti-gaspi ?`)) return;
-    list.splice(idx, 1);
+  // =========================================================
+  // ARCHIVES DES TICKETS SCANNÉS (CLIC -> RÉCAPITULATIF OU PHOTO)
+  // =========================================================
+  function openTicketDetailModal(idx) {
+    const t = (state.tickets_historique || [])[idx];
+    if (!t) return;
+    activeTicketModalIdx = idx;
+    activeTicketModalMode = "summary";
+
+    document.getElementById("ticketModalTitle").textContent = `🧾 ${t.enseigne || "Ticket"} — ${t.date_achat}`;
+    const totalStr = t.total_ticket ? `${t.total_ticket} €` : `${(t.produits || []).length} article(s)`;
+    document.getElementById("ticketModalSubtitle").textContent = `Total : ${totalStr} · ${(t.produits || []).length} produit(s) enregistré(s)`;
+
+    renderTicketModalContent();
+    document.getElementById("ticketDetailModal").classList.add("open");
+  }
+
+  function closeTicketDetailModal() {
+    activeTicketModalIdx = null;
+    document.getElementById("ticketDetailModal").classList.remove("open");
+  }
+
+  function switchTicketModalMode(mode) {
+    activeTicketModalMode = mode;
+    renderTicketModalContent();
+  }
+
+  function renderTicketModalContent() {
+    if (activeTicketModalIdx === null) return;
+    const t = (state.tickets_historique || [])[activeTicketModalIdx];
+    if (!t) return;
+
+    const sumBtn = document.getElementById("ticketModeSummaryBtn");
+    const photoBtn = document.getElementById("ticketModePhotoBtn");
+    const body = document.getElementById("ticketModalBody");
+
+    sumBtn.className = activeTicketModalMode === "summary" ? "btn-primary" : "btn-secondary";
+    photoBtn.className = activeTicketModalMode === "photo" ? "btn-primary" : "btn-secondary";
+
+    if (activeTicketModalMode === "photo") {
+      if (t.photo_data_url) {
+        body.innerHTML = `
+          <div style="text-align:center;">
+            <img src="${t.photo_data_url}" alt="Photo du ticket" style="max-width:100%; max-height:480px; border-radius:9px; border:1px solid var(--border);" />
+          </div>`;
+      } else {
+        body.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:24px 10px;">Aucune photo conservée pour cet ancien ticket. Utilise le mode <strong>Paragraphe récapitulatif</strong> pour consulter son contenu.</div>`;
+      }
+      return;
+    }
+
+    const prods = t.produits || [];
+    if (prods.length === 0) {
+      body.innerHTML = `<div style="color:var(--text-muted);">Aucun détail d'article enregistré sur ce ticket.</div>`;
+      return;
+    }
+
+    const sentenceItems = prods.map(pr => {
+      const label = pr.nom_ticket || pr.nom_stock;
+      const stockMapped = pr.nom_stock && pr.nom_stock.toLowerCase() !== label.toLowerCase() ? ` → stock : ${pr.nom_stock}` : "";
+      const pricePart = pr.prix ? ` (${pr.prix} €)` : "";
+      return `<strong>${label}</strong> [${pr.quantite}${pricePart}, rangé dans ${pr.bibliotheque || "Frigo"}${stockMapped}]`;
+    });
+
+    const paragraphText = `Courses effectuées chez <strong>${t.enseigne || "Intermarché"}</strong> le <strong>${t.date_achat}</strong>${t.total_ticket ? ` pour un montant total de <strong>${t.total_ticket} €</strong>` : ""}. Ce ticket contenait ${prods.length} produit(s) : ${sentenceItems.join(", ")}.`;
+
+    body.innerHTML = `
+      <p style="margin:0 0 12px 0; color:var(--text);">${paragraphText}</p>
+      <div style="border-top:1px solid var(--border); padding-top:8px;">
+        ${prods.map(pr => `
+          <div class="recap-item">
+            <span><strong>${pr.nom_stock || pr.nom_ticket}</strong> <span style="color:var(--text-muted); font-size:11px;">(${pr.nom_ticket || ""})</span></span>
+            <span style="color:var(--green); font-size:11.5px;">${pr.quantite}${pr.prix ? " · " + pr.prix + " €" : ""} · ${pr.bibliotheque || "Frigo"}</span>
+          </div>`).join("")}
+      </div>`;
+  }
+
+  function deleteCurrentArchiveTicket() {
+    if (activeTicketModalIdx === null) return;
+    const t = (state.tickets_historique || [])[activeTicketModalIdx];
+    if (!t) return;
+    if (!confirm(`Supprimer l'archive du ticket « ${t.enseigne || "Ticket"} (${t.date_achat}) » ?`)) return;
+    state.tickets_historique.splice(activeTicketModalIdx, 1);
+    closeTicketDetailModal();
     saveState();
   }
 
@@ -2572,7 +2740,6 @@ INTERDIS les ingrédients exotiques rares ou introuvables en petit supermarché.
     renderAppleCalendarWidget();
     renderRecipesBook();
     renderHistoryAndStats();
-    renderStockEditor();
     renderProfileAndCoach();
     renderChatHistory();
     renderCoachChatHistory();
@@ -3691,21 +3858,30 @@ Renvoie UNIQUEMENT un JSON strict :
   }
 
   // =========================================================
-  // ÉDITION COMPACTE À DÉFILEMENT INTERNE + RECHERCHE IA
+  // RECHERCHE AUTOMATIQUE IA + ÉDITION INTÉGRÉE 2-EN-1 DANS CATALOGUE
   // =========================================================
   function onStockSearchType() {
     aiMatchedIds = null;
     const banner = document.getElementById("stockAiSearchBanner");
     if (banner) banner.textContent = "";
-    renderStockEditor();
+    renderHistoryAndStats();
+
+    clearTimeout(aiSearchDebounceTimer);
+    const query = (document.getElementById("stockEditorSearchInput")?.value || "").trim();
+    if (query.length >= 2 && config.apiKey.trim()) {
+      aiSearchDebounceTimer = setTimeout(() => {
+        runAiStockSearch();
+      }, 650);
+    }
   }
 
   function clearStockSearch() {
+    clearTimeout(aiSearchDebounceTimer);
     document.getElementById("stockEditorSearchInput").value = "";
     aiMatchedIds = null;
     const banner = document.getElementById("stockAiSearchBanner");
     if (banner) banner.textContent = "";
-    renderStockEditor();
+    renderHistoryAndStats();
   }
 
   async function runAiStockSearch() {
@@ -3714,137 +3890,168 @@ Renvoie UNIQUEMENT un JSON strict :
     if (!query) {
       aiMatchedIds = null;
       if (banner) banner.textContent = "";
-      renderStockEditor();
+      renderHistoryAndStats();
       return;
     }
 
-    let flatStock = [];
+    let searchableCatalog = [];
+    (state.produits_historique || []).forEach((p, pIdx) => {
+      searchableCatalog.push({ key: `parent:${pIdx}`, nom: p.nom });
+      (p.subProducts || []).forEach((s, sIdx) => {
+        searchableCatalog.push({ key: `sub:${pIdx}:${sIdx}`, nom: `${p.nom} ${s.nom}` });
+      });
+    });
     LIBRARIES.forEach(lib => {
-      (state.inventaire[lib] || []).forEach(item => {
-        flatStock.push({ id: item.id, nom: item.nom, quantite: item.quantite, lib });
+      (state.inventaire[lib] || []).forEach(it => {
+        searchableCatalog.push({ key: `inv:${it.id}`, nom: it.nom });
       });
     });
 
-    if (flatStock.length === 0) return;
+    if (searchableCatalog.length === 0 || !config.apiKey.trim()) return;
 
-    if (!config.apiKey.trim()) {
-      if (banner) banner.textContent = "Filtre local actif (ajoute une clé API dans ⚙️ pour la correction IA des fautes).";
-      renderStockEditor();
-      return;
-    }
-
-    if (banner) banner.textContent = "✨ L'IA interprète ta recherche...";
-
-    const prompt = `Voici l'inventaire actuel : ${JSON.stringify(flatStock)}.
-L'utilisateur a tapé dans la barre de recherche (potentiellement avec une faute de frappe ou une formulation approchante) : "${query}".
-Retourne les IDs des produits qui correspondent à ce que l'utilisateur veut trouver.
+    const prompt = `Voici les produits du stock et du catalogue : ${JSON.stringify(searchableCatalog)}.
+L'utilisateur a saisi dans la barre de recherche (potentiellement avec une faute de frappe ou une formulation approchante) : "${query}".
+Retourne les "key" des éléments qui correspondent à ce qu'il cherche.
 Réponds UNIQUEMENT en JSON strict :
 {
-  "matched_ids": ["id1", "id2"],
+  "matched_keys": ["parent:0", "inv:123"],
   "interpretation": "Ce que l'utilisateur cherchait probablement (ex: Sauce tomate)"
 }`;
 
     try {
       const raw = await callGemini([{ text: prompt }], true);
+      const stillCurrentQuery = (document.getElementById("stockEditorSearchInput")?.value || "").trim();
+      if (stillCurrentQuery !== query) return;
+
       const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      aiMatchedIds = Array.isArray(parsed.matched_ids) ? parsed.matched_ids : [];
+      aiMatchedIds = Array.isArray(parsed.matched_keys) ? parsed.matched_keys : [];
       if (banner) {
-        banner.textContent = parsed.interpretation
-          ? `✨ Interprété comme : "${parsed.interpretation}" (${aiMatchedIds.length} résultat(s))`
-          : `✨ ${aiMatchedIds.length} résultat(s) trouvé(s)`;
+        banner.textContent = parsed.interpretation && aiMatchedIds.length > 0
+          ? `✨ Interprété comme : "${parsed.interpretation}"`
+          : "";
       }
-      renderStockEditor();
-    } catch (e) {
-      if (banner) banner.textContent = `⚠️ ${e.message}`;
-      renderStockEditor();
-    }
+      renderHistoryAndStats();
+    } catch (e) {}
   }
 
-  function renderStockEditorRow(item) {
-    return `
-      <div class="item-row" style="flex-wrap:wrap; gap:6px; padding:6px 8px;">
-        <div style="flex:1.4; min-width:140px;">
-          <input type="text" id="editName_${item.id}" value="${item.nom.replace(/"/g, "&quot;")}" placeholder="Nom du produit" style="padding:5px 8px; font-size:12px;" onkeydown="if(event.key==='Enter') saveStockItemEdit('${item.lib}', '${item.id}')" />
-        </div>
-        <div style="flex:0.95; min-width:105px;">
-          <input type="text" id="editQty_${item.id}" value="${item.quantite.replace(/"/g, "&quot;")}" placeholder="Quantité / lots" style="padding:5px 8px; font-size:12px;" />
-        </div>
-        <div style="min-width:115px;">
-          <select id="editLib_${item.id}" style="padding:5px 7px; font-size:12px;">
-            ${LIBRARIES.map(l => `<option value="${l}" ${l === item.lib ? "selected" : ""}>${l}</option>`).join("")}
-          </select>
-        </div>
-        <div style="min-width:125px;">
-          <input type="date" id="editExp_${item.id}" value="${item.peremption}" style="padding:5px 7px; font-size:12px;" />
-        </div>
-        <div style="display:flex; gap:4px;">
-          <button class="btn-success" style="padding:5px 8px; font-size:11px;" onclick="saveStockItemEdit('${item.lib}', '${item.id}')">💾</button>
-          <button class="btn-icon trash" title="Supprimer" onclick="requestConsumeItem('${item.lib}', '${item.id}', false)">✕</button>
-        </div>
-      </div>`;
+  function findMatchingInventoryByName(name) {
+    const target = String(name || "").toLowerCase().trim();
+    if (!target) return null;
+    for (const lib of LIBRARIES) {
+      const item = (state.inventaire[lib] || []).find(it => it.nom.toLowerCase().trim() === target);
+      if (item) return { lib, item };
+    }
+    return null;
   }
 
-  function renderStockEditor() {
-    const container = document.getElementById("stockEditorList");
-    if (!container) return;
-
-    let rows = [];
-    LIBRARIES.forEach(lib => {
-      (state.inventaire[lib] || []).forEach(item => {
-        rows.push({ ...item, lib });
-      });
-    });
-
-    const q = (document.getElementById("stockEditorSearchInput")?.value || "").trim().toLowerCase();
-    if (aiMatchedIds !== null) {
-      const idSet = new Set(aiMatchedIds);
-      rows = rows.filter(r => idSet.has(r.id) || (q && r.nom.toLowerCase().includes(q)));
-    } else if (q) {
-      rows = rows.filter(r => r.nom.toLowerCase().includes(q) || r.quantite.toLowerCase().includes(q) || r.lib.toLowerCase().includes(q));
-    }
-
-    if (rows.length === 0) {
-      container.innerHTML = `<div style="color:var(--text-muted); font-size:12px;">Aucun produit correspondant.</div>`;
-      return;
-    }
-
-    container.innerHTML = rows.map(renderStockEditorRow).join("");
+  function toggleCatalogEditDrawer(editKey) {
+    activeCatalogEditKey = (activeCatalogEditKey === editKey) ? null : editKey;
+    renderHistoryAndStats();
   }
 
-  function saveStockItemEdit(oldLib, id) {
-    const nameEl = document.getElementById(`editName_${id}`);
-    const qtyEl = document.getElementById(`editQty_${id}`);
-    const libEl = document.getElementById(`editLib_${id}`);
-    const expEl = document.getElementById(`editExp_${id}`);
-    if (!nameEl || !qtyEl || !libEl || !expEl) return;
+  function saveInlineCatalogParentEdit(pIdx) {
+    const prod = (state.produits_historique || [])[pIdx];
+    if (!prod) return;
 
-    const newName = formatDisplayName(nameEl.value);
-    const rawQty = qtyEl.value.trim() || "1 unité";
-    const newLib = LIBRARIES.includes(libEl.value) ? libEl.value : oldLib;
-    const newExp = expEl.value;
+    const oldName = prod.nom;
+    const newName = formatDisplayName(document.getElementById(`catEditName_p_${pIdx}`)?.value || oldName);
+    const rawQty = (document.getElementById(`catEditQty_p_${pIdx}`)?.value || prod.quantite_habituelle || "").trim() || "1 unité";
+    const newLib = document.getElementById(`catEditLib_p_${pIdx}`)?.value || prod.bibliotheque_defaut || "Frigo";
+    const newExp = document.getElementById(`catEditExp_p_${pIdx}`)?.value || "";
     if (!newName) return;
 
-    const oldList = state.inventaire[oldLib] || [];
-    const idx = oldList.findIndex(it => it.id === id);
-    if (idx === -1) return;
+    prod.nom = newName;
+    prod.bibliotheque_defaut = newLib;
+    const lots = parseLotsFromQtyString(rawQty, newExp);
+    prod.quantite_habituelle = lots.length > 0 ? summarizeLotsDisplay(lots, rawQty) : rawQty;
+    if (lots.length > 0) prod.lots = lots;
 
-    const item = oldList[idx];
-    item.nom = newName;
-    const parsedLots = parseLotsFromQtyString(rawQty, newExp || item.peremption);
-    if (parsedLots.length > 0) {
-      item.lots = parsedLots;
-      item.quantite = summarizeLotsDisplay(parsedLots, rawQty);
-    } else {
-      item.quantite = rawQty;
+    // Synchronise aussi l'inventaire actif si le produit est en stock
+    const invMatch = findMatchingInventoryByName(oldName) || findMatchingInventoryByName(newName);
+    if (invMatch) {
+      const oldLib = invMatch.lib;
+      const item = invMatch.item;
+      item.nom = newName;
+      item.quantite = prod.quantite_habituelle;
+      if (lots.length > 0) item.lots = parseLotsFromQtyString(prod.quantite_habituelle, newExp || item.peremption);
+      if (newExp) item.peremption = newExp;
+      if (newLib !== oldLib) {
+        state.inventaire[oldLib] = (state.inventaire[oldLib] || []).filter(i => i.id !== item.id);
+        state.inventaire[newLib] = state.inventaire[newLib] || [];
+        state.inventaire[newLib].push(item);
+      }
     }
+
+    activeCatalogEditKey = null;
+    if (state.weeklyPlan) markPlanOutOfSync(`Produit "${newName}" mis à jour dans le stock.`);
+    saveState();
+  }
+
+  function saveInlineCatalogSubEdit(pIdx, sIdx) {
+    const prod = (state.produits_historique || [])[pIdx];
+    if (!prod || !prod.subProducts || !prod.subProducts[sIdx]) return;
+    const sub = prod.subProducts[sIdx];
+
+    const oldName = sub.nom;
+    const newName = formatDisplayName(document.getElementById(`catEditName_s_${pIdx}_${sIdx}`)?.value || oldName);
+    const rawQty = (document.getElementById(`catEditQty_s_${pIdx}_${sIdx}`)?.value || sub.quantite || "").trim() || "500 g";
+    const newLib = document.getElementById(`catEditLib_s_${pIdx}_${sIdx}`)?.value || sub.lib || "Placard";
+    const newExp = document.getElementById(`catEditExp_s_${pIdx}_${sIdx}`)?.value || "";
+    if (!newName) return;
+
+    sub.nom = newName;
+    sub.lib = newLib;
+    const lots = parseLotsFromQtyString(rawQty, newExp);
+    sub.quantite = lots.length > 0 ? summarizeLotsDisplay(lots, rawQty) : rawQty;
+    if (lots.length > 0) sub.lots = lots;
+    recalculateParentCatalogSummary(prod);
+
+    // Synchronise aussi l'inventaire actif
+    const invMatch = findMatchingInventoryByName(oldName) || findMatchingInventoryByName(newName);
+    if (invMatch) {
+      const oldLib = invMatch.lib;
+      const item = invMatch.item;
+      item.nom = newName;
+      item.quantite = sub.quantite;
+      if (lots.length > 0) item.lots = parseLotsFromQtyString(sub.quantite, newExp || item.peremption);
+      if (newExp) item.peremption = newExp;
+      if (newLib !== oldLib) {
+        state.inventaire[oldLib] = (state.inventaire[oldLib] || []).filter(i => i.id !== item.id);
+        state.inventaire[newLib] = state.inventaire[newLib] || [];
+        state.inventaire[newLib].push(item);
+      }
+    }
+
+    activeCatalogEditKey = null;
+    if (state.weeklyPlan) markPlanOutOfSync(`Sous-produit "${newName}" mis à jour dans le stock.`);
+    saveState();
+  }
+
+  function saveInlineInventoryOnlyEdit(oldLib, itemId) {
+    const list = state.inventaire[oldLib] || [];
+    const idx = list.findIndex(it => it.id === itemId);
+    if (idx === -1) return;
+    const item = list[idx];
+
+    const newName = formatDisplayName(document.getElementById(`catEditName_inv_${itemId}`)?.value || item.nom);
+    const rawQty = (document.getElementById(`catEditQty_inv_${itemId}`)?.value || item.quantite || "").trim() || "1 unité";
+    const newLib = document.getElementById(`catEditLib_inv_${itemId}`)?.value || oldLib;
+    const newExp = document.getElementById(`catEditExp_inv_${itemId}`)?.value || item.peremption;
+    if (!newName) return;
+
+    item.nom = newName;
+    const lots = parseLotsFromQtyString(rawQty, newExp);
+    item.quantite = lots.length > 0 ? summarizeLotsDisplay(lots, rawQty) : rawQty;
+    if (lots.length > 0) item.lots = lots;
     if (newExp) item.peremption = newExp;
 
     if (newLib !== oldLib) {
-      oldList.splice(idx, 1);
+      list.splice(idx, 1);
       state.inventaire[newLib] = state.inventaire[newLib] || [];
       state.inventaire[newLib].push(item);
     }
 
+    activeCatalogEditKey = null;
     if (state.weeklyPlan) markPlanOutOfSync(`Produit "${newName}" mis à jour dans le stock.`);
     saveState();
   }
@@ -4090,11 +4297,11 @@ Réponds UNIQUEMENT en JSON strict :
                     <div class="lots-box">
                       ${subLots.map((l, idx) => `
                         <div class="lot-pill">
-                          <span>Lot #${idx + 1} : <strong>${l.amount}${l.unit ? " " + l.unit : ""}</strong>${l.opened ? " (entamé)" : ""}</span>
+                          <span>Paquet #${idx + 1} : <strong>${l.amount}${l.unit ? " " + l.unit : ""}</strong>${l.opened ? " (entamé)" : ""}</span>
                           <button class="btn-secondary" style="padding:1px 6px; font-size:10px;" onclick="editInventoryLot('${lib}', '${sub.id}', ${idx})">✏️</button>
                         </div>`).join("")}
                       <div style="display:flex; justify-content:flex-end;">
-                        <button class="btn-secondary" style="padding:2px 7px; font-size:10px;" onclick="addInventoryLot('${lib}', '${sub.id}')">+ Lot</button>
+                        <button class="btn-secondary" style="padding:2px 7px; font-size:10px;" onclick="addInventoryLot('${lib}', '${sub.id}')">+ Paquet</button>
                       </div>
                     </div>`;
                 }
@@ -4103,7 +4310,7 @@ Réponds UNIQUEMENT en JSON strict :
                     <div class="sub-item-row">
                       <div class="item-main" style="cursor:pointer;" onclick="toggleInventoryExpand('sub:${sub.id}')">
                         <span class="item-name"><span style="color:var(--accent); margin-right:3px;">${subOpen ? "▾" : "▸"}</span>${sub.nom}</span>
-                        <span class="item-sub">${sub.quantite}${subLots.length > 0 ? ` · ${subLots.length} lot(s)` : ""}</span>
+                        <span class="item-sub">${sub.quantite}${subLots.length > 0 ? ` · ${subLots.length} paquet(s)` : ""}</span>
                       </div>
                       <div class="item-right">
                         <span class="badge ${subBadge.cls}">${subBadge.text}</span>
@@ -4122,7 +4329,7 @@ Réponds UNIQUEMENT en JSON strict :
             <div class="item-row" style="border-color:rgba(56,189,248,0.28);">
               <div class="item-main" style="cursor:pointer;" onclick="toggleInventoryExpand('${grp.key}')">
                 <span class="item-name"><span style="color:var(--accent); font-weight:800; margin-right:4px;">${isGroupOpen ? "▾" : "▸"}</span>${grp.groupName}</span>
-                <span class="item-sub">${totalSummary} · ${matchingItems.length} variété(s)</span>
+                <span class="item-sub">${totalSummary} · ${matchingItems.length} type(s)</span>
               </div>
               <div class="item-right">
                 <span class="badge ${b.cls}">${b.text}</span>
@@ -4650,106 +4857,813 @@ Liste avec puces "- " par catégorie (Frais/Protéines, Fruits & Légumes de sai
     }
   }
 
-  async function copyCombosOnly() {
-    if (!state.weeklyPlan || !state.weeklyPlan.combos || state.weeklyPlan.combos.length === 0) {
-      alert("Génère d'abord tes 7 combos !");
+  function copyCombosOnly() {
+    if (!state.weeklyPlan || !state.weeklyPlan.combos) {
+      alert("Génère d'abord les combos !");
       return;
     }
-    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false };
-    const text = state.weeklyPlan.combos.map((c, idx) => {
-      const lines = [`🍱 ${c.titre || `Combo #${idx + 1}`}`];
-      if (flt.breakfast && c.petit_dej) lines.push(`  🌅 Petit-Déj : ${c.petit_dej}`);
-      if (flt.lunch && c.midi) lines.push(`  ☀️ Déjeuner : ${c.midi}`);
-      if (flt.dinner && c.soir) lines.push(`  🌙 Dîner : ${c.soir}`);
-      if (flt.macros && c.valeurs_nutri) lines.push(`  📊 ${c.valeurs_nutri}`);
-      return lines.join("\n");
+    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
+    const lines = state.weeklyPlan.combos.map(c => {
+      let arr = [`• ${c.titre}${c.done ? " [FAIT]" : ""}`];
+      if (flt.breakfast && c.petit_dej) arr.push(`  Petit-déj : ${c.petit_dej}`);
+      if (flt.lunch && c.midi) arr.push(`  Déjeuner : ${c.midi}`);
+      if (flt.dinner && c.soir) arr.push(`  Dîner : ${c.soir}`);
+      if (flt.macros && c.macros) arr.push(`  Macros : ${c.macros}`);
+      if (flt.batch && c.batch_note) arr.push(`  Restes : ${c.batch_note}`);
+      return arr.join("\n");
     }).join("\n\n");
-
-    try {
-      await navigator.clipboard.writeText(text);
-      alert("✅ Les 7 combos ont été copiés !");
-    } catch (e) {
-      alert("❌ Impossible de copier automatiquement.");
-    }
+    navigator.clipboard.writeText(`🍱 MES COMBOS REPAS DE SAISON (KitchenOS)\n\n${lines}`);
+    alert("✅ Combos copiés !");
   }
 
   // =========================================================
-  // DICTÉE VOCALE UNIVERSELLE (PRÉCISION QUANTITÉS, RENOMMAGE & COURSES)
+  // NAVIGATION & RÉORGANISATION DES WIDGETS
+  // =========================================================
+  function switchView(viewName, btn) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.getElementById(`view-${viewName}`).classList.add("active");
+    if (btn) btn.classList.add("active");
+  }
+
+  let isEditMode = false;
+  let draggedEl = null;
+
+  function toggleEditMode(forceState = null) {
+    isEditMode = forceState !== null ? forceState : !isEditMode;
+    document.body.classList.toggle("edit-mode", isEditMode);
+    document.querySelectorAll(".draggable-widget").forEach(el => {
+      el.setAttribute("draggable", isEditMode ? "true" : "false");
+    });
+  }
+
+  function moveWidget(group, id, direction) {
+    const order = state.layout[group];
+    const idx = order.indexOf(id);
+    if (idx === -1) return;
+    const newIdx = idx + direction;
+    if (newIdx < 0 || newIdx >= order.length) return;
+    [order[idx], order[newIdx]] = [order[newIdx], order[idx]];
+    saveState();
+  }
+
+  function resetWidgetLayout() {
+    state.layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+    saveState();
+  }
+
+  function applySavedLayout() {
+    ["kpi", "main"].forEach(group => {
+      const container = document.getElementById(group === "kpi" ? "kpiContainer" : "mainWidgetsContainer");
+      if (!container) return;
+      const order = state.layout[group] || DEFAULT_LAYOUT[group];
+      order.forEach(id => {
+        const el = container.querySelector(`[data-id="${id}"]`);
+        if (el) container.appendChild(el);
+      });
+    });
+  }
+
+  function initDragAndDrop() {
+    document.querySelectorAll(".draggable-widget").forEach(widget => {
+      widget.addEventListener("dragstart", (e) => {
+        if (!isEditMode) { e.preventDefault(); return; }
+        draggedEl = widget;
+        widget.classList.add("dragging");
+        e.dataTransfer.effectAllowed = "move";
+      });
+      widget.addEventListener("dragend", () => {
+        if (draggedEl) draggedEl.classList.remove("dragging");
+        document.querySelectorAll(".draggable-widget").forEach(w => w.classList.remove("drag-over"));
+        draggedEl = null;
+      });
+      widget.addEventListener("dragover", (e) => {
+        if (!isEditMode || !draggedEl) return;
+        if (draggedEl.dataset.group !== widget.dataset.group) return;
+        e.preventDefault();
+        widget.classList.add("drag-over");
+      });
+      widget.addEventListener("dragleave", () => widget.classList.remove("drag-over"));
+      widget.addEventListener("drop", (e) => {
+        e.preventDefault();
+        widget.classList.remove("drag-over");
+        if (!isEditMode || !draggedEl || draggedEl === widget) return;
+        if (draggedEl.dataset.group !== widget.dataset.group) return;
+        const group = widget.dataset.group;
+        const order = state.layout[group];
+        const fromIdx = order.indexOf(draggedEl.dataset.id);
+        const toIdx = order.indexOf(widget.dataset.id);
+        if (fromIdx !== -1 && toIdx !== -1) {
+          order.splice(fromIdx, 1);
+          order.splice(toIdx, 0, draggedEl.dataset.id);
+          saveState();
+        }
+      });
+    });
+  }
+
+  // =========================================================
+  // CALCULS DE DATES & DÉDUPLICATION DES PRODUITS EN STOCK
+  // =========================================================
+  function getDaysLeft(dateStr) {
+    if (!dateStr) return 999;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const target = parseLocalIsoDate(dateStr);
+    target.setHours(0, 0, 0, 0);
+    return Math.round((target - today) / (1000 * 60 * 60 * 24));
+  }
+
+  function formatBadge(days) {
+    if (days < 0) return { text: `Périmé (${Math.abs(days)}j)`, cls: "urgent" };
+    if (days === 0) return { text: "Aujourd'hui", cls: "urgent" };
+    if (days <= 3) return { text: `Dans ${days}j`, cls: "warn" };
+    return { text: `${days}j`, cls: "ok" };
+  }
+
+  function formatDisplayName(rawName) {
+    const cleaned = String(rawName || "").trim().replace(/\s+/g, " ");
+    if (!cleaned) return "";
+    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  }
+
+  function normalizeInventoryName(rawName) {
+    const s = String(rawName || "").trim();
+    if (!s) return "";
+    const low = s.toLowerCase();
+
+    const genericRules = [
+      { keys: ["sauce tomate", "coulis de tomate", "pulpe de tomate", "tomates pelées", "tomates concassées", "bolognaise", "arrabbiata", "pesto"], label: "Sauce tomate" },
+      { keys: ["spaghetti"], label: "Spaghettis" },
+      { keys: ["penne"], label: "Penne" },
+      { keys: ["fusilli"], label: "Fusilli" },
+      { keys: ["coquillette"], label: "Coquillettes" },
+      { keys: ["tagliatelle"], label: "Tagliatelles" },
+      { keys: ["pâte", "pates", "pâtes"], label: "Pâtes" },
+      { keys: ["riz basmati", "riz long", "riz thaï", "riz complet", "riz"], label: "Riz" },
+      { keys: ["jambon blanc", "jambon supérieur", "jambon de dinde", "jambon de poulet", "jambon"], label: "Jambon" },
+      { keys: ["blanc de poulet", "filet de poulet", "aiguillettes de poulet", "escalope de poulet", "poulet"], label: "Poulet" },
+      { keys: ["steak haché", "steaks hachés", "viande hachée"], label: "Steaks hachés" },
+      { keys: ["lardon"], label: "Lardons" },
+      { keys: ["œuf", "oeuf"], label: "Œufs" },
+      { keys: ["lait demi", "lait entier", "lait écrémé", "lait"], label: "Lait" },
+      { keys: ["crème fraîche", "crème liquide", "creme fraiche", "creme liquide"], label: "Crème fraîche" },
+      { keys: ["emmental", "gruyère", "fromage râpé", "rapé"], label: "Fromage râpé" },
+      { keys: ["yaourt", "skyr", "fromage blanc"], label: "Yaourts / Fromage blanc" },
+      { keys: ["beurre doux", "beurre demi", "beurre"], label: "Beurre" },
+      { keys: ["pain de mie", "baguette", "pain complet", "pain"], label: "Pain" },
+      { keys: ["pomme de terre", "pommes de terre"], label: "Pommes de terre" },
+      { keys: ["carotte"], label: "Carottes" },
+      { keys: ["oignon"], label: "Oignons" },
+      { keys: ["banane"], label: "Bananes" },
+      { keys: ["pomme ", "pommes"], label: "Pommes" }
+    ];
+
+    for (const rule of genericRules) {
+      if (rule.keys.some(k => low.includes(k))) {
+        return rule.label;
+      }
+    }
+
+    const stripped = s
+      .replace(/\b(fleury michon|herta|panzani|barilla|lustucru|heinz|amora|maille|danone|yoplait|président|president|elle & vire|bonduelle|cassegrain|charal|socopa|pâturages|paturages|chabrior|monique ranou|saint albray|caprice des dieux|kiri|babybel|nutella|lu|bn|intermarché|intermarche|eco\+|bio|label rouge|supérieur|superieur|sans nitrites|pack|lot de \d+)\b/gi, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const base = stripped.length >= 3 ? stripped : s;
+    return base.charAt(0).toUpperCase() + base.slice(1);
+  }
+
+  // =========================================================
+  // LISTE DE COURSES WIDGET & PROPOSITIONS D'AJOUT IA
+  // =========================================================
+  function renderDashboardShoppingList() {
+    const propSlot = document.getElementById("pendingShoppingProposalSlot");
+    const listBox = document.getElementById("dashboardShoppingList");
+    if (!listBox) return;
+
+    const proposals = state.pendingShoppingProposals || [];
+    if (propSlot) {
+      propSlot.innerHTML = proposals.length === 0 ? "" : proposals.map((pr, idx) => `
+        <div class="pending-shop-box">
+          <div style="font-weight:700; color:#e9d5ff; margin-bottom:4px;">
+            🛒 Ajouter « ${pr.nom} » (${pr.quantite}) ?
+          </div>
+          ${pr.contexte ? `<div style="font-size:10.5px; color:var(--text-muted); margin-bottom:5px;">${pr.contexte}</div>` : ""}
+          <div style="display:flex; gap:5px;">
+            <button class="btn-success" style="padding:3px 8px; font-size:10.5px;" onclick="acceptShoppingProposal(${idx})">✓ Confirmer</button>
+            <button class="btn-secondary" style="padding:3px 8px; font-size:10.5px;" onclick="rejectShoppingProposal(${idx})">✕ Ignorer</button>
+          </div>
+        </div>`).join("");
+    }
+
+    const items = state.shoppingList || [];
+    if (items.length === 0) {
+      listBox.innerHTML = `<div style="color:var(--text-muted); font-size:11.5px; font-style:italic;">Aucun article sur la liste.</div>`;
+      return;
+    }
+
+    listBox.innerHTML = items.map((it, idx) => `
+      <div class="item-row" style="${it.checked ? "opacity:0.55;" : ""}">
+        <label style="display:flex; align-items:center; gap:7px; margin:0; cursor:pointer; flex:1; min-width:0;">
+          <input type="checkbox" ${it.checked ? "checked" : ""} onchange="toggleShoppingItem(${idx})" style="width:auto; margin:0; accent-color:var(--green);" />
+          <span style="font-size:12px; font-weight:600; color:var(--text); ${it.checked ? "text-decoration:line-through;" : ""} white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${it.nom} <span style="color:var(--text-muted); font-weight:400;">(${it.quantite || "1"})</span>
+          </span>
+        </label>
+        <button class="btn-icon trash" title="Retirer" onclick="removeShoppingItem(${idx})">✕</button>
+      </div>`).join("");
+  }
+
+  function addShoppingListItem(customName = null, customQty = null) {
+    const nameEl = document.getElementById("quickShopItemName");
+    const qtyEl = document.getElementById("quickShopItemQty");
+    const rawName = customName !== null ? customName : (nameEl ? nameEl.value : "");
+    const rawQty = customQty !== null ? customQty : (qtyEl ? qtyEl.value : "");
+    const nom = formatDisplayName(rawName);
+    if (!nom) return;
+
+    if (!state.shoppingList) state.shoppingList = [];
+    const existing = state.shoppingList.find(i => i.nom.toLowerCase() === nom.toLowerCase() && !i.checked);
+    if (existing && rawQty.trim()) {
+      existing.quantite = `${existing.quantite} + ${rawQty.trim()}`;
+    } else {
+      state.shoppingList.push({ nom, quantite: rawQty.trim() || "1 unité", checked: false });
+    }
+
+    if (nameEl && customName === null) nameEl.value = "";
+    if (qtyEl && customQty === null) qtyEl.value = "";
+    saveState();
+  }
+
+  function toggleShoppingItem(idx) {
+    if (!state.shoppingList || !state.shoppingList[idx]) return;
+    state.shoppingList[idx].checked = !state.shoppingList[idx].checked;
+    saveState();
+  }
+
+  function removeShoppingItem(idx) {
+    if (!state.shoppingList) return;
+    state.shoppingList.splice(idx, 1);
+    saveState();
+  }
+
+  function clearCheckedShoppingItems() {
+    if (!state.shoppingList) return;
+    state.shoppingList = state.shoppingList.filter(i => !i.checked);
+    saveState();
+  }
+
+  function acceptShoppingProposal(idx) {
+    const pr = (state.pendingShoppingProposals || [])[idx];
+    if (!pr) return;
+    state.pendingShoppingProposals.splice(idx, 1);
+    addShoppingListItem(pr.nom, pr.quantite);
+  }
+
+  function rejectShoppingProposal(idx) {
+    if (!state.pendingShoppingProposals) return;
+    state.pendingShoppingProposals.splice(idx, 1);
+    saveState();
+  }
+
+  function getStockSummaryText() {
+    let lines = [];
+    LIBRARIES.forEach(lib => {
+      (state.inventaire[lib] || []).forEach(item => {
+        const d = getDaysLeft(item.peremption);
+        lines.push(`- ${item.nom} [${lib}] : ${item.quantite} (périme dans ${d}j)`);
+      });
+    });
+    const stockPart = lines.length ? lines.join("\n") : "Inventaire vide.";
+    return `${stockPart}\n\nFond de placard permanent disponible :\n- ${getActivePantryText()}`;
+  }
+
+  // =========================================================
+  // RECETTES RAPIDES IA & SÉLECTION DE PORTIONS (1 OU 2 PERS.)
+  // =========================================================
+  function setRecipePeople(count) {
+    if (!state.profile) state.profile = {};
+    state.profile.recipePeople = count;
+    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
+    document.querySelectorAll("#recipePeopleToggle .people-btn").forEach(btn => {
+      btn.classList.toggle("active", parseInt(btn.dataset.people, 10) === count);
+    });
+  }
+
+  document.querySelectorAll("#moodChips .chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      document.querySelectorAll("#moodChips .chip").forEach(c => c.classList.remove("selected"));
+      chip.classList.add("selected");
+      selectedMood = chip.dataset.mood;
+    });
+  });
+
+  async function generateQuickRecipes() {
+    const box = document.getElementById("quickRecipeBox");
+    const peopleCount = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
+    const seasonContext = getCurrentSeasonContext();
+
+    box.innerHTML = `<span style="color:var(--accent);">⏳ Création de 3 recettes (${peopleCount} pers.)...</span>`;
+
+    const prompt = `Saison actuelle : ${seasonContext}
+Nombre de personnes à servir : ${peopleCount} personne(s).
+Stock et fond de placard :
+${getStockSummaryText()}
+
+Mode choisi : "${selectedMood}".
+${INTERMARCHE_CONSTRAINT}
+
+Propose exactement 3 idées de recettes ou préparations maison adaptées à ${peopleCount} personne(s).
+Si le mode est "Préparations & bases maison", propose des bases comme Pâte à crêpes maison, Wraps/Galettes maison, ou Pâte à gâteau simple.
+Utilise en priorité les aliments qui périment vite, les ingrédients de saison en France, et le fond de placard actif.
+
+Réponds UNIQUEMENT en JSON strict :
+{
+  "recettes": [
+    {
+      "titre": "Nom de la recette",
+      "temps": "15 min",
+      "accroche": "1 phrase courte sur l'intérêt de cette recette",
+      "ingredients": [
+        { "nom": "Nom précis de l'ingrédient", "quantite": "Quantité calibrée pour ${peopleCount} pers.", "lib": "Frigo | Fruits & Légumes | Congélateur | Placard" }
+      ],
+      "etapes": "1. Étape 1...\n2. Étape 2...\n3. Étape 3..."
+    }
+  ]
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      generatedQuickRecipes = parsed.recettes || [];
+
+      if (generatedQuickRecipes.length === 0) {
+        box.innerHTML = "Aucune recette proposée. Réessaie.";
+        return;
+      }
+
+      box.innerHTML = generatedQuickRecipes.map((rec, idx) => `
+        <div class="recipe-preview-card" onclick="openRecipeModal(${idx})">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:2px;">
+            <strong style="color:var(--text); font-size:12px;">🍽️ ${rec.titre}</strong>
+            <span class="badge alt">${rec.temps || "15 min"}</span>
+          </div>
+          <div style="font-size:11px; color:var(--text-muted);">${rec.accroche || "Cliquer pour cuisiner"}</div>
+        </div>`).join("");
+    } catch (err) {
+      box.innerHTML = `<span style="color:var(--red);">⚠️ ${err.message}</span>`;
+    }
+  }
+
+  function findMatchingInventoryItem(ingredientName) {
+    const target = String(ingredientName || "").toLowerCase().trim();
+    const normTarget = normalizeInventoryName(target).toLowerCase();
+    for (const lib of LIBRARIES) {
+      const list = state.inventaire[lib] || [];
+      const exact = list.find(it => it.nom.toLowerCase() === target || normalizeInventoryName(it.nom).toLowerCase() === normTarget);
+      if (exact) return { lib, item: exact };
+      const partial = list.find(it => it.nom.toLowerCase().includes(target) || target.includes(it.nom.toLowerCase()));
+      if (partial) return { lib, item: partial };
+    }
+    return null;
+  }
+
+  function openRecipeModal(recipeIndex) {
+    const rec = generatedQuickRecipes[recipeIndex];
+    if (!rec) return;
+
+    const peopleCount = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
+    activeRecipeSession = {
+      bookRecipeId: null,
+      scaleMode: "people",
+      baseServings: peopleCount,
+      servings: peopleCount,
+      started: false,
+      recipe: rec,
+      ingredients: (rec.ingredients || []).map((ing, i) => {
+        const isCustomizable = ["beurre", "crème", "creme", "sucre", "lardons", "huile"].some(k => (ing.nom || "").toLowerCase().includes(k));
+        return {
+          idx: i,
+          nom: ing.nom,
+          baseQuantite: ing.quantite || "",
+          quantite: ing.quantite || "",
+          lib: ing.lib || "Placard",
+          customizable: isCustomizable,
+          altLabel: "",
+          skipped: false,
+          substituted: false,
+          taken: false,
+          deductedInfo: null
+        };
+      })
+    };
+
+    document.getElementById("modalServingsSelect").value = String(peopleCount);
+    document.getElementById("editCurrentRecipeBtn").style.display = "none";
+    renderRecipeModal();
+    document.getElementById("recipeDetailModal").classList.add("open");
+  }
+
+  function closeRecipeModal() {
+    activeRecipeSession = null;
+    document.getElementById("recipeDetailModal").classList.remove("open");
+  }
+
+  function toggleStartRecipeSession() {
+    if (!activeRecipeSession) return;
+    activeRecipeSession.started = !activeRecipeSession.started;
+    renderRecipeModal();
+  }
+
+  function renderRecipeModal() {
+    if (!activeRecipeSession) return;
+    const { recipe, servings, started, ingredients, scaleMode, pivotName, actualPivotQty } = activeRecipeSession;
+
+    document.getElementById("recipeModalTitle").textContent = recipe.titre;
+
+    let metaLabel = `⏱️ ${recipe.temps || "20 min"} · 👥 ${servings} personne(s)`;
+    if (scaleMode === "pivot") metaLabel = `⏱️ ${recipe.temps || "20 min"} · ⚖️ Base ${pivotName} (${actualPivotQty})`;
+    else if (scaleMode === "moule") metaLabel = `⏱️ ${recipe.temps || "20 min"} · 🧁 Format moule`;
+    document.getElementById("recipeModalMeta").textContent = metaLabel;
+
+    document.getElementById("peopleScaleControl").style.display = scaleMode === "people" ? "inline-flex" : "none";
+    document.getElementById("pivotScaleControl").style.display = scaleMode === "pivot" ? "inline-flex" : "none";
+    if (scaleMode === "pivot") {
+      document.getElementById("pivotScaleLabel").textContent = `${pivotName} :`;
+    }
+
+    const startBtn = document.getElementById("startCookingBtn");
+    const hint = document.getElementById("cookingSessionHint");
+    const saveVersionBtn = document.getElementById("saveRecipeVersionBtn");
+
+    if (started) {
+      startBtn.textContent = "✓ Recette lancée (Cases actives)";
+      startBtn.className = "btn-primary";
+      hint.textContent = "Coche chaque ingrédient pris pour le déduire automatiquement du stock (décoche pour le remettre).";
+      if (saveVersionBtn) saveVersionBtn.style.display = "inline-flex";
+    } else {
+      startBtn.textContent = "▶ Lancer la recette";
+      startBtn.className = "btn-success";
+      hint.textContent = "Clique sur 'Lancer la recette' pour activer le pointage et la déduction automatique du stock.";
+      if (saveVersionBtn) saveVersionBtn.style.display = activeRecipeSession.bookRecipeId ? "none" : "inline-flex";
+    }
+
+    const missingList = [];
+    ingredients.forEach(ing => {
+      if (ing.skipped) return;
+      const effectiveName = (ing.substituted && ing.nom.toLowerCase().includes("beurre")) ? "Huile d'olive" : ing.nom;
+      const check = isIngredientAvailableInStockOrPantry(effectiveName);
+      if (!check.ok) missingList.push(effectiveName);
+    });
+
+    const feasBanner = document.getElementById("recipeFeasibilityBanner");
+    if (missingList.length === 0) {
+      feasBanner.innerHTML = `<span style="color:var(--green); font-weight:700;">✅ Faisable immédiatement :</span> Tous les ingrédients sélectionnés sont présents dans ton stock ou ton fond de placard.`;
+    } else if (missingList.length <= 2) {
+      feasBanner.innerHTML = `<span style="color:var(--accent); font-weight:700;">🔄 Alternative possible :</span> Il manque <strong>${missingList.join(", ")}</strong>. Tu peux l'ignorer ci-dessous, substituer ou l'ajouter aux courses.`;
+    } else {
+      feasBanner.innerHTML = `<span style="color:var(--orange); font-weight:700;">⚠️ Ingrédients manquants :</span> Il manque <strong>${missingList.join(", ")}</strong>.`;
+    }
+
+    const crepesYield = computeCrepesYieldEstimate(activeRecipeSession);
+    const yieldBanner = document.getElementById("recipeYieldBanner");
+    if (crepesYield) {
+      yieldBanner.style.display = "block";
+      yieldBanner.innerHTML = `🥞 <strong>Rendement estimé de cette pâte :</strong> environ <strong>${crepesYield.smallCount} petites crêpes</strong> ou <strong>${crepesYield.largeCount} grandes crêpes</strong>.`;
+    } else {
+      yieldBanner.style.display = "none";
+    }
+
+    const optionsBar = document.getElementById("recipeCustomizableOptionsBar");
+    const optionsChips = document.getElementById("recipeOptionsChips");
+    const customizableIngs = ingredients.filter(i => i.customizable);
+    if (customizableIngs.length > 0) {
+      optionsBar.style.display = "block";
+      optionsChips.innerHTML = customizableIngs.map(ing => {
+        const isButter = ing.nom.toLowerCase().includes("beurre");
+        const skipActive = ing.skipped;
+        const subActive = ing.substituted;
+        return `
+          <button type="button" class="chip ${skipActive ? "selected" : ""}" onclick="toggleSkipIngredient(${ing.idx})">
+            ${skipActive ? "✓ Sans " + ing.nom : "Sans " + ing.nom}
+          </button>
+          ${isButter ? `
+            <button type="button" class="chip ${subActive ? "selected" : ""}" onclick="toggleSubstituteIngredient(${ing.idx})">
+              ${subActive ? "✓ Remplacé par huile" : "Remplacer beurre par huile"}
+            </button>` : ""}`;
+      }).join("");
+    } else {
+      optionsBar.style.display = "none";
+    }
+
+    const ingBox = document.getElementById("recipeModalIngredients");
+    ingBox.innerHTML = ingredients.map(ing => {
+      const displayIngName = (ing.substituted && ing.nom.toLowerCase().includes("beurre"))
+        ? `Huile d'olive <span style="color:var(--text-muted); font-size:11px;">(remplace ${ing.nom})</span>`
+        : ing.nom;
+      const lookupName = (ing.substituted && ing.nom.toLowerCase().includes("beurre")) ? "Huile d'olive" : ing.nom;
+      const match = findMatchingInventoryItem(lookupName);
+
+      if (ing.skipped) {
+        return `
+          <div class="recipe-ing-row skipped">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+              <div class="item-main">
+                <span class="item-name" style="text-decoration:line-through;">${ing.nom} — ${ing.quantite}</span>
+                <span class="item-sub">Option retirée pour cette préparation</span>
+              </div>
+            </div>
+            <button class="btn-secondary" style="padding:3px 8px; font-size:11px;" onclick="toggleSkipIngredient(${ing.idx})">Rétablir</button>
+          </div>`;
+      }
+
+      const stockStatus = match
+        ? `<span style="color:var(--green); font-size:11px; font-weight:700;">En stock : ${match.item.quantite} (${match.lib})</span>`
+        : `<span style="color:var(--text-muted); font-size:11px;">Fond de placard / Non listé</span>`;
+
+      const deductedTag = ing.taken && ing.deductedInfo
+        ? `<span class="badge ok">✓ Déduit (${ing.deductedInfo.deductedQty})</span>`
+        : (ing.taken ? `<span class="badge ok">✓ Pris</span>` : "");
+
+      return `
+        <div class="recipe-ing-row ${ing.taken ? "taken" : ""}">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+            <input type="checkbox" class="ing-checkbox"
+                   ${ing.taken ? "checked" : ""}
+                   ${!started ? "disabled" : ""}
+                   onchange="onToggleIngredientCheck(${ing.idx}, this.checked)" />
+            <div class="item-main">
+              <span class="item-name ing-label">${displayIngName} — <strong>${ing.quantite}</strong></span>
+              ${stockStatus}
+            </div>
+          </div>
+          <div class="item-right">
+            ${deductedTag}
+            ${match ? `<button class="btn-secondary" style="padding:3px 7px; font-size:10.5px;" onclick="openPartialConsumeModal('${match.lib}', '${match.item.id}', '${ing.quantite.replace(/'/g, "\\'")}')">Ajuster</button>` : `<button class="btn-secondary" style="padding:3px 7px; font-size:10.5px;" onclick="addShoppingListItem('${lookupName.replace(/'/g, "\\'")}', '${ing.quantite.replace(/'/g, "\\'")}')">+ Courses</button>`}
+          </div>
+        </div>`;
+    }).join("");
+
+    const stepsHtml = String(recipe.etapes || "")
+      .split("\n")
+      .filter(l => l.trim())
+      .map(l => `<p style="margin:0 0 7px 0;">${l}</p>`)
+      .join("");
+    document.getElementById("recipeModalSteps").innerHTML = stepsHtml || "Aucune étape détaillée.";
+  }
+
+  function onToggleIngredientCheck(ingIdx, isChecked) {
+    if (!activeRecipeSession || !activeRecipeSession.started) return;
+    const ing = activeRecipeSession.ingredients[ingIdx];
+    if (!ing) return;
+
+    const lookupName = (ing.substituted && ing.nom.toLowerCase().includes("beurre")) ? "Huile d'olive" : ing.nom;
+
+    if (isChecked) {
+      ing.taken = true;
+      const match = findMatchingInventoryItem(lookupName);
+      if (match) {
+        const { lib, item } = match;
+        const snapshot = JSON.parse(JSON.stringify(item));
+        const res = deductFromItemLots(item, ing.quantite);
+
+        if (res.removedComplete) {
+          state.inventaire[lib] = (state.inventaire[lib] || []).filter(x => x.id !== item.id);
+        }
+
+        ing.deductedInfo = {
+          lib,
+          snapshot,
+          deductedQty: ing.quantite
+        };
+        logConsumptionEvent(item.nom, ing.quantite, lib, "partiel");
+        if (state.weeklyPlan) {
+          markPlanOutOfSync(`"${item.nom}" utilisé pour la recette.`);
+        }
+        saveState();
+      } else {
+        ing.deductedInfo = null;
+      }
+      renderRecipeModal();
+      return;
+    }
+
+    ing.taken = false;
+    if (ing.deductedInfo) {
+      const { lib, snapshot } = ing.deductedInfo;
+      const list = state.inventaire[lib] || [];
+      const existingIdx = list.findIndex(x => x.id === snapshot.id);
+      if (existingIdx !== -1) {
+        list[existingIdx] = snapshot;
+      } else {
+        list.push(snapshot);
+      }
+      state.inventaire[lib] = list;
+      ing.deductedInfo = null;
+      saveState();
+    }
+    renderRecipeModal();
+  }
+
+  // =========================================================
+  // MINUTEUR CUISINE (SANS ÉCRIRE DE CHIFFRES — IA / LANGAGE NATUREL)
+  // =========================================================
+  let timerInterval = null;
+  let timerSecondsLeft = 0;
+
+  function updateTimerDisplays() {
+    const m = String(Math.floor(timerSecondsLeft / 60)).padStart(2, "0");
+    const s = String(timerSecondsLeft % 60).padStart(2, "0");
+    const formatted = `${m}:${s}`;
+    document.getElementById("timerDisplay").textContent = formatted;
+    document.getElementById("headerTimerText").textContent = formatted;
+  }
+
+  function startTimer(seconds, label = "") {
+    stopTimer();
+    timerSecondsLeft = Math.max(1, Math.round(seconds));
+    document.getElementById("timerLabelHint").textContent = label;
+    document.getElementById("headerTimerPill").classList.add("active");
+    updateTimerDisplays();
+    timerInterval = setInterval(() => {
+      timerSecondsLeft--;
+      updateTimerDisplays();
+      if (timerSecondsLeft <= 0) {
+        stopTimer();
+        playAlarmSound();
+        alert(`⏰ Minuteur terminé${label ? " (" + label + ")" : ""} !`);
+      }
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = null;
+    timerSecondsLeft = 0;
+    document.getElementById("timerDisplay").textContent = "00:00";
+    document.getElementById("timerLabelHint").textContent = "";
+    document.getElementById("headerTimerPill").classList.remove("active");
+  }
+
+  async function runSmartTimerPrompt(forcedText = null) {
+    const input = document.getElementById("timerPromptInput");
+    const status = document.getElementById("timerPromptStatus");
+    const query = (typeof forcedText === "string" ? forcedText : input.value).trim();
+    if (!query) return;
+
+    const minMatch = query.match(/(\d+(?:[.,]\d+)?)\s*(?:min|minute)/i);
+    if (minMatch) {
+      const secs = Math.round(parseFloat(minMatch[1].replace(",", ".")) * 60);
+      startTimer(secs, `⏱️ ${minMatch[1]} min`);
+      status.textContent = `Minuteur lancé : ${minMatch[1]} min`;
+      input.value = "";
+      return;
+    }
+
+    const secMatch = query.match(/(\d+)\s*(?:sec|seconde)/i);
+    if (secMatch) {
+      const secs = parseInt(secMatch[1], 10);
+      startTimer(secs, `⏱️ ${secs} sec`);
+      status.textContent = `Minuteur lancé : ${secs} sec`;
+      input.value = "";
+      return;
+    }
+
+    const presets = [
+      { keys: ["coque"], secs: 180, label: "🥚 Œuf à la coque (3m)" },
+      { keys: ["mollet"], secs: 360, label: "🥚 Œuf mollet (6m)" },
+      { keys: ["dur"], secs: 540, label: "🥚 Œuf dur (9m)" },
+      { keys: ["spaghetti", "pâte", "pates", "pâtes", "penne"], secs: 480, label: "🍝 Pâtes al dente (8m)" },
+      { keys: ["riz"], secs: 660, label: "🍚 Riz blanc (11m)" },
+      { keys: ["thé", "the", "infusion"], secs: 240, label: "🍵 Infusion (4m)" }
+    ];
+    const low = query.toLowerCase();
+    const localHit = presets.find(p => p.keys.some(k => low.includes(k)));
+    if (localHit) {
+      startTimer(localHit.secs, localHit.label);
+      status.textContent = `Lancé : ${localHit.label}`;
+      input.value = "";
+      return;
+    }
+
+    if (!config.apiKey.trim()) {
+      status.textContent = "Ajoute une clé API dans ⚙️ pour les cuissons libres.";
+      return;
+    }
+
+    status.textContent = "⏳ Calcul du temps de cuisson...";
+    try {
+      const raw = await callGemini([{
+        text: `Donne le temps de cuisson exact en secondes pour : "${query}". Réponds UNIQUEMENT en JSON strict : {"secondes": 480, "label": "🍝 Pâtes (8 min)"}`
+      }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      if (parsed.secondes > 0) {
+        startTimer(parsed.secondes, parsed.label || query);
+        status.textContent = `Lancé : ${parsed.label || query}`;
+        input.value = "";
+      }
+    } catch (e) {
+      status.textContent = `⚠️ ${e.message}`;
+    }
+  }
+
+  function playAlarmSound() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      for (let i = 0; i < 3; i++) {
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime + i * 0.35);
+        osc.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.35);
+        osc.stop(ctx.currentTime + i * 0.35 + 0.2);
+      }
+    } catch (e) {}
+  }
+
+  // =========================================================
+  // ASSISTANT VOCAL & MODIFICATION DU STOCK AVEC RÉCAPITULATIF
   // =========================================================
   let recognition = null;
   let isRecording = false;
+  let activeVoiceTarget = null;
+  let activeVoiceBtn = null;
+  let activeVoiceCallback = null;
 
-  function toggleVoiceDictation(targetInputId, targetBtnId, onCompleteCallback = null) {
+  function toggleVoiceDictation(targetInputId, btnId, onCompleteCallback = null) {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      alert("Utilise directement le bouton micro du clavier Apple dans le champ texte.");
+      alert("Utilise le bouton micro du clavier Apple dans le champ texte.");
       return;
     }
-
-    if (isRecording && recognition) {
+    if (isRecording) {
       recognition.stop();
       return;
     }
-
-    const btn = document.getElementById(targetBtnId);
-    const inputEl = document.getElementById(targetInputId);
-    const originalLabel = btn.textContent;
+    activeVoiceTarget = document.getElementById(targetInputId);
+    activeVoiceBtn = document.getElementById(btnId);
+    activeVoiceCallback = onCompleteCallback;
 
     recognition = new SpeechRec();
     recognition.lang = "fr-FR";
     recognition.continuous = false;
+
     recognition.onstart = () => {
       isRecording = true;
-      btn.classList.add("recording");
-      btn.textContent = "⏹️";
+      activeVoiceBtn.classList.add("recording");
+      activeVoiceBtn.textContent = "⏹️";
     };
     recognition.onresult = (e) => {
-      const transcript = e.results[0][0].transcript;
-      inputEl.value = transcript;
-      if (typeof onCompleteCallback === "function") {
-        onCompleteCallback(transcript);
+      const text = e.results[0][0].transcript;
+      if (activeVoiceTarget.tagName === "INPUT") {
+        activeVoiceTarget.value = text;
+      } else {
+        activeVoiceTarget.value += (activeVoiceTarget.value ? " " : "") + text;
+      }
+      if (typeof activeVoiceCallback === "function") {
+        activeVoiceCallback(text);
       }
     };
     recognition.onend = () => {
       isRecording = false;
-      btn.classList.remove("recording");
-      btn.textContent = originalLabel;
+      activeVoiceBtn.classList.remove("recording");
+      activeVoiceBtn.textContent = btnId === "micBtn" ? "🎙️ Démarrer la dictée" : (btnId === "builderMicBtn" ? "🎙️ Dicter la recette" : "🎙️");
     };
     recognition.start();
   }
 
-  async function analyzeStockCommand(inputId, recapContainerId) {
+  async function analyzeStockCommand(inputId, recapId) {
     const text = document.getElementById(inputId).value.trim();
-    const recapBox = document.getElementById(recapContainerId);
+    const recapBox = document.getElementById(recapId);
     if (!text) return;
 
-    recapBox.innerHTML = `<div style="margin-top:6px; color:var(--accent); font-size:12px;">⏳ Analyse des quantités, courses et du stock...</div>`;
-
+    recapBox.innerHTML = `<div style="margin-top:8px; font-size:12px; color:var(--accent);">⏳ Analyse en cours...</div>`;
     const todayStr = getLocalIsoDate(new Date());
+
     const prompt = `Date d'aujourd'hui : ${todayStr}.
 Inventaire actuel (JSON) : ${JSON.stringify(state.inventaire)}
 Catalogue / Stock global actuel (JSON) : ${JSON.stringify(state.produits_historique || [])}
-Message prononcé ou écrit par l'utilisateur : "${text}"
+Dictée / texte de l'utilisateur : "${text}"
 
-RÈGLES STRICTES :
-1. Si l'utilisateur veut acheter ou ajouter quelque chose à la liste de courses, renvoie une "shopping_proposal" pour demander confirmation avant de l'ajouter à la liste de courses.
-2. Si l'utilisateur veut modifier la quantité d'un produit dans le stock global ou catalogue, utilise type="global_update_qty" avec "nom" et "nouvelle_quantite".
-3. Si l'utilisateur veut supprimer un produit du stock global ou catalogue, utilise type="global_delete" avec "nom".
-4. Si l'utilisateur déclare avoir mangé ou utilisé une quantité d'un produit (ex: "j'ai mangé un paquet de spaghettis"), utilise type="update", id_existant, is_deduction=true et nouvelle_quantite="1 paquet" (la quantité CONSOMMÉE).
-5. Si l'utilisateur demande de renommer un produit existant, utilise type="update" avec l'id_existant et le nom exact demandé.
+Analyse s'il veut :
+1. Ajouter des produits à la liste de courses (shopping_proposals).
+2. Modifier/supprimer un produit dans le stock global / catalogue (type="global_update_qty" ou "global_delete").
+3. Consommer, ajouter ou corriger des produits dans l'inventaire.
+Si l'utilisateur dit "j'ai mangé un paquet de spaghettis", génère une action type="update" avec id_existant, is_deduction=true, nouvelle_quantite="1 paquet".
 
-Renvoie UNIQUEMENT un objet JSON strict :
+Réponds en JSON strict :
 {
-  "resume_comprehension": "Résumé clair en 1 phrase",
+  "resume": "Phrase courte de synthèse",
   "shopping_proposals": [
-    { "nom": "Lardons", "quantite": "200 g", "contexte": "Pour une quiche" }
+    { "nom": "Lardons", "quantite": "200 g", "contexte": "Demandé par dictée" }
   ],
   "actions": [
     {
       "type": "update" | "delete" | "add" | "global_update_qty" | "global_delete",
       "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
-      "id_existant": "ID exact dans l'inventaire si update/delete, sinon null",
-      "nom": "Nom exact demandé par l'utilisateur",
+      "id_existant": "ID exact si update/delete, sinon null",
+      "nom": "Nom exact",
       "is_deduction": true,
       "nouvelle_quantite": "Quantité",
       "nouvelle_peremption": "YYYY-MM-DD",
@@ -4760,12 +5674,12 @@ Renvoie UNIQUEMENT un objet JSON strict :
 
     try {
       const raw = await callGemini([{ text: prompt }], true);
-      const result = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      pendingActions = result.actions || [];
-      const proposals = result.shopping_proposals || [];
-      pendingSummary = result.resume_comprehension || text;
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      pendingActions = parsed.actions || [];
+      pendingSummary = parsed.resume || text;
       pendingRawText = text;
 
+      const proposals = parsed.shopping_proposals || [];
       if (proposals.length > 0) {
         if (!state.pendingShoppingProposals) state.pendingShoppingProposals = [];
         proposals.forEach(p => {
@@ -4779,1495 +5693,73 @@ Renvoie UNIQUEMENT un objet JSON strict :
       }
 
       if (pendingActions.length === 0 && proposals.length === 0) {
-        recapBox.innerHTML = `<div class="recap-box" style="font-size:12px;">Aucune modification détectée.</div>`;
+        recapBox.innerHTML = `<div class="recap-box" style="font-size:12px;">Aucune action détectée.</div>`;
         return;
       }
 
-      const propHtml = proposals.map(p => `
-        <div class="recap-item">
-          <span>🛒 <strong>${p.quantite}</strong> de <strong>${formatDisplayName(p.nom)}</strong> ${p.contexte ? `(${p.contexte})` : ""}</span>
-          <span style="color:#e9d5ff; font-size:11px;">Ajouté en attente de confirmation</span>
-        </div>`).join("");
-
-      const actHtml = pendingActions.map(act => `
-        <div class="recap-item">
-          <span><strong>${formatDisplayName(act.nom)}</strong> (${act.bibliotheque || "Stock global"})</span>
-          <span style="color:var(--green); font-size:11px;">${act.explication}</span>
-        </div>`).join("");
+      if (pendingActions.length === 0 && proposals.length > 0) {
+        recapBox.innerHTML = `<div class="recap-box" style="font-size:12px; color:#e9d5ff;">🛒 Proposition ajoutée dans le widget Liste de courses : <strong>${proposals.map(p => `${p.quantite} de ${formatDisplayName(p.nom)}`).join(", ")}</strong>.</div>`;
+        document.getElementById(inputId).value = "";
+        return;
+      }
 
       recapBox.innerHTML = `
         <div class="recap-box">
-          <div style="font-weight:700; color:var(--accent); font-size:12.5px; margin-bottom:4px;">📋 Récapitulatif :</div>
-          <div style="font-size:12px; margin-bottom:6px;">${pendingSummary}</div>
-          ${propHtml}
-          ${actHtml}
-          ${pendingActions.length > 0 ? `
-            <div style="display:flex; gap:6px; margin-top:8px;">
-              <button class="btn-success" onclick="applyPendingActions('${inputId}', '${recapContainerId}')">✅ Appliquer au stock</button>
-              <button class="btn-secondary" onclick="document.getElementById('${recapContainerId}').innerHTML=''">Fermer</button>
-            </div>` : ""}
+          <div style="font-weight:700; color:var(--accent); font-size:12px; margin-bottom:5px;">📋 Récapitulatif : ${pendingSummary}</div>
+          ${pendingActions.map((a, idx) => `
+            <div class="recap-item">
+              <span><strong>${formatDisplayName(a.nom)}</strong> (${a.explication})</span>
+              <button class="btn-icon trash" onclick="removePendingAction(${idx}, '${recapId}')">✕</button>
+            </div>`).join("")}
+          <div style="display:flex; gap:6px; margin-top:8px;">
+            <button class="btn-primary" onclick="confirmPendingActions('${inputId}', '${recapId}')">✅ Valider</button>
+            <button class="btn-secondary" onclick="cancelPendingActions('${recapId}')">Annuler</button>
+          </div>
         </div>`;
     } catch (err) {
-      recapBox.innerHTML = `<div style="margin-top:6px; color:var(--red); font-size:12px;">❌ ${err.message}</div>`;
+      recapBox.innerHTML = `<div style="color:var(--red); font-size:12px; margin-top:8px;">⚠️ ${err.message}</div>`;
     }
   }
 
-  function applyPendingActions(inputId, recapContainerId) {
-    pendingActions.forEach(act => {
-      if (act.type === "delete" && act.id_existant) {
-        if (!state.stats) state.stats = { eaten: 0, wasted: 0 };
-        state.stats.eaten++;
-      }
-      applyStockActionRecord(act);
-    });
+  function removePendingAction(idx, recapId) {
+    pendingActions.splice(idx, 1);
+    if (pendingActions.length === 0) cancelPendingActions(recapId);
+  }
 
-    if (!state.voice_history) state.voice_history = [];
+  function cancelPendingActions(recapId) {
+    pendingActions = [];
+    document.getElementById(recapId).innerHTML = "";
+  }
+
+  function confirmPendingActions(inputId, recapId) {
+    pendingActions.forEach(applyStockActionRecord);
+
     state.voice_history.unshift({
       date: new Date().toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
-      texte_dicte: pendingRawText,
-      resume: pendingSummary,
-      details: pendingActions.map(a => `${formatDisplayName(a.nom)} : ${a.explication}`)
+      texte: pendingRawText,
+      resume: pendingSummary
     });
 
     if (state.weeklyPlan) {
-      markPlanOutOfSync(`Stock mis à jour par dictée (${pendingSummary}).`);
+      markPlanOutOfSync(`Dictée validée : "${pendingSummary}"`);
     }
 
     pendingActions = [];
     document.getElementById(inputId).value = "";
-    document.getElementById(recapContainerId).innerHTML = `<div style="margin-top:6px; color:var(--green); font-size:12px; font-weight:600;">✅ Stock mis à jour !</div>`;
+    document.getElementById(recapId).innerHTML = `<div style="color:var(--green); font-size:12px; margin-top:6px;">✅ Stock mis à jour !</div>`;
     saveState();
   }
 
   // =========================================================
-  // CHEF IA (BASES MAISON / WRAPS / FOND DE TIROIR + FICHE)
+  // DISCUSSION LIBRE CHEF IA (AVEC SÉLECTION DE PORTIONS)
   // =========================================================
-  function setRecipePeople(count) {
-    if (!state.profile) state.profile = {};
-    state.profile.recipePeople = count === 2 ? 2 : 1;
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
-    document.querySelectorAll("#recipePeopleToggle .people-btn").forEach(btn => {
-      btn.classList.toggle("active", parseInt(btn.dataset.people, 10) === state.profile.recipePeople);
-    });
-  }
-
-  document.querySelectorAll("#moodChips .chip").forEach(chip => {
-    chip.addEventListener("click", () => {
-      document.querySelectorAll("#moodChips .chip").forEach(c => c.classList.remove("selected"));
-      chip.classList.add("selected");
-      selectedMood = chip.dataset.mood;
-    });
-  });
-
-  function getStockSummaryText() {
-    let lines = [];
-    LIBRARIES.forEach(lib => {
-      (state.inventaire[lib] || []).forEach(it => {
-        lines.push(`- ${it.nom} (${it.quantite}) [${lib}, expire dans ${getDaysLeft(it.peremption)}j]`);
-      });
-    });
-    lines.push(`- Fond de placard permanent actif : ${getActivePantryText()}`);
-    return lines.length > 0 ? lines.join("\n") : "Stock vide.";
-  }
-
-  function findMatchingInventoryItem(ingredientName) {
-    const cleanTarget = formatDisplayName(ingredientName).toLowerCase().trim();
-    const rawLower = String(ingredientName || "").toLowerCase().trim();
-    if (!cleanTarget) return null;
-
-    for (const lib of LIBRARIES) {
-      const list = state.inventaire[lib] || [];
-      const exact = list.find(it => it.nom.toLowerCase().trim() === cleanTarget);
-      if (exact) return { lib, item: exact };
-    }
-
-    const escaped = rawLower.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const wordRegex = new RegExp(`(^|\\s)${escaped}(s|es)?(\\s|$)`, "i");
-    for (const lib of LIBRARIES) {
-      const list = state.inventaire[lib] || [];
-      const wordMatch = list.find(it => wordRegex.test(it.nom.toLowerCase().trim()));
-      if (wordMatch) return { lib, item: wordMatch };
-    }
-
-    return null;
-  }
-
-  async function generateQuickRecipes() {
-    const box = document.getElementById("quickRecipeBox");
-    const people = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
-    const seasonContext = getCurrentSeasonContext();
-    box.innerHTML = `<span style="color:var(--accent);">⏳ Préparation de 3 idées (${people} pers.) de saison...</span>`;
-
-    const isFondDeTiroir = selectedMood.toLowerCase().includes("fond de tiroir");
-    const stockConstraint = isFondDeTiroir
-      ? "CONTRAINTE FOND DE TIROIR STRICTE : Utilise EXCLUSIVEMENT les ingrédients présents dans le stock et le fond de placard permanent actif ci-dessous. N'ajoute AUCUN ingrédient extérieur."
-      : `Privilégie le stock actuel et le fond de placard permanent actif.\n${INTERMARCHE_CONSTRAINT}`;
-
-    const prompt = `Saison actuelle : ${seasonContext}
-${stockConstraint}
-Stock & placard disponibles :
-${getStockSummaryText()}
-Envie : ${selectedMood}.
-Nombre de personnes : ${people} personne(s).
-
-Propose 3 idées de repas ou préparations maison adaptées pour ${people} personne(s) (ex. si la demande porte sur des bases/wraps/pâte à crêpes, propose des crêpes maison, wraps/galettes maison ou gâteau/pâte de base).
-Réponds UNIQUEMENT en JSON strict :
-{
-  "recettes": [
-    {
-      "titre": "Nom de la recette",
-      "temps": "Ex: 15 min",
-      "apercu": "Courte description en 1 ligne",
-      "ingredients": [
-        { "nom": "Nom exact de l'ingrédient", "quantite": "Ex: 150 g ou 2 œufs", "lib": "Frigo | Fruits & Légumes | Congélateur | Placard", "customizable": false }
-      ],
-      "etapes": "Étapes claires et concises numérotées 1, 2, 3..."
-    }
-  ]
-}`;
-
-    try {
-      const raw = await callGemini([{ text: prompt }], true);
-      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      generatedQuickRecipes = parsed.recettes || [];
-
-      if (generatedQuickRecipes.length === 0) {
-        box.innerHTML = "Aucune recette générée.";
-        return;
-      }
-
-      box.innerHTML = generatedQuickRecipes.map((rec, idx) => `
-        <div class="recipe-preview-card" onclick="openRecipeModal(${idx}, ${people})">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:2px;">
-            <strong style="color:var(--accent); font-size:12.5px;">${rec.titre}</strong>
-            <span style="font-size:10.5px; color:var(--orange); font-weight:700;">⏱️ ${rec.temps || "15 min"} · ${people}p</span>
-          </div>
-          <div style="font-size:11px; color:var(--text-muted);">${rec.apercu || ""} <span style="color:var(--green); font-weight:600;">→ Ouvrir</span></div>
-        </div>`).join("");
-    } catch (err) {
-      box.innerHTML = `<span style="color:var(--red);">❌ ${err.message}</span>`;
-    }
-  }
-
-  function openRecipeModal(recipeIndex, servings = 1) {
-    const rec = generatedQuickRecipes[recipeIndex];
-    if (!rec) return;
-
-    activeRecipeSession = {
-      bookRecipeId: null,
-      scaleMode: "people",
-      baseServings: servings,
-      servings,
-      started: false,
-      recipe: rec,
-      ingredients: (rec.ingredients || []).map((ing, i) => {
-        const isCustomizable = !!ing.customizable || ["beurre", "crème", "creme", "sucre", "lardons", "huile"].some(k => (ing.nom || "").toLowerCase().includes(k));
-        return {
-          idx: i,
-          nom: ing.nom,
-          quantite: ing.quantite || "1 portion",
-          lib: ing.lib || "Placard",
-          customizable: isCustomizable,
-          altLabel: ing.altLabel || "",
-          skipped: false,
-          substituted: false,
-          taken: false,
-          deductedInfo: null
-        };
-      })
-    };
-
-    document.getElementById("modalServingsSelect").value = String(servings);
-    document.getElementById("editCurrentRecipeBtn").style.display = "none";
-    renderRecipeModal();
-    document.getElementById("recipeDetailModal").classList.add("open");
-  }
-
-  function toggleStartRecipeSession() {
-    if (!activeRecipeSession) return;
-    activeRecipeSession.started = !activeRecipeSession.started;
-    renderRecipeModal();
-  }
-
-  function renderRecipeModal() {
-    if (!activeRecipeSession) return;
-    const { recipe, ingredients, started, servings, scaleMode, pivotName, actualPivotQty, bookRecipeId } = activeRecipeSession;
-
-    document.getElementById("recipeModalTitle").textContent = recipe.titre;
-    let metaStr = `⏱️ ${recipe.temps || "15 min"}`;
-    if (scaleMode === "pivot") metaStr += ` · Base ${pivotName || "pivot"} : ${actualPivotQty || ""}`;
-    else if (scaleMode === "moule") metaStr += ` · Format moule`;
-    else metaStr += ` · ${servings} personne(s)`;
-    document.getElementById("recipeModalMeta").textContent = metaStr;
-
-    const saveBtn = document.getElementById("saveRecipeVersionBtn");
-    if (saveBtn) saveBtn.style.display = bookRecipeId ? "none" : "inline-flex";
-
-    document.getElementById("peopleScaleControl").style.display = scaleMode === "moule" ? "none" : "inline-flex";
-    document.getElementById("pivotScaleControl").style.display = scaleMode === "pivot" ? "inline-flex" : "none";
-    if (scaleMode === "pivot") {
-      document.getElementById("pivotScaleLabel").textContent = `${pivotName || "Pivot"} :`;
-    }
-
-    const yieldBanner = document.getElementById("recipeYieldBanner");
-    const yieldEst = computeCrepesYieldEstimate(activeRecipeSession);
-    if (yieldEst) {
-      yieldBanner.style.display = "block";
-      yieldBanner.innerHTML = `🥞 <strong>Estimation de rendement :</strong> environ <strong>${yieldEst.smallCount} petites crêpes</strong> (~35 g/unité) ou <strong>${yieldEst.largeCount} grandes crêpes</strong> (~70 g/unité), selon l'épaisseur de verse.`;
-    } else {
-      yieldBanner.style.display = "none";
-    }
-
-    const optionsBar = document.getElementById("recipeCustomizableOptionsBar");
-    const optionsChips = document.getElementById("recipeOptionsChips");
-    const customIngs = ingredients.filter(i => i.customizable);
-    if (customIngs.length > 0) {
-      optionsBar.style.display = "block";
-      optionsChips.innerHTML = customIngs.map(i => {
-        const isSkipped = !!i.skipped;
-        const isSub = !!i.substituted;
-        const isBeurre = (i.nom || "").toLowerCase().includes("beurre");
-        return `
-          <button type="button" class="chip ${isSkipped ? "selected" : ""}" onclick="toggleSkipIngredient(${i.idx})">
-            ${isSkipped ? "✓ Sans " + i.nom : "Retirer " + i.nom}
-          </button>
-          ${isBeurre ? `
-            <button type="button" class="chip ${isSub ? "selected" : ""}" onclick="toggleSubstituteIngredient(${i.idx})">
-              ${isSub ? "✓ Beurre → Huile d'olive" : "Beurre → Huile d'olive"}
-            </button>` : ""}
-        `;
-      }).join("");
-    } else {
-      optionsBar.style.display = "none";
-    }
-
-    const startBtn = document.getElementById("startCookingBtn");
-    const hintEl = document.getElementById("cookingSessionHint");
-    if (started) {
-      startBtn.className = "btn-secondary";
-      startBtn.textContent = "⏸ Mode préparation actif";
-      hintEl.textContent = "Coche chaque ingrédient pris pour le déduire du stock (ou décoche pour restaurer).";
-    } else {
-      startBtn.className = "btn-success";
-      startBtn.textContent = "▶ Lancer la recette";
-      hintEl.textContent = "Lance la recette pour cocher les ingrédients et déduire automatiquement les quantités du stock.";
-    }
-
-    let availableCount = 0;
-    let missingNames = [];
-    ingredients.forEach(ing => {
-      if (ing.skipped) return;
-      const match = findMatchingInventoryItem(ing.nom);
-      if (match) availableCount++;
-      else missingNames.push(ing.nom);
-    });
-
-    const bannerEl = document.getElementById("recipeFeasibilityBanner");
-    const activeTotal = ingredients.filter(i => !i.skipped).length;
-    if (activeTotal === 0) {
-      bannerEl.innerHTML = `<span style="color:var(--text-muted);">Aucun ingrédient actif.</span>`;
-    } else if (missingNames.length === 0) {
-      bannerEl.innerHTML = `<span style="color:var(--green); font-weight:700;">✅ Recette faisable (${availableCount}/${activeTotal} ingrédients trouvés dans le stock).</span>`;
-    } else {
-      bannerEl.innerHTML = `<span style="color:var(--orange); font-weight:700;">⚠️ ${availableCount}/${activeTotal} ingrédients en stock</span> — Manquant ou à vérifier : <strong>${missingNames.join(", ")}</strong>.`;
-    }
-
-    const ingListEl = document.getElementById("recipeModalIngredients");
-    ingListEl.innerHTML = ingredients.map(ing => {
-      const match = findMatchingInventoryItem(ing.nom);
-      const stockBadge = match
-        ? `<span class="badge ok">En stock : ${match.item.quantite} (${match.lib})</span>`
-        : `<span class="badge warn">Hors stock / Placard</span>`;
-
-      const statusNote = ing.taken && ing.deductedInfo
-        ? `<div style="font-size:11px; color:var(--green); font-weight:600; margin-top:2px;">✓ ${ing.deductedInfo}</div>`
-        : "";
-
-      const subBadge = ing.substituted
-        ? `<span class="badge alt">→ Huile d'olive</span>`
-        : ing.skipped
-          ? `<span class="badge warn">Retiré</span>`
-          : "";
-
-      const actionButtons = `
-        <button type="button" class="btn-secondary" style="padding:3px 7px; font-size:10.5px;" onclick="toggleSkipIngredient(${ing.idx})">
-          ${ing.skipped ? "Réintégrer" : "Retirer"}
-        </button>`;
-
-      return `
-        <div class="recipe-ing-row ${ing.taken ? "taken" : ""} ${ing.skipped ? "skipped" : ""}">
-          <div style="display:flex; align-items:flex-start; gap:10px; min-width:0;">
-            <input type="checkbox" class="ing-checkbox" style="margin-top:2px;"
-              ${ing.taken ? "checked" : ""}
-              ${(!started || ing.skipped) ? "disabled" : ""}
-              onchange="onToggleIngredientCheck(${ing.idx}, this.checked)" />
-            <div style="min-width:0;">
-              <div class="ing-label" style="font-size:13px; font-weight:700; color:var(--text);">
-                ${ing.nom} — <span style="color:var(--accent);">${ing.quantite}</span>
-              </div>
-              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:3px;">
-                ${stockBadge}
-                ${subBadge}
-              </div>
-              ${statusNote}
-            </div>
-          </div>
-          <div style="display:flex; gap:4px; align-items:center;">
-            ${actionButtons}
-          </div>
-        </div>`;
-    }).join("");
-
-    const stepsFormatted = (recipe.etapes || "Aucune étape détaillée.")
-      .replace(/\n/g, "<br>");
-    document.getElementById("recipeModalSteps").innerHTML = stepsFormatted;
-  }
-
-  function onToggleIngredientCheck(ingIdx, isChecked) {
-    if (!activeRecipeSession || !activeRecipeSession.started) return;
-    const ing = activeRecipeSession.ingredients[ingIdx];
-    if (!ing || ing.skipped) return;
-
-    const targetName = ing.substituted && (ing.nom || "").toLowerCase().includes("beurre") ? "Huile d'olive" : ing.nom;
-    const match = findMatchingInventoryItem(targetName);
-
-    if (isChecked) {
-      ing.taken = true;
-      if (match) {
-        const res = deductFromItemLots(match.item, ing.quantite);
-        if (res.removedComplete) {
-          state.inventaire[match.lib] = (state.inventaire[match.lib] || []).filter(i => i.id !== match.item.id);
-          if (!state.stats) state.stats = { eaten: 0, wasted: 0 };
-          state.stats.eaten++;
-          logConsumptionEvent(match.item.nom, ing.quantite, match.lib, "mangé");
-          ing.deductedInfo = `Retiré du stock (${match.lib}) : ${ing.quantite}`;
-        } else {
-          logConsumptionEvent(match.item.nom, ing.quantite, match.lib, "partiel");
-          ing.deductedInfo = `Déduit ${ing.quantite} (${match.lib}) · Reste : ${match.item.quantite}`;
-        }
-        if (state.weeklyPlan) markPlanOutOfSync(`Recette "${activeRecipeSession.recipe.titre}" : ${ing.quantite} de ${match.item.nom} utilisé.`);
-        saveState();
-      } else {
-        ing.deductedInfo = `Coché (non présent dans l'inventaire chiffré)`;
-      }
-    } else {
-      ing.taken = false;
-      if (match) {
-        const curP = parseQtyNumberAndUnit(match.item.quantite);
-        const addP = parseQtyNumberAndUnit(ing.quantite);
-        if (curP && addP && curP.unit === addP.unit) {
-          const restored = +(curP.value + addP.value).toFixed(2);
-          match.item.quantite = addP.unit ? `${restored} ${addP.unit}` : `${restored}`;
-          match.item.lots = parseLotsFromQtyString(match.item.quantite, match.item.peremption);
-          ing.deductedInfo = `Restauré (${match.lib}) : ${match.item.quantite}`;
-          saveState();
-        }
-      } else {
-        ing.deductedInfo = null;
-      }
-    }
-
-    renderRecipeModal();
-  }
-
-  function closeRecipeModal() {
-    activeRecipeSession = null;
-    document.getElementById("recipeDetailModal").classList.remove("open");
-  }
-
-  // =========================================================
-  // LISTE DE COURSES DU DASHBOARD + PROPOSITIONS EN ATTENTE
-  // =========================================================
-  function renderDashboardShoppingList() {
-    const propSlot = document.getElementById("pendingShoppingProposalSlot");
-    const listBox = document.getElementById("dashboardShoppingList");
-    if (!listBox) return;
-
-    const proposals = state.pendingShoppingProposals || [];
-    if (propSlot) {
-      if (proposals.length === 0) {
-        propSlot.innerHTML = "";
-      } else {
-        propSlot.innerHTML = proposals.map((p, idx) => `
-          <div class="pending-shop-box">
-            <div style="font-weight:700; color:#e9d5ff; margin-bottom:4px;">
-              💡 Ajouter <strong>${p.quantite}</strong> de <strong>${p.nom}</strong> à la liste de courses ?
-            </div>
-            ${p.contexte ? `<div style="font-size:10.5px; color:var(--text-muted); margin-bottom:5px;">${p.contexte}</div>` : ""}
-            <div style="display:flex; gap:6px;">
-              <button class="btn-success" style="padding:3px 8px; font-size:10.5px;" onclick="acceptShoppingProposal(${idx})">✓ Oui, ajouter</button>
-              <button class="btn-secondary" style="padding:3px 8px; font-size:10.5px;" onclick="rejectShoppingProposal(${idx})">✕ Non</button>
-            </div>
-          </div>`).join("");
-      }
-    }
-
-    const items = state.shoppingList || [];
-    if (items.length === 0) {
-      listBox.innerHTML = `<div style="color:var(--text-muted); font-size:11.5px; font-style:italic;">Liste de courses vide.</div>`;
-      return;
-    }
-
-    listBox.innerHTML = items.map((it, idx) => `
-      <div class="item-row" style="${it.checked ? "opacity:0.55;" : ""}">
-        <div style="display:flex; align-items:center; gap:7px; min-width:0;">
-          <input type="checkbox" class="ing-checkbox" ${it.checked ? "checked" : ""} onchange="toggleShoppingItemChecked(${idx}, this.checked)" />
-          <div class="item-main">
-            <span class="item-name" style="${it.checked ? "text-decoration:line-through;" : ""}">${it.nom}</span>
-            <span class="item-sub">${it.quantite || ""}</span>
-          </div>
-        </div>
-        <button class="btn-icon trash" title="Supprimer" onclick="removeShoppingListItem(${idx})">✕</button>
-      </div>`).join("");
-  }
-
-  function addShoppingListItem() {
-    const nameInput = document.getElementById("quickShopItemName");
-    const qtyInput = document.getElementById("quickShopItemQty");
-    const nom = formatDisplayName(nameInput.value);
-    const quantite = qtyInput.value.trim() || "1 unité";
-    if (!nom) return;
-
-    if (!state.shoppingList) state.shoppingList = [];
-    state.shoppingList.unshift({
-      id: `shop_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-      nom,
-      quantite,
-      checked: false
-    });
-
-    nameInput.value = "";
-    qtyInput.value = "";
-    saveState();
-  }
-
-  function acceptShoppingProposal(idx) {
-    const props = state.pendingShoppingProposals || [];
-    const p = props[idx];
-    if (!p) return;
-    if (!state.shoppingList) state.shoppingList = [];
-    state.shoppingList.unshift({
-      id: `shop_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
-      nom: formatDisplayName(p.nom),
-      quantite: p.quantite || "1 unité",
-      checked: false
-    });
-    props.splice(idx, 1);
-    saveState();
-  }
-
-  function rejectShoppingProposal(idx) {
-    const props = state.pendingShoppingProposals || [];
-    props.splice(idx, 1);
-    saveState();
-  }
-
-  function toggleShoppingItemChecked(idx, checked) {
-    if (!state.shoppingList || !state.shoppingList[idx]) return;
-    state.shoppingList[idx].checked = checked;
-    saveState();
-  }
-
-  function removeShoppingListItem(idx) {
-    if (!state.shoppingList) return;
-    state.shoppingList.splice(idx, 1);
-    saveState();
-  }
-
-  function clearCheckedShoppingItems() {
-    state.shoppingList = (state.shoppingList || []).filter(i => !i.checked);
-    saveState();
-  }
-
-  // =========================================================
-  // MINUTEUR INTELLIGENT & BARRE DU HAUT
-  // =========================================================
-  let timerInterval = null;
-  let remainingSeconds = 0;
-  let activeTimerLabel = "";
-
-  function updateTimerDisplay() {
-    const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, "0");
-    const secs = String(remainingSeconds % 60).padStart(2, "0");
-    const formatted = `${mins}:${secs}`;
-
-    const mainDisp = document.getElementById("timerDisplay");
-    const headerPill = document.getElementById("headerTimerPill");
-    const headerText = document.getElementById("headerTimerText");
-    const hintEl = document.getElementById("timerLabelHint");
-
-    if (mainDisp) mainDisp.textContent = formatted;
-    if (headerText) headerText.textContent = activeTimerLabel ? `${activeTimerLabel} · ${formatted}` : formatted;
-    if (hintEl) hintEl.textContent = remainingSeconds > 0 ? (activeTimerLabel || "") : "";
-
-    if (headerPill) {
-      headerPill.classList.toggle("active", remainingSeconds > 0);
-    }
-  }
-
-  function startTimer(seconds, label = "") {
-    clearInterval(timerInterval);
-    remainingSeconds = Math.max(1, Math.round(seconds));
-    activeTimerLabel = label;
-    updateTimerDisplay();
-    timerInterval = setInterval(() => {
-      remainingSeconds--;
-      updateTimerDisplay();
-      if (remainingSeconds <= 0) {
-        clearInterval(timerInterval);
-        remainingSeconds = 0;
-        activeTimerLabel = "";
-        updateTimerDisplay();
-        playAlarmBeep();
-        alert("⏰ Minuteur cuisine terminé !");
-      }
-    }, 1000);
-  }
-
-  function stopTimer() {
-    clearInterval(timerInterval);
-    remainingSeconds = 0;
-    activeTimerLabel = "";
-    updateTimerDisplay();
-  }
-
-  function playAlarmBeep() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      gain.gain.setValueAtTime(0.15, ctx.currentTime);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.6);
-    } catch (e) {}
-  }
-
-  async function runSmartTimerPrompt(forcedText = null) {
-    const inputEl = document.getElementById("timerPromptInput");
-    const statusEl = document.getElementById("timerPromptStatus");
-    const query = (typeof forcedText === "string" ? forcedText : inputEl.value).trim();
-    if (!query) return;
-
-    const minMatch = query.match(/(\d+(?:[.,]\d+)?)\s*(?:min|minute|minutes)/i);
-    const secMatch = query.match(/(\d+)\s*(?:sec|seconde|secondes)/i);
-    if (minMatch && !config.apiKey.trim()) {
-      const secs = Math.round(parseFloat(minMatch[1].replace(",", ".")) * 60);
-      startTimer(secs, query);
-      statusEl.textContent = `⏱️ Minuteur lancé (${minMatch[1]} min).`;
-      return;
-    }
-    if (secMatch && !minMatch && !config.apiKey.trim()) {
-      startTimer(parseInt(secMatch[1], 10), query);
-      statusEl.textContent = `⏱️ Minuteur lancé (${secMatch[1]} sec).`;
-      return;
-    }
-
-    statusEl.textContent = "⏳ Calcul du temps de cuisson...";
-    const prompt = `L'utilisateur demande un minuteur de cuisine : "${query}".
-Donne la durée idéale en secondes et un libellé court (ex: "🥚 Œuf coque", "🍚 Riz", "🥩 Steak").
-Réponds UNIQUEMENT en JSON strict :
-{
-  "seconds": 360,
-  "label": "🥚 Œuf mollet",
-  "note": "6 min eau frémissante"
-}`;
-
-    try {
-      const raw = await callGemini([{ text: prompt }], true);
-      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      const secs = parseInt(parsed.seconds, 10) || 300;
-      startTimer(secs, parsed.label || query);
-      statusEl.textContent = `✓ ${parsed.note || parsed.label || "Minuteur lancé"}`;
-      if (typeof forcedText !== "string") inputEl.value = "";
-    } catch (e) {
-      statusEl.textContent = `⚠️ ${e.message}`;
-    }
-  }
-
-  // =========================================================
-  // COEUR DU COACH IA (7 COMBOS INTERCHANGEABLES)
-  // =========================================================
-  function updateProfileMetrics() {
-    const gender = document.getElementById("profGender").value;
-    const age = parseFloat(document.getElementById("profAge").value) || 22;
-    const height = parseFloat(document.getElementById("profHeight").value) || 178;
-    const weight = parseFloat(document.getElementById("profWeight").value) || 75;
-    const targetWeight = parseFloat(document.getElementById("profTargetWeight").value) || weight;
-    const budget = parseFloat(document.getElementById("profBudget").value) || 45;
-    const activity = document.getElementById("profActivity").value;
-    const goalType = document.getElementById("profGoalType").value;
-
-    document.getElementById("calcBudgetDisp").textContent = `${budget.toFixed(0)} €`;
-
-    const heightM = height / 100;
-    const imc = heightM > 0 ? (weight / (heightM * heightM)).toFixed(1) : "—";
-    const diff = (targetWeight - weight).toFixed(1);
-    document.getElementById("calcBmi").textContent = `${imc} (${diff > 0 ? "+" + diff : diff}kg)`;
-
-    let bmr = (10 * weight) + (6.25 * height) - (5 * age) + (gender === "femme" ? -161 : 5);
-    let actFactor = 1.35;
-    if (activity.includes("Modérément")) actFactor = 1.5;
-    else if (activity.includes("Très actif")) actFactor = 1.68;
-    else if (activity.includes("Athlète")) actFactor = 1.82;
-
-    let tdee = bmr * actFactor;
-    if (goalType.includes("Prise de muscle")) tdee += 250;
-    else if (goalType.includes("Perte")) tdee -= 350;
-
-    const targetCals = Math.round(tdee);
-    let protPerKg = 1.6;
-    if (goalType.includes("Prise de muscle")) protPerKg = 2.0;
-    else if (goalType.includes("Perte")) protPerKg = 1.9;
-    const targetProt = Math.round(weight * protPerKg);
-
-    document.getElementById("calcCalories").textContent = `${targetCals} kcal`;
-    document.getElementById("calcProtein").textContent = `${targetProt} g P`;
-
-    return { targetCals, targetProt, imc, budget };
-  }
-
-  function saveProfile(showToast = false) {
-    const metrics = updateProfileMetrics();
-    state.profile = {
-      gender: document.getElementById("profGender").value,
-      age: document.getElementById("profAge").value,
-      height: document.getElementById("profHeight").value,
-      weight: document.getElementById("profWeight").value,
-      targetWeight: document.getElementById("profTargetWeight").value,
-      budget: metrics.budget,
-      recipePeople: (state.profile && state.profile.recipePeople) || 1,
-      bookPeople: (state.profile && state.profile.bookPeople) || 2,
-      novelty: getSelectedNovelty(),
-      activity: document.getElementById("profActivity").value,
-      goalType: document.getElementById("profGoalType").value,
-      allergies: document.getElementById("profAllergies").value,
-      notes: document.getElementById("profNotes").value
-    };
-    saveState();
-    if (showToast) alert("✅ Profil et besoins enregistrés !");
-  }
-
-  function renderProfileAndCoach() {
-    const p = state.profile || {};
-    document.getElementById("profGender").value = p.gender || "homme";
-    document.getElementById("profAge").value = p.age || "";
-    document.getElementById("profHeight").value = p.height || "";
-    document.getElementById("profWeight").value = p.weight || "";
-    document.getElementById("profTargetWeight").value = p.targetWeight || "";
-    document.getElementById("profBudget").value = p.budget || 45;
-    document.getElementById("profActivity").value = p.activity || "Modérément actif (sport 1-2x/sem)";
-    document.getElementById("profGoalType").value = p.goalType || "Maintien & Équilibre santé";
-    document.getElementById("profAllergies").value = p.allergies || "";
-    document.getElementById("profNotes").value = p.notes || "";
-
-    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
-    document.getElementById("fltLunch").checked = !!flt.lunch;
-    document.getElementById("fltDinner").checked = !!flt.dinner;
-    document.getElementById("fltBreakfast").checked = !!flt.breakfast;
-    document.getElementById("fltMacros").checked = !!flt.macros;
-    document.getElementById("fltBatch").checked = !!flt.batch;
-
-    updateProfileMetrics();
-
-    const coachBannerSlot = document.getElementById("coachGpsBannerSlot");
-    if (coachBannerSlot) coachBannerSlot.innerHTML = renderGpsSyncBannerHTML();
-
-    const analysisBox = document.getElementById("coachAnalysisBox");
-    const calContainer = document.getElementById("weeklyCalendarContainer");
-
-    if (!state.weeklyPlan || !state.weeklyPlan.combos) {
-      analysisBox.textContent = "Renseigne ton profil puis clique sur '2. Générer 7 Combos (Saison & Intermarché)'.";
-      calContainer.innerHTML = "";
-      return;
-    }
-
-    analysisBox.innerHTML = `${state.weeklyPlan.analyse || ""}${state.weeklyPlan.raison_courses ? `<br><span style="color:var(--orange); font-size:12px;">🛒 ${state.weeklyPlan.raison_courses}</span>` : ""}`;
-    calContainer.innerHTML = state.weeklyPlan.combos.map((c, idx) => `
-      <div class="day-card ${c.done ? "combo-done" : ""}">
-        <div class="day-title">
-          <span>${c.titre || `Combo #${idx + 1}`}</span>
-          <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-size:11px; color:var(--green); cursor:pointer;">
-            <input type="checkbox" style="width:auto; margin:0;" ${c.done ? "checked" : ""} onchange="toggleComboDone(${idx})" />
-            Fait
-          </label>
-        </div>
-        ${flt.macros && c.valeurs_nutri ? `<div class="macro-line">📊 ${c.valeurs_nutri}</div>` : ""}
-        ${flt.breakfast && c.petit_dej ? `<div class="meal-slot"><span class="meal-tag">🌅 Petit-Déjeuner</span><br/>${c.petit_dej}</div>` : ""}
-        ${flt.lunch && c.midi ? `<div class="meal-slot"><span class="meal-tag">☀️ Déjeuner</span><br/>${c.midi}</div>` : ""}
-        ${flt.dinner && c.soir ? `<div class="meal-slot"><span class="meal-tag">🌙 Dîner</span><br/>${c.soir}</div>` : ""}
-        ${flt.batch && c.restes_batch ? `<div class="meal-slot" style="color:var(--accent);"><span class="meal-tag" style="color:var(--accent);">🍱 Restes / Batch</span><br/>${c.restes_batch}</div>` : ""}
-      </div>`).join("");
-  }
-
-  async function generateWeeklyPlan(isAutoRecalc = false, customInstruction = "") {
-    saveProfile(false);
-    const metrics = updateProfileMetrics();
-    const analysisBox = document.getElementById("coachAnalysisBox");
-    const seasonContext = getCurrentSeasonContext();
-    const todayIso = getLocalIsoDate(new Date());
-    const lastTicketDate = (state.tickets_historique && state.tickets_historique[0]) ? state.tickets_historique[0].date_achat : "Aucun ticket récent";
-    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
-
-    analysisBox.innerHTML = isAutoRecalc
-      ? "⏳ Recalcul des 7 combos suite à la mise à jour de ton stock..."
-      : "⏳ Génération de tes 7 combos interchangeables de saison (Intermarché)...";
-
-    const prompt = `Date d'aujourd'hui : ${todayIso}.
-Saison actuelle : ${seasonContext}
-Dernier passage en caisse : ${lastTicketDate}.
-Tu es un coach nutritionniste pragmatique.
-
-${INTERMARCHE_CONSTRAINT}
-
-RÈGLES MÉTIER :
-- L'utilisateur pioche librement parmi 7 combos interchangeables selon son envie du jour (pas de calendrier figé).
-- Les courses se font UNE SEULE FOIS PAR SEMAINE dans un petit/moyen Intermarché, à une date espacée d'au moins 6 à 7 jours de "${lastTicketDate}".
-- Repas actifs : ${[flt.lunch ? "Déjeuner" : "", flt.dinner ? "Dîner" : "", flt.breakfast ? "Petit-déjeuner" : ""].filter(Boolean).join(", ") || "Déjeuner, Dîner"}.
-- Valeurs nutritionnelles : ${flt.macros ? "Remplis 'valeurs_nutri' UNIQUEMENT avec calories et protéines (ex: ~1850 kcal · 130g P)." : "Laisse 'valeurs_nutri' vide \"\"."}.
-- Batch / restes : ${flt.batch ? "Remplis 'restes_batch' avec une astuce de réutilisation des restes." : "Laisse 'restes_batch' vide \"\"."}.
-
-Profil : ${JSON.stringify(state.profile)}
-Cibles indicatives : ${metrics.targetCals} kcal, ${metrics.targetProt}g protéines, budget max ${metrics.budget}€/semaine.
-Stock & fond de placard :
-${getStockSummaryText()}
-${customInstruction ? `Consigne supplémentaire : "${customInstruction}"` : ""}
-
-Réponds UNIQUEMENT en JSON strict :
-{
-  "analyse": "Synthèse courte de l'équilibre, de la saison et du budget",
-  "date_courses_iso": "YYYY-MM-DD",
-  "raison_courses": "Explication courte de la date du prochain plein (1x/semaine, espacé du dernier ticket)",
-  "combos": [
-    {
-      "titre": "Combo #1 — ...",
-      "petit_dej": "...",
-      "midi": "...",
-      "soir": "...",
-      "restes_batch": "...",
-      "valeurs_nutri": ""
-    }
-  ]
-}`;
-
-    try {
-      const raw = await callGemini([{ text: prompt }], true);
-      state.weeklyPlan = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      (state.weeklyPlan.combos || []).forEach(c => { c.done = false; });
-      state.planNeedsRecalc = false;
-      state.planRecalcReason = "";
-      saveState();
-    } catch (err) {
-      analysisBox.innerHTML = `<span style="color:var(--red);">❌ ${err.message}</span>`;
-    }
-  }
-
-  function renderCoachChatHistory() {
-    const box = document.getElementById("coachChatBox");
-    if (!box) return;
-    const hist = state.coach_chat_history || [];
-    if (hist.length === 0) {
-      box.innerHTML = `<div class="msg ai">Salu ! Parle-moi de tes entraînements, de tes combos de saison ou demande-moi d'ajuster tes quantités.</div>`;
-      return;
-    }
-    box.innerHTML = hist.map(m => `<div class="msg ${m.role}">${m.text.replace(/\n/g, "<br>")}</div>`).join("");
-    box.scrollTop = box.scrollHeight;
-  }
-
-  function clearCoachChat() {
-    state.coach_chat_history = [];
-    saveState();
-  }
-
-  async function sendCoachChat() {
-    const input = document.getElementById("coachChatInput");
-    const msg = input.value.trim();
-    if (!msg) return;
-    input.value = "";
-
-    if (!state.coach_chat_history) state.coach_chat_history = [];
-    state.coach_chat_history.push({ role: "user", text: msg });
-    renderCoachChatHistory();
-
-    const prompt = `Tu es le Coach Nutrition & Sport de l'utilisateur.
-Profil : ${JSON.stringify(state.profile)}
-Stock : ${getStockSummaryText()}
-Combos actuels : ${JSON.stringify(state.weeklyPlan ? state.weeklyPlan.combos : [])}
-Message : "${msg}"
-
-Réponds en français avec bienveillance et précision.`;
-
-    try {
-      const reply = await callGemini([{ text: prompt }], false);
-      state.coach_chat_history.push({ role: "ai", text: reply.trim() });
-      saveState();
-    } catch (err) {
-      state.coach_chat_history.push({ role: "ai", text: `❌ ${err.message}` });
-      saveState();
-    }
-  }
-
-  // =========================================================
-  // SCANNER DE TICKET DE CAISSE
-  // =========================================================
-  function formatDisplayName(rawName) {
-    const cleaned = String(rawName || "").trim().replace(/\s+/g, " ");
-    if (!cleaned) return "";
-    return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-  }
-
-  function normalizeInventoryName(rawName) {
-    const low = String(rawName || "").toLowerCase();
-    if (low.includes("sauce tomate") || low.includes("coulis tomate") || low.includes("purée tomate") || low.includes("puree tomate")) return "Sauce tomate";
-    if (low.includes("jambon")) return "Jambon";
-    if (low.includes("spaghetti")) return "Spaghettis";
-    if (low.includes("penne")) return "Penne";
-    if (low.includes("lardons")) return "Lardons";
-    if (low.includes("poulet")) return "Poulet";
-    if (low.includes("œuf") || low.includes("oeuf")) return "Œufs";
-    if (low.includes("lait")) return "Lait";
-    if (low.includes("beurre")) return "Beurre";
-    if (low.includes("yaourt") || low.includes("fromage blanc") || low.includes("skyr")) return "Fromage blanc / Yaourts";
-    if (low.includes("carotte")) return "Carottes";
-    if (low.includes("poireau")) return "Poireaux";
-    if (low.includes("pomme de terre")) return "Pommes de terre";
-    if (low.includes("banane")) return "Bananes";
-    if (low.includes("pomme") && !low.includes("terre")) return "Pommes";
-    if (low.includes("clémentine") || low.includes("clementine") || low.includes("orange")) return "Agrumes";
-    return formatDisplayName(rawName);
-  }
-
-  async function prepareImageBase64(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const maxDim = 1400;
-          let w = img.width, h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-            else { w = Math.round((w * maxDim) / h); h = maxDim; }
-          }
-          canvas.width = w; canvas.height = h;
-          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-          resolve({ mime: "image/jpeg", data: dataUrl.split(",")[1] });
-        };
-        img.onerror = reject;
-        img.src = e.target.result;
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
-  async function handleTicketUpload(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const statusEl = document.getElementById("scanStatus");
-    const previewEl = document.getElementById("scanResultPreview");
-    statusEl.innerHTML = `<span style="color:var(--accent);">⏳ Lecture du ticket et mise à jour du stock...</span>`;
-    previewEl.innerHTML = "";
-
-    try {
-      const imgPayload = await prepareImageBase64(file);
-      const todayStr = getLocalIsoDate(new Date());
-      const prompt = `Date d'aujourd'hui : ${todayStr}.
-Extrais les produits alimentaires de ce ticket de caisse.
-Pour chaque produit :
-- "nom_ticket" : libellé complet/marque tel qu'apparaît sur le ticket (ex: "Jambon supérieur Fleury Michon")
-- "nom_stock" : nom générique/clair pour l'inventaire (ex: "Jambon", "Sauce tomate")
-- "quantite" : quantité ou poids/lots (ex: "500 g" ou "2 x 500 g")
-- "bibliotheque" : "Frigo" | "Fruits & Légumes" | "Congélateur" | "Placard"
-- "jours_conservation" : entier estimé (ex: 4 pour jambon, 7 pour légumes, 180 pour surgelés, 180 pour placard)
-- "prix" : nombre ou null
-
-Réponds UNIQUEMENT en JSON strict :
-{
-  "enseigne": "Nom magasin",
-  "date_achat": "${todayStr}",
-  "total_ticket": 0,
-  "produits": [
-    {
-      "nom_ticket": "...",
-      "nom_stock": "...",
-      "quantite": "1 unité",
-      "bibliotheque": "Frigo",
-      "jours_conservation": 5,
-      "prix": 2.50
-    }
-  ]
-}`;
-
-      const raw = await callGemini([
-        { text: prompt },
-        { inline_data: { mime_type: imgPayload.mime, data: imgPayload.data } }
-      ], true);
-
-      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
-      const produits = parsed.produits || [];
-      const purchaseDate = parsed.date_achat || todayStr;
-
-      produits.forEach(p => {
-        const lib = LIBRARIES.includes(p.bibliotheque) ? p.bibliotheque : "Frigo";
-        const days = parseInt(p.jours_conservation, 10) || 7;
-        const expDate = getLocalIsoDate(new Date(Date.now() + days * 86400000));
-        const stockName = normalizeInventoryName(p.nom_stock || p.nom_ticket || "Produit");
-        const qty = p.quantite || "1 unité";
-
-        mergeOrAddInventoryItem(lib, stockName, qty, expDate, false);
-        recordFrequentProduct(stockName, qty, lib, days, false);
-      });
-
-      if (!state.tickets_historique) state.tickets_historique = [];
-      state.tickets_historique.unshift({
-        id: `tkt_${Date.now()}`,
-        date_achat: purchaseDate,
-        enseigne: parsed.enseigne || "Intermarché",
-        total_ticket: parsed.total_ticket || null,
-        produits: produits.map(p => ({
-          nom_ticket: formatDisplayName(p.nom_ticket || p.nom_stock),
-          nom_stock: normalizeInventoryName(p.nom_stock || p.nom_ticket),
-          quantite: p.quantite || "1 unité",
-          bibliotheque: LIBRARIES.includes(p.bibliotheque) ? p.bibliotheque : "Frigo",
-          prix: p.prix ?? null
-        }))
-      });
-
-      if (state.weeklyPlan) {
-        markPlanOutOfSync(`Nouveau ticket scanné (${parsed.enseigne || "courses"}) : stock mis à jour et prochain plein recalé à +7j.`);
-      }
-
-      saveState();
-      statusEl.innerHTML = `<span style="color:var(--green); font-weight:700;">✅ Ticket enregistré (${produits.length} produit(s)) !</span>`;
-      previewEl.innerHTML = `
-        <div class="card" style="background:var(--bg);">
-          <div style="font-weight:700; color:var(--accent); margin-bottom:6px;">🧾 ${parsed.enseigne || "Ticket"} — ${purchaseDate}</div>
-          ${produits.map(p => `
-            <div class="recap-item">
-              <span><strong>${normalizeInventoryName(p.nom_stock || p.nom_ticket)}</strong> <span style="color:var(--text-muted); font-size:11px;">(${p.nom_ticket || ""})</span></span>
-              <span style="color:var(--green); font-size:12px;">${p.quantite || "1 unité"} · ${p.bibliotheque || "Frigo"}</span>
-            </div>`).join("")}
-        </div>`;
-    } catch (err) {
-      statusEl.innerHTML = `<span style="color:var(--red);">❌ ${err.message}</span>`;
-    }
-    event.target.value = "";
-  }
-
-  // =========================================================
-  // HISTORIQUE, JOURNAL ANTI-GASPI, CATALOGUE & ARCHIVES TICKETS
-  // =========================================================
-  function toggleCatalogParent(parentName) {
-    if (expandedCatalogParents.has(parentName)) expandedCatalogParents.delete(parentName);
-    else expandedCatalogParents.add(parentName);
-    renderHistoryAndStats();
-  }
-
-  function openAddSubProductModal() {
-    document.getElementById("subParentName").value = "Pâtes";
-    document.getElementById("subChildName").value = "";
-    document.getElementById("subChildQty").value = "500 g + 323 g";
-    document.getElementById("subChildLib").value = "Placard";
-    document.getElementById("subProductModal").classList.add("open");
-  }
-
-  function closeSubProductModal() {
-    document.getElementById("subProductModal").classList.remove("open");
-  }
-
-  function confirmAddSubProduct() {
-    const parent = formatDisplayName(document.getElementById("subParentName").value);
-    const child = formatDisplayName(document.getElementById("subChildName").value);
-    const qty = document.getElementById("subChildQty").value.trim() || "500 g";
-    const lib = document.getElementById("subChildLib").value || "Placard";
-    if (!parent || !child) return;
-
-    recordFrequentProduct(child, qty, lib, 180, true, parent);
-    const exp = getLocalIsoDate(new Date(Date.now() + 180 * 86400000));
-    mergeOrAddInventoryItem(lib, child, qty, exp, true, parent);
-    expandedCatalogParents.add(parent);
-    closeSubProductModal();
-    saveState();
-  }
-
-  function editCatalogParentQty(idx) {
-    const prod = (state.produits_historique || [])[idx];
-    if (!prod) return;
-    const nextQty = prompt(`Modifier la quantité de « ${prod.nom} » (ex: 500 g + 323 g ou 1 kg) :`, prod.quantite_habituelle || "");
-    if (nextQty === null || !nextQty.trim()) return;
-    const lots = parseLotsFromQtyString(nextQty.trim(), "");
-    prod.quantite_habituelle = lots.length > 0 ? summarizeLotsDisplay(lots, nextQty.trim()) : nextQty.trim();
-    if (lots.length > 0) prod.lots = lots;
-    saveState();
-  }
-
-  function editCatalogSubQty(pIdx, sIdx) {
-    const prod = (state.produits_historique || [])[pIdx];
-    if (!prod || !prod.subProducts || !prod.subProducts[sIdx]) return;
-    const sub = prod.subProducts[sIdx];
-    const nextQty = prompt(`Modifier la quantité de « ${sub.nom} » (ex: 500 g + 323 g ou 323 g) :`, sub.quantite || "");
-    if (nextQty === null || !nextQty.trim()) return;
-    const lots = parseLotsFromQtyString(nextQty.trim(), "");
-    sub.quantite = lots.length > 0 ? summarizeLotsDisplay(lots, nextQty.trim()) : nextQty.trim();
-    if (lots.length > 0) sub.lots = lots;
-    recalculateParentCatalogSummary(prod);
-    saveState();
-  }
-
-  function deleteCatalogSubProduct(pIdx, sIdx) {
-    const prod = (state.produits_historique || [])[pIdx];
-    if (!prod || !prod.subProducts) return;
-    prod.subProducts.splice(sIdx, 1);
-    recalculateParentCatalogSummary(prod);
-    saveState();
-  }
-
-  function deleteCatalogProduct(idx) {
-    const prod = (state.produits_historique || [])[idx];
-    if (!prod) return;
-    if (!confirm(`Retirer « ${prod.nom} » du catalogue habituel ?`)) return;
-    state.produits_historique.splice(idx, 1);
-    saveState();
-  }
-
-  function renderHistoryAndStats() {
-    const counts = LIBRARIES.map(lib => ({ lib, count: (state.inventaire[lib] || []).length }));
-    const total = Math.max(1, counts.reduce((acc, c) => acc + c.count, 0));
-
-    document.getElementById("libraryStatsBars").innerHTML = counts.map(c => {
-      const pct = Math.round((c.count / total) * 100);
-      return `
-        <div class="stat-bar-row">
-          <div class="stat-bar-label"><span>${c.lib}</span><strong>${c.count} (${pct}%)</strong></div>
-          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%;"></div></div>
-        </div>`;
-    }).join("");
-
-    const consList = state.consumption_history || [];
-    const consBox = document.getElementById("consumptionHistoryList");
-    consBox.innerHTML = consList.length === 0
-      ? `<div style="color:var(--text-muted); font-size:12px;">Aucun produit mangé ou jeté enregistré.</div>`
-      : consList.map((ev, idx) => {
-          const isWasted = ev.type === "jeté";
-          const isPartial = ev.type === "partiel";
-          const badgeCls = isWasted ? "urgent" : isPartial ? "warn" : "ok";
-          const labelType = isWasted ? "Jeté" : isPartial ? "Partiel" : "Mangé";
-          return `
-            <div class="item-row" style="flex-wrap:wrap; gap:6px;">
-              <div class="item-main">
-                <span class="item-name">${ev.nom} <span style="color:var(--text-muted); font-weight:500;">(${ev.quantite})</span></span>
-                <span class="item-sub">${ev.date} · ${ev.lib || "Frigo"}</span>
-              </div>
-              <div class="item-right">
-                <span class="badge ${badgeCls}">${labelType}</span>
-                <button class="btn-secondary" style="padding:2px 6px; font-size:10.5px;" title="Remettre dans le stock" onclick="restoreConsumptionToStock(${idx})">↩ Stock</button>
-                <button class="btn-icon" title="Modifier" onclick="openEditConsumptionModal(${idx})">✏️</button>
-                <button class="btn-icon trash" title="Supprimer l'entrée" onclick="deleteConsumptionEntry(${idx})">✕</button>
-              </div>
-            </div>`;
-        }).join("");
-
-    const vHist = state.voice_history || [];
-    document.getElementById("voiceHistoryList").innerHTML = vHist.length === 0
-      ? `<div style="color:var(--text-muted); font-size:12px;">Aucune dictée enregistrée.</div>`
-      : vHist.map(v => `
-          <div class="item-row">
-            <div class="item-main">
-              <span class="item-name">${v.resume}</span>
-              <span class="item-sub">${v.date} — « ${v.texte_dicte} »</span>
-            </div>
-          </div>`).join("");
-
-    const freq = state.produits_historique || [];
-    const freqBox = document.getElementById("frequentProductsList");
-    freqBox.innerHTML = freq.length === 0
-      ? `<div style="color:var(--text-muted); font-size:12px;">Les produits ajoutés ou scannés apparaîtront ici.</div>`
-      : freq.map((p, pIdx) => {
-          const subs = p.subProducts || [];
-          const hasSubs = subs.length > 0;
-          const isExpanded = expandedCatalogParents.has(p.nom);
-          const parentLots = Array.isArray(p.lots) && p.lots.length > 0 ? p.lots : [];
-
-          let parentLotsHtml = "";
-          if (!hasSubs && parentLots.length > 1) {
-            parentLotsHtml = `
-              <div class="lots-box">
-                ${parentLots.map((l, lIdx) => `
-                  <div class="lot-pill">
-                    <span>Paquet #${lIdx + 1} : <strong>${l.amount}${l.unit ? " " + l.unit : ""}</strong></span>
-                    <button class="btn-secondary" style="padding:1px 6px; font-size:10px;" onclick="editCatalogLotDirect(${pIdx}, ${lIdx})">✏️</button>
-                  </div>`).join("")}
-                <div style="display:flex; justify-content:flex-end;">
-                  <button class="btn-secondary" style="padding:2px 7px; font-size:10px;" onclick="addCatalogLotDirect(${pIdx})">+ Paquet</button>
-                </div>
-              </div>`;
-          }
-
-          let subHtml = "";
-          if (hasSubs && isExpanded) {
-            subHtml = `
-              <div class="sub-items-box">
-                ${subs.map((s, sIdx) => {
-                  const sLots = Array.isArray(s.lots) && s.lots.length > 0 ? s.lots : parseLotsFromQtyString(s.quantite, "");
-                  const lotsLine = sLots.length > 0
-                    ? `<div class="lots-box">
-                        ${sLots.map((l, lIdx) => `
-                          <div class="lot-pill">
-                            <span>Paquet #${lIdx + 1} : <strong>${l.amount}${l.unit ? " " + l.unit : ""}</strong></span>
-                            <button class="btn-secondary" style="padding:1px 6px; font-size:10px;" onclick="editCatalogSubLot(${pIdx}, ${sIdx}, ${lIdx})">✏️</button>
-                          </div>`).join("")}
-                        <div style="display:flex; justify-content:flex-end;">
-                          <button class="btn-secondary" style="padding:2px 7px; font-size:10px;" onclick="addCatalogSubLot(${pIdx}, ${sIdx})">+ Paquet</button>
-                        </div>
-                      </div>`
-                    : "";
-
-                  return `
-                    <div>
-                      <div class="sub-item-row">
-                        <div>
-                          <strong>${s.nom}</strong> · <span style="color:var(--accent); font-weight:700;">${s.quantite}</span>
-                          <span style="color:var(--text-muted);">(${s.lib || "Placard"})</span>
-                        </div>
-                        <div style="display:flex; gap:4px;">
-                          <button class="btn-secondary" style="padding:2px 6px; font-size:10px;" onclick="editCatalogSubQty(${pIdx}, ${sIdx})">✏️</button>
-                          <button class="btn-icon trash" style="width:20px; height:20px; font-size:10px;" onclick="deleteCatalogSubProduct(${pIdx}, ${sIdx})">✕</button>
-                        </div>
-                      </div>
-                      ${lotsLine}
-                    </div>`;
-                }).join("")}
-              </div>`;
-          }
-
-          return `
-            <div>
-              <div class="item-row">
-                <div class="item-main" style="${hasSubs ? "cursor:pointer;" : ""}" ${hasSubs ? `onclick="toggleCatalogParent('${p.nom.replace(/'/g, "\\'")}')"` : ""}>
-                  <span class="item-name">
-                    ${hasSubs ? `<span style="color:var(--accent); font-weight:800; margin-right:4px;">${isExpanded ? "▾" : "▸"}</span>` : ""}
-                    ${p.nom}
-                  </span>
-                  <span class="item-sub">${p.quantite_habituelle} · ${p.bibliotheque_defaut || "Frigo"}${hasSubs ? ` · ${subs.length} sous-produit(s)` : ""}</span>
-                </div>
-                <div class="item-right">
-                  ${!hasSubs ? `<button class="btn-secondary" style="padding:2px 6px; font-size:10.5px;" onclick="editCatalogParentQty(${pIdx})">✏️</button>` : ""}
-                  <button class="btn-icon trash" title="Supprimer du catalogue" onclick="deleteCatalogProduct(${pIdx})">✕</button>
-                </div>
-              </div>
-              ${parentLotsHtml}
-              ${subHtml}
-            </div>`;
-        }).join("");
-
-    const tickets = state.tickets_historique || [];
-    document.getElementById("ticketsCountBadge").textContent = `${tickets.length} ticket(s)`;
-    document.getElementById("ticketsArchiveList").innerHTML = tickets.length === 0
-      ? `<div style="color:var(--text-muted); font-size:12px;">Aucun ticket scanné pour le moment.</div>`
-      : tickets.map((t, idx) => `
-          <div class="item-row" style="flex-direction:column; align-items:stretch; gap:4px;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong style="font-size:12.5px; color:var(--accent);">🧾 ${t.enseigne || "Ticket"} — ${t.date_achat}</strong>
-              <span style="font-size:11.5px; color:var(--green); font-weight:700;">${t.total_ticket ? t.total_ticket + " €" : (t.produits || []).length + " art."}</span>
-            </div>
-            <div style="font-size:11px; color:var(--text-muted); line-height:1.35;">
-              ${(t.produits || []).map(pr => `${pr.nom_ticket} (${pr.quantite}${pr.prix ? ", " + pr.prix + "€" : ""})`).join(" · ")}
-            </div>
-          </div>`).join("");
-  }
-
-  function editCatalogLotDirect(pIdx, lIdx) {
-    const prod = (state.produits_historique || [])[pIdx];
-    if (!prod || !Array.isArray(prod.lots) || !prod.lots[lIdx]) return;
-    const lot = prod.lots[lIdx];
-    const nextVal = prompt(`Modifier le paquet #${lIdx + 1} de « ${prod.nom} » :`, `${lot.amount}${lot.unit ? " " + lot.unit : ""}`);
-    if (nextVal === null || !nextVal.trim()) return;
-    const p = parseQtyNumberAndUnit(nextVal.trim());
-    if (p && p.value > 0) {
-      lot.amount = p.value;
-      lot.unit = p.unit || lot.unit;
-    }
-    prod.quantite_habituelle = summarizeLotsDisplay(prod.lots, prod.quantite_habituelle);
-    saveState();
-  }
-
-  function addCatalogLotDirect(pIdx) {
-    const prod = (state.produits_historique || [])[pIdx];
-    if (!prod) return;
-    if (!Array.isArray(prod.lots)) prod.lots = parseLotsFromQtyString(prod.quantite_habituelle, "");
-    const nextVal = prompt(`Ajouter un paquet à « ${prod.nom} » (ex: 323 g) :`, "323 g");
-    if (nextVal === null || !nextVal.trim()) return;
-    const added = parseLotsFromQtyString(nextVal.trim(), "");
-    if (added.length > 0) {
-      prod.lots = [...prod.lots, ...added];
-      prod.quantite_habituelle = summarizeLotsDisplay(prod.lots, prod.quantite_habituelle);
-      saveState();
-    }
-  }
-
-  // =========================================================
-  // AJOUT MANUEL (AVEC CONSERVATION / PÉREMPTION ESTIMÉE)
-  // =========================================================
-  function estimateConservationDaysFromHint(hintText, lib) {
-    const h = String(hintText || "").toLowerCase();
-    if (h.includes("surgel") || h.includes("congel") || lib === "Congélateur") return 180;
-    if (h.includes("longue") || h.includes("sec") || h.includes("conserve") || lib === "Placard") return 180;
-    if (h.includes("périssable") || h.includes("perissable") || h.includes("frais") || h.includes("viande") || h.includes("poisson") || h.includes("jambon")) return 4;
-    if (h.includes("aujourd") || h.includes("achat") || lib === "Frigo" || lib === "Fruits & Légumes") return 7;
-    return 7;
-  }
-
-  function updateDateFromPerishHint() {
-    const hint = document.getElementById("addPerishHint").value;
-    const lib = document.getElementById("addLib").value;
-    const days = estimateConservationDaysFromHint(hint, lib);
-    document.getElementById("addDate").value = getLocalIsoDate(new Date(Date.now() + days * 86400000));
-  }
-
-  function openAddModal() {
-    document.getElementById("addName").value = "";
-    document.getElementById("addQty").value = "1 unité";
-    document.getElementById("addPerishHint").value = "";
-    document.getElementById("addDate").value = getLocalIsoDate(new Date(Date.now() + 7 * 86400000));
-    document.getElementById("addModal").classList.add("open");
-  }
-
-  function closeAddModal() {
-    document.getElementById("addModal").classList.remove("open");
-  }
-
-  function confirmAddProduct() {
-    const rawNom = document.getElementById("addName").value.trim();
-    const quantite = document.getElementById("addQty").value.trim() || "1 unité";
-    const lib = document.getElementById("addLib").value;
-    const hint = document.getElementById("addPerishHint").value.trim();
-    const daysEst = estimateConservationDaysFromHint(hint, lib);
-    const peremption = document.getElementById("addDate").value || getLocalIsoDate(new Date(Date.now() + daysEst * 86400000));
-    if (!rawNom) return;
-
-    const cleanNom = formatDisplayName(rawNom);
-    mergeOrAddInventoryItem(lib, cleanNom, quantite, peremption, true);
-    recordFrequentProduct(cleanNom, quantite, lib, daysEst, true);
-
-    if (state.weeklyPlan) {
-      markPlanOutOfSync(`Ajout de "${cleanNom}" (${quantite}) dans ${lib}.`);
-    }
-
-    closeAddModal();
-    saveState();
-  }
-
-  // =========================================================
-  // SAUVEGARDE, EXPORT, IMPORT & RÉGLAGES
-  // =========================================================
-  function saveSettings() {
-    const key = document.getElementById("apiKeyInput").value.trim();
-    const selVal = document.getElementById("modelSelect").value;
-    const chosenModel = selVal === "custom"
-      ? (document.getElementById("customModelInput").value.trim() || "gemini-3.5-flash-lite")
-      : selVal;
-
-    config = { apiKey: key, model: chosenModel };
-    localStorage.setItem(MASTER_CFG_KEY, JSON.stringify(config));
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
-    document.getElementById("apiTestResult").innerHTML = `<span style="color:var(--green);">✅ Enregistré (${chosenModel}) !</span>`;
-  }
-
-  async function testApiKey() {
-    saveSettings();
-    const resEl = document.getElementById("apiTestResult");
-    resEl.innerHTML = `<span style="color:var(--accent);">⏳ Test de connexion...</span>`;
-    try {
-      await callGemini([{ text: "Réponds simplement : OK" }], false);
-      resEl.innerHTML = `<span style="color:var(--green);">✅ Connexion réussie avec ${config.model} !</span>`;
-    } catch (err) {
-      resEl.innerHTML = `<span style="color:var(--red);">❌ ${err.message}</span>`;
-    }
-  }
-
-  async function copyBackupToClipboard() {
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
-    const raw = JSON.stringify(state, null, 2);
-    try {
-      await navigator.clipboard.writeText(raw);
-      alert("✅ Sauvegarde JSON copiée ! Colle-la où tu veux.");
-    } catch (e) {
-      prompt("Copie ce texte JSON :", raw);
-    }
-  }
-
-  async function pasteBackupFromClipboard() {
-    let raw = "";
-    try {
-      raw = await navigator.clipboard.readText();
-    } catch (e) {
-      raw = prompt("Colle ici ta sauvegarde JSON :");
-    }
-    if (!raw || !raw.trim()) return;
-    try {
-      const imported = JSON.parse(raw.trim());
-      if (!imported.inventaire) throw new Error("Format invalide");
-      state = { ...createFreshState(), ...imported };
-      saveState();
-      alert("✅ Sauvegarde restaurée avec succès !");
-    } catch (err) {
-      alert("❌ JSON invalide : " + err.message);
-    }
-  }
-
-  function exportData() {
-    localStorage.setItem(MASTER_DB_KEY, JSON.stringify(state));
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `kitchen-os-${getLocalIsoDate(new Date())}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function importData(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const imported = JSON.parse(e.target.result);
-        if (!imported.inventaire) throw new Error("Format invalide");
-        state = { ...createFreshState(), ...imported };
-        saveState();
-        alert("✅ Données importées !");
-      } catch (err) {
-        alert("❌ Fichier JSON invalide.");
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  // =========================================================
-  // RÉORGANISATION DES WIDGETS (CLIC DROIT / APPUI LONG / FLÈCHES)
-  // =========================================================
-  let draggedWidget = null;
-  let longPressTimer = null;
-
-  function toggleEditMode(forceState) {
-    const next = typeof forceState === "boolean" ? forceState : !document.body.classList.contains("edit-mode");
-    document.body.classList.toggle("edit-mode", next);
-    document.querySelectorAll(".draggable-widget").forEach(el => {
-      el.setAttribute("draggable", next ? "true" : "false");
-    });
-  }
-
-  function resetWidgetLayout() {
-    state.layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
-    saveState();
-  }
-
-  function moveWidget(group, widgetId, delta) {
-    if (!state.layout || !state.layout[group]) return;
-    const arr = state.layout[group];
-    const idx = arr.indexOf(widgetId);
-    if (idx === -1) return;
-    const targetIdx = idx + delta;
-    if (targetIdx < 0 || targetIdx >= arr.length) return;
-    const [moved] = arr.splice(idx, 1);
-    arr.splice(targetIdx, 0, moved);
-    saveState();
-  }
-
-  function applySavedLayout() {
-    if (!state.layout) state.layout = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
-    const kpiContainer = document.getElementById("kpiContainer");
-    const mainContainer = document.getElementById("mainWidgetsContainer");
-
-    (state.layout.kpi || []).forEach(id => {
-      const el = kpiContainer.querySelector(`[data-id="${id}"]`);
-      if (el) kpiContainer.appendChild(el);
-    });
-
-    (state.layout.main || []).forEach(id => {
-      const el = mainContainer.querySelector(`[data-id="${id}"]`);
-      if (el) mainContainer.appendChild(el);
-    });
-  }
-
-  function initDragAndDrop() {
-    document.querySelectorAll(".draggable-widget").forEach(widget => {
-      widget.addEventListener("contextmenu", (e) => {
-        if (e.target.closest("button, input, textarea, select, label")) return;
-        e.preventDefault();
-        toggleEditMode(true);
-      });
-
-      widget.addEventListener("touchstart", (e) => {
-        if (document.body.classList.contains("edit-mode")) return;
-        if (e.target.closest("button, input, textarea, select, label")) return;
-        longPressTimer = setTimeout(() => {
-          toggleEditMode(true);
-          if (navigator.vibrate) navigator.vibrate(30);
-        }, 550);
-      }, { passive: true });
-
-      widget.addEventListener("touchend", () => clearTimeout(longPressTimer));
-      widget.addEventListener("touchmove", () => clearTimeout(longPressTimer));
-
-      widget.addEventListener("dragstart", (e) => {
-        if (!document.body.classList.contains("edit-mode")) { e.preventDefault(); return; }
-        draggedWidget = widget;
-        widget.classList.add("dragging");
-        e.dataTransfer.effectAllowed = "move";
-      });
-
-      widget.addEventListener("dragend", () => {
-        if (draggedWidget) draggedWidget.classList.remove("dragging");
-        document.querySelectorAll(".draggable-widget").forEach(w => w.classList.remove("drag-over"));
-        draggedWidget = null;
-      });
-
-      widget.addEventListener("dragover", (e) => {
-        if (!document.body.classList.contains("edit-mode") || !draggedWidget || draggedWidget === widget) return;
-        if (draggedWidget.dataset.group !== widget.dataset.group) return;
-        e.preventDefault();
-        widget.classList.add("drag-over");
-      });
-
-      widget.addEventListener("dragleave", () => widget.classList.remove("drag-over"));
-
-      widget.addEventListener("drop", (e) => {
-        e.preventDefault();
-        widget.classList.remove("drag-over");
-        if (!document.body.classList.contains("edit-mode") || !draggedWidget || draggedWidget === widget) return;
-        const group = widget.dataset.group;
-        if (draggedWidget.dataset.group !== group) return;
-
-        const arr = state.layout[group];
-        const fromId = draggedWidget.dataset.id;
-        const toId = widget.dataset.id;
-        const fromIdx = arr.indexOf(fromId);
-        const toIdx = arr.indexOf(toId);
-        if (fromIdx === -1 || toIdx === -1) return;
-
-        arr.splice(fromIdx, 1);
-        arr.splice(toIdx, 0, fromId);
-        saveState();
-      });
-    });
-  }
-
   function renderChatHistory() {
     const box = document.getElementById("chatBox");
-    const hist = state.chat_history || [];
-    if (hist.length === 0) {
-      box.innerHTML = `<div class="msg ai">Salu ! Demande-moi une recette, une astuce de conservation ou de cuisson.</div>`;
+    if (state.chat_history.length === 0) {
+      box.innerHTML = `<div class="msg ai">Demande-moi une recette de saison pour 1 ou 2 personnes (y compris crêpes, wraps ou pâtes maison), ou des conseils sur ton stock.</div>`;
       return;
     }
-    box.innerHTML = hist.map(m => `<div class="msg ${m.role}">${m.text.replace(/\n/g, "<br>")}</div>`).join("");
+    box.innerHTML = state.chat_history.map(m => `<div class="msg ${m.sender}">${m.text.replace(/\n/g, "<br>")}</div>`).join("");
     box.scrollTop = box.scrollHeight;
   }
 
@@ -6282,55 +5774,904 @@ Réponds UNIQUEMENT en JSON strict :
     if (!msg) return;
     input.value = "";
 
-    if (!state.chat_history) state.chat_history = [];
-    state.chat_history.push({ role: "user", text: msg });
-    renderChatHistory();
+    const peopleCount = (state.profile && state.profile.recipePeople) === 2 ? 2 : 1;
+    state.chat_history.push({ sender: "user", text: msg });
+    saveState();
+
+    try {
+      const prompt = `Saison actuelle : ${getCurrentSeasonContext()}
+Nombre de personnes : ${peopleCount} personne(s).
+${INTERMARCHE_CONSTRAINT}
+Stock et fond de placard actuel :
+${getStockSummaryText()}
+Question de l'utilisateur : "${msg}"
+Réponds de manière claire, concrète et structurée, en respectant impérativement la saison actuelle, le format pour ${peopleCount} personne(s) et les produits d'un Intermarché de proximité.`;
+      const reply = await callGemini([{ text: prompt }], false);
+      state.chat_history.push({ sender: "ai", text: reply });
+      saveState();
+    } catch (err) {
+      state.chat_history.push({ sender: "ai", text: `⚠️ Erreur : ${err.message}` });
+      saveState();
+    }
+  }
+
+  // =========================================================
+  // COACH IA, PROFIL & COMBOS INTERCHANGEABLES
+  // =========================================================
+  function updateProfileMetrics() {
+    const gender = document.getElementById("profGender").value;
+    const age = parseFloat(document.getElementById("profAge").value);
+    const height = parseFloat(document.getElementById("profHeight").value);
+    const weight = parseFloat(document.getElementById("profWeight").value);
+    const targetW = parseFloat(document.getElementById("profTargetWeight").value);
+    const activity = document.getElementById("profActivity").value;
+    const goal = document.getElementById("profGoalType").value;
+    const budget = parseFloat(document.getElementById("profBudget").value) || 45;
+
+    document.getElementById("calcBudgetDisp").textContent = `${budget.toFixed(0)} €`;
+
+    if (!age || !height || !weight) {
+      document.getElementById("calcCalories").textContent = "— kcal";
+      document.getElementById("calcProtein").textContent = "— g P";
+      document.getElementById("calcBmi").textContent = "—";
+      return;
+    }
+
+    let bmr = (10 * weight) + (6.25 * height) - (5 * age) + (gender === "homme" ? 5 : -161);
+    let factor = 1.375;
+    if (activity.includes("Sédentaire")) factor = 1.2;
+    else if (activity.includes("Très actif")) factor = 1.65;
+    else if (activity.includes("Athlète")) factor = 1.85;
+
+    let tdee = Math.round(bmr * factor);
+    let protRatio = 1.5;
+    if (goal.includes("muscle")) { tdee += 250; protRatio = 1.9; }
+    else if (goal.includes("Perte")) { tdee -= 350; protRatio = 2.0; }
+
+    const proteins = Math.round(weight * protRatio);
+    const bmi = (weight / Math.pow(height / 100, 2)).toFixed(1);
+    const diffText = targetW ? ` (${targetW - weight >= 0 ? "+" : ""}${(targetW - weight).toFixed(1)}kg)` : "";
+
+    document.getElementById("calcCalories").textContent = `${tdee} kcal`;
+    document.getElementById("calcProtein").textContent = `${proteins} g P`;
+    document.getElementById("calcBmi").textContent = `${bmi}${diffText}`;
+  }
+
+  function saveProfile(showAlert = false) {
+    state.profile = {
+      ...state.profile,
+      gender: document.getElementById("profGender").value,
+      age: document.getElementById("profAge").value,
+      height: document.getElementById("profHeight").value,
+      weight: document.getElementById("profWeight").value,
+      targetWeight: document.getElementById("profTargetWeight").value,
+      budget: parseFloat(document.getElementById("profBudget").value) || 45,
+      activity: document.getElementById("profActivity").value,
+      goalType: document.getElementById("profGoalType").value,
+      allergies: document.getElementById("profAllergies").value,
+      notes: document.getElementById("profNotes").value
+    };
+    updateProfileMetrics();
+    saveState();
+    if (showAlert) alert("✅ Profil & budget enregistrés !");
+  }
+
+  function renderProfileAndCoach() {
+    const p = state.profile || {};
+    document.getElementById("profGender").value = p.gender || "homme";
+    document.getElementById("profAge").value = p.age || "";
+    document.getElementById("profHeight").value = p.height || "";
+    document.getElementById("profWeight").value = p.weight || "";
+    document.getElementById("profTargetWeight").value = p.targetWeight || "";
+    document.getElementById("profBudget").value = p.budget || 45;
+    document.getElementById("profActivity").value = p.activity || "Modérément actif (sport 1-2x/sem)";
+    document.getElementById("profGoalType").value = p.goalType || "Maintien & Équilibre santé";
+    document.getElementById("profAllergies").value = p.allergies || "";
+    document.getElementById("profNotes").value = p.notes || "";
+    updateProfileMetrics();
+
+    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
+    if (document.getElementById("fltLunch")) document.getElementById("fltLunch").checked = !!flt.lunch;
+    if (document.getElementById("fltDinner")) document.getElementById("fltDinner").checked = !!flt.dinner;
+    if (document.getElementById("fltBreakfast")) document.getElementById("fltBreakfast").checked = !!flt.breakfast;
+    if (document.getElementById("fltMacros")) document.getElementById("fltMacros").checked = !!flt.macros;
+    if (document.getElementById("fltBatch")) document.getElementById("fltBatch").checked = !!flt.batch;
+
+    const coachBannerSlot = document.getElementById("coachGpsBannerSlot");
+    if (coachBannerSlot) coachBannerSlot.innerHTML = renderGpsSyncBannerHTML();
+
+    const calBox = document.getElementById("weeklyCalendarContainer");
+    const analysisBox = document.getElementById("coachAnalysisBox");
+
+    if (!state.weeklyPlan) {
+      analysisBox.textContent = "Coche les cases ci-dessus (Déjeuner, Dîner, Petit-Déj, kcal & g P, Restes/Batch) puis clique sur « 2. Générer 7 Combos (Saison & Intermarché) ».";
+      calBox.innerHTML = "";
+      return;
+    }
+
+    analysisBox.innerHTML = `${state.weeklyPlan.analyse || ""}
+      ${state.weeklyPlan.raison_courses ? `<div style="margin-top:6px; color:var(--orange); font-size:12px;">🛒 <strong>Prochain plein Intermarché :</strong> ${state.weeklyPlan.raison_courses}</div>` : ""}`;
+
+    const combosList = state.weeklyPlan.combos || state.weeklyPlan.jours || [];
+    calBox.innerHTML = combosList.map((c, idx) => {
+      const isDone = !!c.done;
+      const titleText = c.titre || c.jour || `Combo ${idx + 1}`;
+      return `
+        <div class="day-card ${isDone ? "combo-done" : ""}">
+          <div class="day-title">
+            <span>${titleText}</span>
+            <button class="${isDone ? "btn-success" : "btn-secondary"}" style="padding:3px 8px; font-size:11px;" onclick="toggleComboDone(${idx})">
+              ${isDone ? "✓ Fait" : "Marquer fait"}
+            </button>
+          </div>
+          ${flt.macros && c.macros ? `<div class="macro-line">📊 ${c.macros}</div>` : ""}
+          ${flt.breakfast && c.petit_dej ? `<div class="meal-slot"><span class="meal-tag">🌅 Petit-Déj</span><br>${c.petit_dej}</div>` : ""}
+          ${flt.lunch && c.midi ? `<div class="meal-slot"><span class="meal-tag">☀️ Déjeuner</span><br>${c.midi}</div>` : ""}
+          ${flt.dinner && c.soir ? `<div class="meal-slot"><span class="meal-tag">🌙 Dîner</span><br>${c.soir}</div>` : ""}
+          ${flt.batch && c.batch_note ? `<div style="font-size:11px; color:var(--purple); margin-top:4px;">🍱 ${c.batch_note}</div>` : ""}
+        </div>`;
+    }).join("");
+  }
+
+  async function generateWeeklyPlan(isRecalc = false) {
+    saveProfile(false);
+    const analysisBox = document.getElementById("coachAnalysisBox");
+    const calBox = document.getElementById("weeklyCalendarContainer");
+    const budgetCap = (state.profile && state.profile.budget) ? state.profile.budget : 45;
+    const flt = state.comboFilters || { lunch: true, dinner: true, breakfast: false, macros: false, batch: false };
+
+    analysisBox.innerHTML = isRecalc
+      ? "⏳ Recalcul des combos de saison selon ton stock actuel..."
+      : `⏳ Génération de 7 combos de saison (Intermarché de proximité, budget max ${budgetCap} €)...`;
+    calBox.innerHTML = "";
+
+    const todayStr = getLocalIsoDate(new Date());
+    const seasonContext = getCurrentSeasonContext();
+    const cals = document.getElementById("calcCalories").textContent;
+    const prots = document.getElementById("calcProtein").textContent;
+    const lastTicketDate = (state.tickets_historique && state.tickets_historique[0]) ? state.tickets_historique[0].date_achat : "Aucun";
+
+    const prompt = `Date d'aujourd'hui : ${todayStr}.
+Saison actuelle : ${seasonContext}
+Dernier passage en caisse : ${lastTicketDate}.
+Profil : ${JSON.stringify(state.profile)}.
+Cible indicative : ${cals}, ${prots}.
+Budget courses max : ${budgetCap} € pour la semaine (1 seule session de courses hebdomadaire espacée d'au moins 6-7 jours du dernier ticket "${lastTicketDate}").
+
+${INTERMARCHE_CONSTRAINT}
+
+Préférences cochées :
+- Déjeuner : ${flt.lunch ? "OUI" : "NON"}
+- Dîner : ${flt.dinner ? "OUI" : "NON"}
+- Petit-Déjeuner : ${flt.breakfast ? "OUI" : "NON"}
+- Afficher Calories & Protéines (kcal et g P) : ${flt.macros ? "OUI" : "NON"}
+- Batch cooking / restes sur 2 jours : ${flt.batch ? "OUI" : "NON"}
+
+Stock et fond de placard actuel :
+${getStockSummaryText()}
+
+Crée 7 COMBOS INTERCHANGEABLES ("Combo 1" à "Combo 7") que l'utilisateur peut piocher dans l'ordre qu'il veut.
+Utilise en priorité les produits en stock qui périment vite, les fruits et légumes de la saison actuelle en France, et le fond de placard permanent.
+
+Réponds en JSON strict :
+{
+  "analyse": "Synthèse rapide des priorités de stock, saison et budget max ${budgetCap} €.",
+  "date_courses_iso": "YYYY-MM-DD (entre aujourd'hui et +6j, espacé d'au moins 7j de '${lastTicketDate}')",
+  "raison_courses": "Explication courte du créneau unique hebdomadaire.",
+  "combos": [
+    {
+      "titre": "Combo 1 — Nom court & appétissant",
+      "macros": "Ex: ~1900 kcal · 135g P",
+      "petit_dej": "Repas avec grammages (si demandé)",
+      "midi": "Repas de saison Intermarché avec grammages",
+      "soir": "Repas de saison Intermarché avec grammages",
+      "batch_note": "Astuce restes / batch cooking si demandé"
+    }
+  ]
+}`;
+
+    try {
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      if (parsed.combos) {
+        parsed.combos = parsed.combos.map(c => ({ ...c, done: false }));
+      }
+      state.weeklyPlan = parsed;
+      state.planNeedsRecalc = false;
+      state.planRecalcReason = "";
+      saveState();
+    } catch (err) {
+      analysisBox.innerHTML = `<span style="color:var(--red);">⚠️ ${err.message}</span>`;
+    }
+  }
+
+  function renderCoachChatHistory() {
+    const box = document.getElementById("coachChatBox");
+    if (state.coach_chat_history.length === 0) {
+      box.innerHTML = `<div class="msg ai">Demande-moi d'ajuster un combo, les grammages ou tes courses Intermarché de saison.</div>`;
+      return;
+    }
+    box.innerHTML = state.coach_chat_history.map(m => `<div class="msg ${m.sender}">${m.text.replace(/\n/g, "<br>")}</div>`).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function clearCoachChat() {
+    state.coach_chat_history = [];
+    saveState();
+  }
+
+  async function sendCoachChat() {
+    const input = document.getElementById("coachChatInput");
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = "";
+
+    state.coach_chat_history.push({ sender: "user", text: msg });
+    saveState();
+
+    const cals = document.getElementById("calcCalories").textContent;
+    const prots = document.getElementById("calcProtein").textContent;
+    const budgetCap = (state.profile && state.profile.budget) ? state.profile.budget : 45;
 
     const prompt = `Saison actuelle : ${getCurrentSeasonContext()}
 ${INTERMARCHE_CONSTRAINT}
-Tu es l'assistant cuisine intelligent de l'utilisateur.
-Stock & placard :
-${getStockSummaryText()}
-Question : "${msg}"
-Réponds en français, de manière claire, pratique et concise.`;
+Profil : ${JSON.stringify(state.profile)} (Cible: ${cals}, ${prots}, Budget max: ${budgetCap} €/sem).
+Combos actuels : ${JSON.stringify(state.weeklyPlan)}.
+Stock et fond de placard actuel : ${getStockSummaryText()}.
+Message de l'utilisateur : "${msg}".
+
+Réponds en tant que Coach Nutritionniste & Diététicien en respectant impérativement la saison actuelle et la disponibilité en Intermarché de proximité. Si l'utilisateur demande de modifier les combos, mets à jour "nouveaux_combos".
+Réponds en JSON strict :
+{
+  "reponse": "Ton conseil complet et chiffré",
+  "nouveaux_combos": null
+}`;
 
     try {
-      const reply = await callGemini([{ text: prompt }], false);
-      state.chat_history.push({ role: "ai", text: reply.trim() });
+      const raw = await callGemini([{ text: prompt }], true);
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      state.coach_chat_history.push({ sender: "ai", text: parsed.reponse });
+      if (parsed.nouveaux_combos && Array.isArray(parsed.nouveaux_combos)) {
+        if (!state.weeklyPlan) state.weeklyPlan = {};
+        state.weeklyPlan.combos = parsed.nouveaux_combos;
+      }
       saveState();
     } catch (err) {
-      state.chat_history.push({ role: "ai", text: `❌ ${err.message}` });
+      state.coach_chat_history.push({ sender: "ai", text: `⚠️ Erreur : ${err.message}` });
       saveState();
     }
   }
 
-  function getDaysLeft(dateStr) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const exp = parseLocalIsoDate(dateStr);
-    exp.setHours(0, 0, 0, 0);
-    return Math.round((exp - today) / (1000 * 60 * 60 * 24));
+  // =========================================================
+  // SCANNER DE TICKET (CONSERVE LA PHOTO & LE RÉCAPITULATIF)
+  // =========================================================
+  function prepareImageBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let w = img.width, h = img.height;
+          if (w > 1100) { h = Math.round((h * 1100) / w); w = 1100; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+          resolve({ mime: "image/jpeg", data: dataUrl.split(",")[1], dataUrl });
+        };
+        img.onerror = reject;
+        img.src = e.target.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
   }
 
-  function formatBadge(days) {
-    if (days < 0) return { text: `Périmé (${Math.abs(days)}j)`, cls: "urgent" };
-    if (days === 0) return { text: "Aujourd'hui", cls: "urgent" };
-    if (days <= 3) return { text: `${days}j restants`, cls: "warn" };
-    return { text: `${days}j`, cls: "ok" };
+  async function handleTicketUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const status = document.getElementById("scanStatus");
+    const preview = document.getElementById("scanResultPreview");
+    status.innerHTML = "⏳ Lecture du ticket en cours...";
+    preview.innerHTML = "";
+
+    try {
+      const imgPayload = await prepareImageBase64(file);
+      const todayStr = getLocalIsoDate(new Date());
+
+      const prompt = `Date d'aujourd'hui : ${todayStr}.
+Extrais tous les produits alimentaires de ce ticket de caisse.
+IMPORTANT :
+- Dans "nom_ticket", garde le libellé complet du ticket (y compris la marque, ex: "Sauce tomate Panzani 400g", "Jambon sup. Fleury Michon").
+- Dans "nom_stock", donne le nom générique simple et court sans marque pour regrouper en cuisine (ex: "Sauce tomate", "Jambon", "Spaghettis", "Poulet", "Œufs").
+
+Réponds en JSON strict :
+{
+  "enseigne": "Nom magasin",
+  "total_ticket": 0.00,
+  "produits": [
+    {
+      "nom_ticket": "Libellé complet avec marque",
+      "nom_stock": "Nom simple générique sans marque",
+      "quantite": "Quantité (ex: 400 g, 4 tranches)",
+      "prix": 0.00,
+      "bibliotheque": "Frigo | Fruits & Légumes | Congélateur | Placard",
+      "jours_conservation": 7
+    }
+  ]
+}`;
+
+      const raw = await callGemini([
+        { text: prompt },
+        { inline_data: { mime_type: imgPayload.mime, data: imgPayload.data } }
+      ], true);
+
+      const parsed = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      const prods = parsed.produits || [];
+
+      prods.forEach(p => {
+        const lib = LIBRARIES.includes(p.bibliotheque) ? p.bibliotheque : "Frigo";
+        const expDate = getLocalIsoDate(new Date(Date.now() + (p.jours_conservation || 7) * 86400000));
+        const stockLabel = normalizeInventoryName(p.nom_stock || p.nom_ticket || p.nom);
+        const ticketLabel = p.nom_ticket || p.nom || stockLabel;
+
+        mergeOrAddInventoryItem(lib, stockLabel, p.quantite || "1 unité", expDate, false);
+        recordFrequentProduct(ticketLabel, p.quantite || "1 unité", lib, p.jours_conservation || 7, true);
+      });
+
+      state.tickets_historique.unshift({
+        date_achat: todayStr,
+        enseigne: parsed.enseigne || "Intermarché",
+        total_ticket: parsed.total_ticket || 0,
+        photo_data_url: imgPayload.dataUrl,
+        produits: prods.map(p => ({
+          nom_ticket: p.nom_ticket || p.nom,
+          nom_stock: normalizeInventoryName(p.nom_stock || p.nom_ticket || p.nom),
+          quantite: p.quantite || "1 unité",
+          prix: p.prix || 0,
+          bibliotheque: LIBRARIES.includes(p.bibliotheque) ? p.bibliotheque : "Frigo"
+        }))
+      });
+
+      if (state.weeklyPlan) {
+        markPlanOutOfSync(`Ticket "${parsed.enseigne || "Courses"}" importé (${prods.length} articles). Prochain plein décalé à +7j.`);
+      }
+
+      saveState();
+      status.innerHTML = `<span style="color:var(--green);">✅ ${prods.length} produits regroupés en inventaire ! Prochain plein courses recalé à +7j.</span>`;
+      preview.innerHTML = prods.map(p => {
+        const sName = normalizeInventoryName(p.nom_stock || p.nom_ticket || p.nom);
+        const tName = p.nom_ticket || p.nom || sName;
+        return `
+          <div class="item-row">
+            <div class="item-main">
+              <span class="item-name">${sName} <span style="color:var(--text-muted); font-weight:400; font-size:11px;">(${tName})</span></span>
+              <span class="item-sub">${p.quantite} · ${p.bibliotheque}</span>
+            </div>
+            <span class="badge ok">${p.prix ? p.prix + " €" : "OK"}</span>
+          </div>`;
+      }).join("");
+    } catch (err) {
+      status.innerHTML = `<span style="color:var(--red);">⚠️ ${err.message}</span>`;
+    }
+    event.target.value = "";
   }
 
-  function switchView(viewName, btnEl) {
-    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-    document.getElementById(`view-${viewName}`).classList.add("active");
-    if (btnEl) {
-      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
-      btnEl.classList.add("active");
+  // =========================================================
+  // HISTORIQUE & STATISTIQUES (CATALOGUE 2-EN-1, ANTI-GASPI, TICKETS)
+  // =========================================================
+  function toggleCatalogParent(parentName) {
+    if (expandedCatalogParents.has(parentName)) expandedCatalogParents.delete(parentName);
+    else expandedCatalogParents.add(parentName);
+    renderHistoryAndStats();
+  }
+
+  function updateSubPackPreview() {
+    const count = Math.max(1, parseInt(document.getElementById("subPackCount")?.value, 10) || 1);
+    const qtyRaw = (document.getElementById("subChildQty")?.value || "").trim();
+    const preview = document.getElementById("subPackPreviewText");
+    if (!preview) return;
+    if (!qtyRaw) {
+      preview.textContent = `Nombre de paquets/lots sélectionné : ${count}`;
+      return;
+    }
+    if (qtyRaw.includes("+")) {
+      const lots = parseLotsFromQtyString(qtyRaw, "");
+      preview.textContent = `Aperçu : ${lots.length} lot(s) → ${summarizeLotsDisplay(lots, qtyRaw)}`;
+    } else {
+      const combined = count > 1 ? `${count} x ${qtyRaw}` : qtyRaw;
+      const lots = parseLotsFromQtyString(combined, "");
+      preview.textContent = `Aperçu : ${count} paquet(s) → ${summarizeLotsDisplay(lots, combined)}`;
     }
   }
 
-  renderAll();
+  function openAddSubProductModal(prefillParent = "") {
+    document.getElementById("subParentName").value = prefillParent || "";
+    document.getElementById("subChildName").value = "";
+    document.getElementById("subPackCount").value = "2";
+    document.getElementById("subChildQty").value = "500 g";
+    document.getElementById("subChildLib").value = "Placard";
+    updateSubPackPreview();
+    document.getElementById("subProductModal").classList.add("open");
+  }
+
+  function closeSubProductModal() {
+    document.getElementById("subProductModal").classList.remove("open");
+  }
+
+  function confirmAddSubProduct() {
+    const parentName = formatDisplayName(document.getElementById("subParentName").value);
+    const subName = formatDisplayName(document.getElementById("subChildName").value);
+    const packCount = Math.max(1, parseInt(document.getElementById("subPackCount").value, 10) || 1);
+    const rawQty = document.getElementById("subChildQty").value.trim() || "500 g";
+    const lib = document.getElementById("subChildLib").value;
+
+    if (!parentName || !subName) {
+      alert("Indique le produit parent (ex: Pâtes) et le type de sous-produit (ex: Spaghettis).");
+      return;
+    }
+
+    const finalQtyExpr = (!rawQty.includes("+") && packCount > 1)
+      ? `${packCount} x ${rawQty}`
+      : rawQty;
+
+    recordFrequentProduct(subName, finalQtyExpr, lib, 180, true, parentName);
+    const expDate = getLocalIsoDate(new Date(Date.now() + 180 * 86400000));
+    mergeOrAddInventoryItem(lib, subName, finalQtyExpr, expDate, true, parentName);
+
+    expandedCatalogParents.add(parentName);
+    expandedInventoryKeys.add(`cat:${parentName.toLowerCase()}`);
+    closeSubProductModal();
+    saveState();
+  }
+
+  function deleteCatalogParent(index) {
+    const item = (state.produits_historique || [])[index];
+    if (!item) return;
+    if (!confirm(`Supprimer définitivement « ${item.nom} » et ses sous-produits ?`)) return;
+    state.produits_historique.splice(index, 1);
+    activeCatalogEditKey = null;
+    saveState();
+  }
+
+  function deleteCatalogSubProduct(parentIdx, subIdx) {
+    const parent = (state.produits_historique || [])[parentIdx];
+    if (!parent || !parent.subProducts) return;
+    const sub = parent.subProducts[subIdx];
+    if (!sub) return;
+    if (!confirm(`Supprimer le sous-produit « ${sub.nom} » ?`)) return;
+    parent.subProducts.splice(subIdx, 1);
+    recalculateParentCatalogSummary(parent);
+    activeCatalogEditKey = null;
+    saveState();
+  }
+
+  function deleteInventoryOnlyItem(lib, itemId) {
+    const item = (state.inventaire[lib] || []).find(i => i.id === itemId);
+    if (!item) return;
+    if (!confirm(`Supprimer « ${item.nom} » du stock ?`)) return;
+    state.inventaire[lib] = (state.inventaire[lib] || []).filter(i => i.id !== itemId);
+    activeCatalogEditKey = null;
+    saveState();
+  }
+
+  function renderInlineCatalogEditDrawer({ key, nameId, qtyId, libId, expId, currentName, currentQty, currentLib, currentExp, onSaveFn, onDeleteFn }) {
+    const libOptions = LIBRARIES.map(l => `<option value="${l}" ${l === currentLib ? "selected" : ""}>${l}</option>`).join("");
+    return `
+      <div class="inline-edit-drawer" onclick="event.stopPropagation()">
+        <div style="display:grid; grid-template-columns: 1.3fr 1fr; gap:6px;">
+          <div>
+            <label style="font-size:10.5px; margin-bottom:2px;">Nom du produit</label>
+            <input type="text" id="${nameId}" value="${currentName.replace(/"/g, "&quot;")}" style="padding:5px 8px; font-size:12px;" />
+          </div>
+          <div>
+            <label style="font-size:10.5px; margin-bottom:2px;">Quantité / Paquets</label>
+            <input type="text" id="${qtyId}" value="${currentQty.replace(/"/g, "&quot;")}" placeholder="Ex: 500 g + 323 g" style="padding:5px 8px; font-size:12px;" />
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+          <div>
+            <label style="font-size:10.5px; margin-bottom:2px;">Bibliothèque</label>
+            <select id="${libId}" style="padding:5px 8px; font-size:12px;">${libOptions}</select>
+          </div>
+          <div>
+            <label style="font-size:10.5px; margin-bottom:2px;">Date péremption (optionnel)</label>
+            <input type="date" id="${expId}" value="${currentExp || ""}" style="padding:5px 8px; font-size:12px;" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:2px;">
+          <button class="btn-danger" style="padding:4px 8px; font-size:11px;" onclick="${onDeleteFn}">🗑️ Supprimer</button>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="toggleCatalogEditDrawer(null)">Fermer</button>
+            <button class="btn-primary" style="padding:4px 10px; font-size:11px;" onclick="${onSaveFn}">✓ Enregistrer</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderHistoryAndStats() {
+    let counts = {};
+    let total = 0;
+    LIBRARIES.forEach(lib => {
+      const c = (state.inventaire[lib] || []).length;
+      counts[lib] = c;
+      total += c;
+    });
+
+    document.getElementById("libraryStatsBars").innerHTML = LIBRARIES.map(lib => {
+      const pct = total ? Math.round((counts[lib] / total) * 100) : 0;
+      return `
+        <div class="stat-bar-row">
+          <div class="stat-bar-label"><span>${lib}</span><span>${counts[lib]} art. (${pct}%)</span></div>
+          <div class="stat-bar-track"><div class="stat-bar-fill" style="width:${pct}%;"></div></div>
+        </div>`;
+    }).join("");
+
+    // Journal Anti-Gaspi : lignes épurées sans icônes, clic direct pour éditer/supprimer
+    const consList = state.consumption_history || [];
+    const consBox = document.getElementById("consumptionHistoryList");
+    if (consBox) {
+      consBox.innerHTML = consList.length === 0
+        ? `<div style="color:var(--text-muted); font-size:12px;">Aucune action mangé/jeté enregistrée pour le moment.</div>`
+        : consList.map((ev, idx) => {
+            const isWasted = ev.type === "jeté";
+            const badgeCls = isWasted ? "urgent" : (ev.type === "partiel" ? "warn" : "ok");
+            const badgeLbl = isWasted ? "Jeté" : (ev.type === "partiel" ? "Partiel" : "Mangé");
+            return `
+              <div class="item-row clickable-row" onclick="openEditConsumptionModal(${idx})">
+                <div class="item-main">
+                  <span class="item-name">${ev.nom}</span>
+                  <span class="item-sub">${ev.date} · ${ev.quantite} · ${ev.lib}</span>
+                </div>
+                <div class="item-right">
+                  <span class="badge ${badgeCls}">${badgeLbl}</span>
+                </div>
+              </div>`;
+          }).join("");
+    }
+
+    const vh = state.voice_history || [];
+    document.getElementById("voiceHistoryList").innerHTML = vh.length === 0
+      ? `<div style="color:var(--text-muted); font-size:12px;">Aucune dictée enregistrée.</div>`
+      : vh.map(v => `
+          <div style="padding:7px 0; border-bottom:1px solid var(--border); font-size:12px;">
+            <span style="color:var(--accent); font-weight:700;">${v.date}</span> — ${v.resume}<br>
+            <span style="color:var(--text-muted); font-style:italic;">« ${v.texte} »</span>
+          </div>`).join("");
+
+    // Catalogue Habituel & Sous-produits 2-en-1 (avec barre de recherche IA auto et édition au clic)
+    const searchQuery = (document.getElementById("stockEditorSearchInput")?.value || "").trim().toLowerCase();
+    const fp = state.produits_historique || [];
+    const catalogNamesSet = new Set();
+    fp.forEach(p => {
+      catalogNamesSet.add(p.nom.toLowerCase().trim());
+      (p.subProducts || []).forEach(s => catalogNamesSet.add(s.nom.toLowerCase().trim()));
+    });
+
+    // Produits uniquement présents dans l'inventaire (non encore dans produits_historique)
+    const extraInvItems = [];
+    LIBRARIES.forEach(lib => {
+      (state.inventaire[lib] || []).forEach(it => {
+        if (!catalogNamesSet.has(it.nom.toLowerCase().trim())) {
+          extraInvItems.push({ lib, item: it });
+        }
+      });
+    });
+
+    const filteredParentEntries = fp.map((p, idx) => ({ p, idx })).filter(({ p, idx }) => {
+      if (!searchQuery && !aiMatchedIds) return true;
+      if (aiMatchedIds) {
+        if (aiMatchedIds.includes(`parent:${idx}`)) return true;
+        if ((p.subProducts || []).some((_, sIdx) => aiMatchedIds.includes(`sub:${idx}:${sIdx}`))) return true;
+      }
+      if (p.nom.toLowerCase().includes(searchQuery)) return true;
+      if ((p.subProducts || []).some(s => s.nom.toLowerCase().includes(searchQuery))) return true;
+      return false;
+    });
+
+    const filteredExtraInv = extraInvItems.filter(({ item }) => {
+      if (!searchQuery && !aiMatchedIds) return true;
+      if (aiMatchedIds && aiMatchedIds.includes(`inv:${item.id}`)) return true;
+      return item.nom.toLowerCase().includes(searchQuery);
+    });
+
+    const fpBox = document.getElementById("frequentProductsList");
+    if (filteredParentEntries.length === 0 && filteredExtraInv.length === 0) {
+      fpBox.innerHTML = `<div style="color:var(--text-muted); font-size:12px;">Aucun produit correspondant dans le catalogue ou le stock.</div>`;
+    } else {
+      const parentCardsHtml = filteredParentEntries.map(({ p, idx }) => {
+        const subs = p.subProducts || [];
+        const hasSubs = subs.length > 0;
+        const isExpanded = expandedCatalogParents.has(p.nom) || (!!searchQuery && subs.some(s => s.nom.toLowerCase().includes(searchQuery)));
+        const invMatch = findMatchingInventoryByName(p.nom);
+        const editKey = `parent:${idx}`;
+        const isEditingThis = activeCatalogEditKey === editKey;
+
+        const subListHtml = (hasSubs && isExpanded)
+          ? `<div class="sub-items-box">
+              ${subs.map((sub, sIdx) => {
+                const subLots = Array.isArray(sub.lots) && sub.lots.length > 0 ? sub.lots : parseLotsFromQtyString(sub.quantite, "");
+                const subEditKey = `sub:${idx}:${sIdx}`;
+                const isEditingSub = activeCatalogEditKey === subEditKey;
+                const subInvMatch = findMatchingInventoryByName(sub.nom);
+
+                const lotsPillsHtml = subLots.length > 0 ? `
+                  <div class="lots-box">
+                    ${subLots.map((l, lIdx) => `
+                      <div class="lot-pill">
+                        <span>Paquet #${lIdx + 1} : <strong>${l.amount}${l.unit ? " " + l.unit : ""}</strong></span>
+                        <button class="btn-secondary" style="padding:1px 6px; font-size:10px;" onclick="event.stopPropagation(); editCatalogSubLot(${idx}, ${sIdx}, ${lIdx})">Modifier lot</button>
+                      </div>`).join("")}
+                    <div style="display:flex; justify-content:flex-end;">
+                      <button class="btn-secondary" style="padding:2px 7px; font-size:10px;" onclick="event.stopPropagation(); addCatalogSubLot(${idx}, ${sIdx})">+ Paquet</button>
+                    </div>
+                  </div>` : "";
+
+                return `
+                  <div>
+                    <div class="sub-item-row clickable-row" onclick="toggleCatalogEditDrawer('${subEditKey}')">
+                      <div>
+                        <strong>${sub.nom}</strong>
+                        <span style="color:var(--text-muted);"> · ${sub.quantite} · ${subLots.length} paquet(s) (${sub.lib || p.bibliotheque_defaut})</span>
+                      </div>
+                      <div style="display:flex; gap:4px;">
+                        <button class="btn-secondary" style="padding:2px 7px; font-size:10.5px;" onclick="event.stopPropagation(); addFrequentToStock('${sub.nom.replace(/'/g, "\\'")}', '${sub.quantite.replace(/'/g, "\\'")}', '${(sub.lib || p.bibliotheque_defaut).replace(/'/g, "\\'")}', ${p.duree_conservation_jours || 30})">+ Stock</button>
+                      </div>
+                    </div>
+                    ${isEditingSub ? renderInlineCatalogEditDrawer({
+                      key: subEditKey,
+                      nameId: `catEditName_s_${idx}_${sIdx}`,
+                      qtyId: `catEditQty_s_${idx}_${sIdx}`,
+                      libId: `catEditLib_s_${idx}_${sIdx}`,
+                      expId: `catEditExp_s_${idx}_${sIdx}`,
+                      currentName: sub.nom,
+                      currentQty: sub.quantite,
+                      currentLib: sub.lib || p.bibliotheque_defaut || "Placard",
+                      currentExp: subInvMatch ? subInvMatch.item.peremption : "",
+                      onSaveFn: `saveInlineCatalogSubEdit(${idx}, ${sIdx})`,
+                      onDeleteFn: `deleteCatalogSubProduct(${idx}, ${sIdx})`
+                    }) : ""}
+                    ${lotsPillsHtml}
+                  </div>`;
+              }).join("")}
+            </div>`
+          : "";
+
+        return `
+          <div>
+            <div class="item-row clickable-row" onclick="${hasSubs ? `toggleCatalogParent('${p.nom.replace(/'/g, "\\'")}')` : `toggleCatalogEditDrawer('${editKey}')`}">
+              <div class="item-main">
+                <span class="item-name">
+                  ${hasSubs ? `<span style="color:var(--accent); font-weight:800; margin-right:4px;">${isExpanded ? "▾" : "▸"}</span>` : ""}
+                  ${p.nom}
+                </span>
+                <span class="item-sub">${p.bibliotheque_defaut} · ${p.quantite_habituelle}${hasSubs ? ` · ${subs.length} sous-produit(s)` : ""}</span>
+              </div>
+              <div class="item-right">
+                ${hasSubs ? `<button class="btn-secondary" style="padding:3px 7px; font-size:10.5px;" onclick="event.stopPropagation(); toggleCatalogEditDrawer('${editKey}')">Éditer</button>` : ""}
+                <button class="btn-secondary" style="padding:3px 7px; font-size:10.5px;" onclick="event.stopPropagation(); openAddSubProductModal('${p.nom.replace(/'/g, "\\'")}')">+ Sous</button>
+                <button class="btn-primary" style="padding:3px 7px; font-size:10.5px;" onclick="event.stopPropagation(); addFrequentToStock('${p.nom.replace(/'/g, "\\'")}', '${p.quantite_habituelle.replace(/'/g, "\\'")}', '${p.bibliotheque_defaut.replace(/'/g, "\\'")}', ${p.duree_conservation_jours || 7})">+ Stock</button>
+              </div>
+            </div>
+            ${isEditingThis ? renderInlineCatalogEditDrawer({
+              key: editKey,
+              nameId: `catEditName_p_${idx}`,
+              qtyId: `catEditQty_p_${idx}`,
+              libId: `catEditLib_p_${idx}`,
+              expId: `catEditExp_p_${idx}`,
+              currentName: p.nom,
+              currentQty: p.quantite_habituelle,
+              currentLib: p.bibliotheque_defaut || "Frigo",
+              currentExp: invMatch ? invMatch.item.peremption : "",
+              onSaveFn: `saveInlineCatalogParentEdit(${idx})`,
+              onDeleteFn: `deleteCatalogParent(${idx})`
+            }) : ""}
+            ${subListHtml}
+          </div>`;
+      }).join("");
+
+      const extraInvHtml = filteredExtraInv.map(({ lib, item }) => {
+        const invEditKey = `inv:${item.id}`;
+        const isEditingInv = activeCatalogEditKey === invEditKey;
+        return `
+          <div>
+            <div class="item-row clickable-row" onclick="toggleCatalogEditDrawer('${invEditKey}')">
+              <div class="item-main">
+                <span class="item-name">${item.nom}</span>
+                <span class="item-sub">${lib} · ${item.quantite} · En inventaire</span>
+              </div>
+              <div class="item-right">
+                <span class="badge ok">En stock</span>
+              </div>
+            </div>
+            ${isEditingInv ? renderInlineCatalogEditDrawer({
+              key: invEditKey,
+              nameId: `catEditName_inv_${item.id}`,
+              qtyId: `catEditQty_inv_${item.id}`,
+              libId: `catEditLib_inv_${item.id}`,
+              expId: `catEditExp_inv_${item.id}`,
+              currentName: item.nom,
+              currentQty: item.quantite,
+              currentLib: lib,
+              currentExp: item.peremption || "",
+              onSaveFn: `saveInlineInventoryOnlyEdit('${lib}', '${item.id}')`,
+              onDeleteFn: `deleteInventoryOnlyItem('${lib}', '${item.id}')`
+            }) : ""}
+          </div>`;
+      }).join("");
+
+      fpBox.innerHTML = parentCardsHtml + extraInvHtml;
+    }
+
+    // Archives des tickets scannés : cliquables pour ouvrir la fiche récapitulative ou la photo
+    const tickets = state.tickets_historique || [];
+    const ticketsBadge = document.getElementById("ticketsCountBadge");
+    if (ticketsBadge) {
+      ticketsBadge.textContent = `${tickets.length} ticket${tickets.length > 1 ? "s" : ""}`;
+    }
+
+    document.getElementById("ticketsArchiveList").innerHTML = tickets.length === 0
+      ? `<div style="color:var(--text-muted); font-size:12px;">Aucun ticket scanné.</div>`
+      : tickets.map((t, idx) => `
+          <div class="item-row clickable-row" onclick="openTicketDetailModal(${idx})">
+            <div class="item-main">
+              <span class="item-name">${t.enseigne || "Ticket"} — ${t.date_achat}</span>
+              <span class="item-sub">${(t.produits || []).length} art. · Cliquer pour récapitulatif ou photo</span>
+            </div>
+            <div class="item-right">
+              ${t.photo_data_url ? `<span class="badge alt">📷 Photo</span>` : ""}
+              <span class="badge ok">${t.total_ticket ? t.total_ticket + " €" : "Archivé"}</span>
+            </div>
+          </div>`).join("");
+  }
+
+  function addFrequentToStock(nom, qty, lib, days) {
+    const expDate = getLocalIsoDate(new Date(Date.now() + days * 86400000));
+    mergeOrAddInventoryItem(lib, nom, qty, expDate, true);
+    if (state.weeklyPlan) markPlanOutOfSync(`"${nom}" ajouté au stock.`);
+    saveState();
+  }
+
+  // =========================================================
+  // MODALE AJOUT MANUEL (AVEC ESTIMATION DE PÉREMPTION)
+  // =========================================================
+  function inferDefaultConservationDays(name, lib, hintText = "") {
+    const h = String(hintText || "").toLowerCase();
+    const n = String(name || "").toLowerCase();
+
+    if (h.includes("aujourd") || h.includes("frais") || h.includes("vite")) return 3;
+    if (h.includes("longue") || h.includes("conserve") || h.includes("sec")) return 180;
+    const dayMatch = h.match(/(\d+)\s*j/);
+    if (dayMatch) return Math.max(1, parseInt(dayMatch[1], 10));
+
+    if (lib === "Congélateur") return 90;
+    if (lib === "Placard") return 180;
+    if (lib === "Fruits & Légumes") {
+      if (n.includes("pomme de terre") || n.includes("oignon") || n.includes("carotte")) return 14;
+      return 5;
+    }
+    if (n.includes("poulet") || n.includes("viande") || n.includes("poisson") || n.includes("steak")) return 3;
+    if (n.includes("œuf") || n.includes("oeuf") || n.includes("fromage") || n.includes("beurre")) return 14;
+    return 7;
+  }
+
+  function updateDateFromPerishHint() {
+    const name = document.getElementById("addName").value;
+    const lib = document.getElementById("addLib").value;
+    const hint = document.getElementById("addPerishHint").value;
+    const days = inferDefaultConservationDays(name, lib, hint);
+    document.getElementById("addDate").value = getLocalIsoDate(new Date(Date.now() + days * 86400000));
+  }
+
+  function openAddModal() {
+    document.getElementById("addName").value = "";
+    document.getElementById("addQty").value = "";
+    document.getElementById("addPerishHint").value = "";
+    document.getElementById("addDate").value = getLocalIsoDate(new Date(Date.now() + 7 * 86400000));
+    document.getElementById("addModal").classList.add("open");
+  }
+  function closeAddModal() { document.getElementById("addModal").classList.remove("open"); }
+
+  function confirmAddProduct() {
+    const rawNom = document.getElementById("addName").value.trim();
+    const qty = document.getElementById("addQty").value.trim() || "1 unité";
+    const lib = document.getElementById("addLib").value;
+    const hint = document.getElementById("addPerishHint").value.trim();
+    const defaultDays = inferDefaultConservationDays(rawNom, lib, hint);
+    const date = document.getElementById("addDate").value || getLocalIsoDate(new Date(Date.now() + defaultDays * 86400000));
+    if (!rawNom) return;
+
+    const cleanNom = formatDisplayName(rawNom);
+    mergeOrAddInventoryItem(lib, cleanNom, qty, date, true);
+    recordFrequentProduct(cleanNom, qty, lib, defaultDays, true);
+
+    if (state.weeklyPlan) markPlanOutOfSync(`"${cleanNom}" ajouté manuellement au stock.`);
+
+    closeAddModal();
+    saveState();
+  }
+
+  // =========================================================
+  // PARAMÈTRES, SAUVEGARDE & COPIE PRESSE-PAPIERS
+  // =========================================================
+  function saveSettings() {
+    config.apiKey = document.getElementById("apiKeyInput").value.trim();
+    const sel = document.getElementById("modelSelect").value;
+    config.model = sel === "custom" ? document.getElementById("customModelInput").value.trim() : sel;
+    localStorage.setItem(MASTER_CFG_KEY, JSON.stringify(config));
+    alert("✅ Paramètres enregistrés !");
+  }
+
+  async function testApiKey() {
+    saveSettings();
+    const resDiv = document.getElementById("apiTestResult");
+    resDiv.innerHTML = "⏳ Test de connexion...";
+    try {
+      const reply = await callGemini([{ text: "Réponds uniquement OK." }], false);
+      resDiv.innerHTML = `<span style="color:var(--green);">✅ Succès : ${reply}</span>`;
+    } catch (err) {
+      resDiv.innerHTML = `<span style="color:var(--red);">❌ ${err.message}</span>`;
+    }
+  }
+
+  async function copyBackupToClipboard() {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(state));
+      alert("✅ Sauvegarde copiée dans le presse-papiers !");
+    } catch (e) {
+      prompt("Copie ce texte manuellement :", JSON.stringify(state));
+    }
+  }
+
+  async function pasteBackupFromClipboard() {
+    let raw = "";
+    try {
+      raw = await navigator.clipboard.readText();
+    } catch (e) {
+      raw = prompt("Colle ici ta sauvegarde JSON :") || "";
+    }
+    if (!raw.trim()) return;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.inventaire) {
+        state = { ...createFreshState(), ...parsed };
+        saveState();
+        alert("✅ Sauvegarde restaurée avec succès !");
+      } else {
+        alert("Le texte collé n'est pas une sauvegarde KitchenOS valide.");
+      }
+    } catch (err) {
+      alert("Format JSON invalide.");
+    }
+  }
+
+  function exportData() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `kitchenos_backup_${getLocalIsoDate(new Date())}.json`;
+    a.click();
+  }
+
+  function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (imported && imported.inventaire) {
+          state = { ...createFreshState(), ...imported };
+          saveState();
+          alert("✅ Données importées !");
+        }
+      } catch (err) { alert("Fichier invalide."); }
+    };
+    reader.readAsText(file);
+  }
+
   initDragAndDrop();
-  updateWakeUi();
+  renderAll();
 </script>
 </body>
 </html>
